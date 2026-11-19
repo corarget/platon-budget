@@ -1,0 +1,14 @@
+node_modules/
+.cloudflare/
+.wrangler/
+dist/
+private/
+.dev.vars*
+.env*
+!.env.example
+*.log
+*.sqlite*
+*.db
+secrets.json
+private-access.generated.mjs
+OPEN_SITE.html
