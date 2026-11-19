@@ -1,0 +1,27 @@
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';
+const storage=new Map();const globals={localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},AbortController,setTimeout,clearTimeout,Response,Date};
+const modules={};function load(name){if(modules[name])return modules[name];const context={...globals,exports:{},require:id=>load(id.replace('./',''))};vm.createContext(context);const source=fs.readFileSync(name+'.ts','utf8');vm.runInContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,context);modules[name]=context.exports;return modules[name]}
+let fetchImpl;globals.fetch=(...args)=>fetchImpl(...args);
+const hours=load('hour-outbox'),expense=load('expense-outbox');
+const row={requestId:'entry-1',date:'2026-11-18',start:'09:00',end:'10:00',category:'Docs'},job={id:row.requestId,entry:row,original:null,status:'sending'};
+assert.equal(hours.persistJobs([job]),true);assert.equal(hours.restoreJobs()[0].status,'failed');assert.equal(hours.restoreJobs()[0].id,job.id);
+assert.equal(hours.hourJobConfirmed(job,{recent:[row],data:{entries:[row]}}),true);
+assert.equal(hours.hourJobConfirmed(job,{recent:[row],data:{entries:[]}}),false);
+assert.equal(hours.hourJobConfirmed(job,{recent:[{...row,category:'Changed'}],data:{entries:[row]}}),false);
+const original={...row,sourceRow:12,end:''},edit={...job,original};assert.equal(hours.jobPayload(edit).originalEnd,'');assert.equal(hours.jobPayload(edit).originalRow,'12');assert.equal(hours.jobPayload(edit).requestId,job.id);
+fetchImpl=(_url,{signal})=>new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('aborted'))));
+await assert.rejects(hours.requestJSON('/slow',{},5),/не ответил вовремя/);
+fetchImpl=async()=>new Response('<html>error</html>');await assert.rejects(hours.requestJSON('/bad'),/неверный ответ/);
+const tx={id:'expense-1',date:'2026-11-18',amount:12.5,category:'Food',note:''},base={months:{'2026-11':{salary:0,categories:[{name:'Food',limit:100}]}},transactions:[]},ej={id:tx.id,entry:tx,original:null,status:'queued'};
+const added=expense.applyExpense(base,ej);assert.equal(added.transactions.length,1);assert.equal(expense.applyExpense(added,ej),added);
+const edited=expense.applyExpense(added,{...ej,entry:{...tx,amount:15},original:tx});assert.equal(edited.transactions[0].amount,15);
+const salaryBase={...base,cash:{openingDate:'2026-11-06',openingBalance:1000,incomes:[]}},income={id:'salary-1',date:'2026-12-08',month:'2026-12',amount:1500,countInBalance:true},salaryJob={id:income.id,entry:{...tx,id:income.id,date:income.date,amount:income.amount,category:'Зарплата'},original:null,income,status:'queued'};
+const paid=expense.applyExpense(salaryBase,salaryJob);assert.equal(paid.cash.incomes.length,1);assert.ok(paid.months['2026-12']);assert.equal(expense.applyExpense(paid,salaryJob),paid);assert.equal(paid.transactions.length,0);
+assert.throws(()=>expense.applyExpense(paid,{...salaryJob,income:{...income,amount:1800},originalIncome:null}),/изменено на другом устройстве/);
+assert.throws(()=>expense.applyExpense(edited,{...ej,entry:{...tx,amount:20},original:tx}),/изменён или удалён/);
+assert.throws(()=>expense.applyExpense(base,{...ej,original:tx}),/изменён или удалён/);
+const external={...tx,id:'other-device',amount:7};let calls=0;fetchImpl=async(_url,options)=>{calls++;if(calls===1)return Response.json({data:base,revision:1});if(calls===2)return Response.json({error:'conflict'},{status:409});if(calls===3)return Response.json({data:{...base,transactions:[external]},revision:2});const payload=JSON.parse(options.body);assert.equal(payload.revision,2);assert.equal(payload.data.transactions.length,2);assert.equal(payload.data.transactions[0].id,external.id);return Response.json({data:payload.data,revision:3})};
+const result=await expense.syncExpense(ej);assert.equal(result.revision,3);assert.equal(result.data.transactions.length,2);assert.equal(calls,4);
+fetchImpl=async()=>Response.json({data:added,revision:4});const retry=await expense.syncExpense(ej);assert.equal(retry.revision,4);assert.equal(retry.data.transactions.length,1);
+assert.equal(expense.persistExpenses([{...ej,status:'sending'}]),true);assert.equal(expense.expenseJobs()[0].status,'failed');
+console.log('PASS: durable jobs, interrupted sends, original row identity, finite timeouts, malformed responses, idempotent expenses, concurrent changes and conflict retry.');

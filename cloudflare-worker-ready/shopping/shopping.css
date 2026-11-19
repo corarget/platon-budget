@@ -1,0 +1,58 @@
+.shopping-page .app-rail svg,.app-rail nav a svg{width:20px;height:20px;flex:none}
+body:has(.shopping-page) .app-rail svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.shopping-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);align-items:start;gap:16px}
+.shopping-list-column{display:grid;gap:16px;min-width:0}
+.shopping-cart{display:grid;gap:14px;min-width:0}
+.shopping-list-column>.panel,.shopping-summary{margin:0}
+.shopping-form,.shopping-edit{display:grid;gap:12px;align-items:end}
+.shopping-form{grid-template-columns:minmax(0,1fr) auto}
+.shopping-form label,.shopping-edit label{font-size:12px;color:var(--muted);min-width:0;display:grid;gap:6px}
+.shopping-form input,.shopping-edit input,.shopping-edit select{width:100%;min-height:44px}
+.shopping-form button,.shopping-edit button{min-height:44px}
+.shopping-form button{margin:0}
+.shopping-status:empty,.shopping-edit-quote:empty,.shopping-options:empty{display:none}
+.shopping-status{font-size:12px;color:#ffc1e2;margin:8px 0 0}
+.shopping-summary output{display:block;font-size:clamp(28px,4vw,38px);color:#ffd3ec;font-weight:760;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+.shopping-summary p{font-size:12px}
+.shopping-summary .fact{margin-top:12px}
+.shopping-clear{width:100%;min-height:60px;padding:12px 16px;border:1px solid #ba526f;border-radius:14px;background:#79263e;color:#fff0f4;font-size:15px;font-weight:750}
+.shopping-clear:not(:disabled):hover{background:#95314e}
+.shopping-clear:disabled{opacity:1;cursor:default;background:#3f2531;border-color:#694053;color:#cba5b3}
+.shopping-row{border-top:1px solid var(--line);padding:13px 0 10px}
+.shopping-row-main{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
+.shopping-item,.shopping-detail{overflow-wrap:anywhere}
+.shopping-item .muted{margin-top:3px}
+.shopping-row.is-checked .shopping-item-name{text-decoration:line-through;color:var(--muted)}
+.shopping-subtotal{color:#ffd3ec;font-weight:750;font-size:14px;font-variant-numeric:tabular-nums}
+.shopping-row-buttons{display:flex;justify-content:flex-end;gap:5px}
+.shopping-row-buttons button{min-height:44px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.shopping-check{color:#ffd3ec;background:#2d2331;border:1px solid #65425c;border-radius:10px;font-weight:750}
+.shopping-check[aria-pressed=true]{background:#fb73ad;border-color:#fb73ad;color:#29101f}
+.shopping-row-buttons .danger{color:#efb6c7}
+.shopping-detail,.shopping-edit-quote,.shopping-options{font-size:12px;color:var(--muted);line-height:1.5}
+.shopping-detail{margin-top:7px}
+.shopping-source-link{color:#efb6c7;margin-left:8px;text-decoration:underline;text-underline-offset:2px}
+.shopping-price-note{color:#fcc2de}
+.shopping-edit-trigger{font-size:12px;min-height:44px;margin:1px 0 -3px}
+.shopping-edit-trigger[aria-expanded=true]{color:#ffd3ec}
+.shopping-edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);margin:6px 0 4px;padding:14px;background:#1a1721;border:1px solid var(--line);border-radius:12px}
+.shopping-edit-name,.shopping-edit-catalog,.shopping-edit-buttons,.shopping-edit .shopping-status{grid-column:1/-1}
+.shopping-edit-catalog{border-top:1px solid var(--line);padding-top:4px}
+.shopping-edit-catalog>button{padding-inline:0}
+.shopping-edit-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.shopping-options{display:grid;gap:6px;margin-top:4px}
+.shopping-options button{text-align:left;overflow-wrap:anywhere}
+@media (max-width:900px){
+ .shopping-layout{grid-template-columns:minmax(0,1fr)}
+ .shopping-cart{grid-row:1}
+}
+@media (max-width:650px){
+ .shopping-form{gap:8px}
+ .shopping-form button,.shopping-edit button{padding-inline:10px}
+ .shopping-layout,.shopping-list-column{gap:12px}
+ .shopping-row-main{grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:0}
+ .shopping-row-buttons{grid-column:1/-1}
+ .shopping-edit{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:9px}
+ .shopping-edit label:has([name=price]){grid-column:1/-1}
+ .shopping-form input,.shopping-edit input,.shopping-edit select{font-size:16px}
+}

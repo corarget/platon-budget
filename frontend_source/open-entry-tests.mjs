@@ -1,0 +1,11 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const context={};vm.createContext(context);vm.runInContext(fs.readFileSync('../google-script/Code.gs','utf8'),context);
+const entry={requestId:'pending-entry-123',date:'2026-11-18',start:'14:00',end:'',category:'Docs'};
+const pending=context.validateEntry(entry,['Docs']);assert.equal(pending.unfinished,true);assert.equal(pending.end,'');assert.equal(pending.duration,0);
+const finished=context.validateEntry({...entry,end:'15:15'},['Docs']);assert.equal(finished.unfinished,false);assert.equal(finished.duration,75);
+assert.throws(()=>context.validateEntry({...entry,end:'25:30'},['Docs']));assert.throws(()=>context.validateEntry({...entry,start:''},['Docs']));
+const rows=[['November','','','','','',''],['','','18.11.2026','14:00','','','Docs']];
+let data=context.aggregateHours(rows);assert.equal(data.entries.length,1);assert.equal(data.entries[0].unfinished,true);assert.equal(data.entries[0].sourceRow,2);assert.equal(data.months[0].minutes,0);assert.equal(data.months[0].activeDays,0);
+assert.equal(context.rowMatches(['18.11.2026','14:00','','','Docs'],{originalDate:entry.date,originalStart:entry.start,originalEnd:'',originalCategory:entry.category}),true);
+rows[1][4]='15:15';data=context.aggregateHours(rows);assert.equal(data.entries.length,1);assert.equal(data.months[0].minutes,75);assert.equal(data.months[0].sessions,1);
+console.log('PASS: open entry validation, blank end/duration, row identity, zero stats until completed and completion in same row.');

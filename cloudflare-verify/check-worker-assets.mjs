@@ -1,0 +1,174 @@
+import { runInNewContext } from "node:vm";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+
+const directory = new URL("../cloudflare-worker-ready/.cloudflare/output/v1/workers/default/", import.meta.url);
+const token = "A".repeat(43);
+const mf = new Miniflare(convertV4MiniflareOptions({
+  modules: true,
+  scriptPath: fileURLToPath(new URL("bundle/index.js", directory)),
+  compatibilityDate: "2026-11-19",
+  bindings: { ACCESS_KEY: token },
+  d1Databases: ["DB"],
+  assets: {
+    directory: fileURLToPath(new URL("assets/", directory)),
+    binding: "ASSETS",
+    run_worker_first: true,
+    routerConfig: { has_user_worker: true },
+    assetConfig: { html_handling: "none" },
+  },
+}));
+try {
+  const host = "http://localhost";
+  const anonymous = await mf.dispatchFetch(host + "/", { redirect: "manual" });
+  if (anonymous.status === 500) console.error((await anonymous.clone().text()).slice(0, 2800));
+  assert.equal(anonymous.status, 303);
+  assert.equal(anonymous.headers.get("Location"), "/connect");
+  const response = await mf.dispatchFetch(host + "/connect", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  assert.equal(response.status, 200);
+  const headers = { Cookie: response.headers.get("Set-Cookie").split(";")[0] };
+  const home = await mf.dispatchFetch(host + "/", { headers, redirect: "manual" });
+  if (process.argv.includes("--expect-404")) {
+    assert.equal(home.status, 404);
+    console.log("Reproduced authenticated home-page 404 with the actual Workers Assets binding.");
+  } else {
+    assert.equal(home.status, 200);
+    const html = await home.text();
+    assert.match(html, /<div id="root">/);
+    assert.match(html, /hours-progress-v2\.js/);
+    assert.match(html, /hours-progress-v2\.css/);
+    assert.match(html, /shopping-v8\.js/);
+    assert.match(html, /index-TQ9kY0oO-tracker-v2\.js/);
+    const trackerPath = host + "/assets/index-TQ9kY0oO-tracker-v2.js";
+    assert.equal((await mf.dispatchFetch(trackerPath)).status,401);
+    const frontend = await mf.dispatchFetch(trackerPath,{headers});
+    assert.equal(frontend.status,200);
+    assert.match(frontend.headers.get("Content-Type"),/^text\/javascript/);
+    const client = await frontend.text();
+    assert.match(client,/Потрачено сегодня/);
+    assert.match(client,/D\.endAutofilled/);
+    const previousClient = await mf.dispatchFetch(host + "/assets/index-TQ9kY0oO-spend-v1.js",{headers});
+    assert.equal(await previousClient.text(),client);
+    assert.doesNotMatch(client,/Сегодня по категориям/);
+    const formatter=client.slice(0,client.indexOf("\n"));
+    assert.equal(runInNewContext(formatter+'normalizeExpenseAmount("144")'),"1,44");
+    assert.match(client,/let n=le\(normalizeExpenseAmount\(y\)\)/);
+    assert.match(client,/let s=le\(normalizeExpenseAmount\(i\)\)/);
+    const chartResponse = await mf.dispatchFetch(host + "/assets/hours-progress-v2.js", { headers });
+    assert.match(chartResponse.headers.get("Content-Type"), /^text\/javascript/);
+    assert.match(await chartResponse.text(), /На сегодняшний день/);
+    assert.equal((await mf.dispatchFetch(host + "/assets/hours-progress-v2.js")).status, 401);
+
+    for (const [, name] of html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)) {
+      assert.equal((await mf.dispatchFetch(host + "/" + name, { headers })).status, 200);
+    }
+    const explicit = await mf.dispatchFetch(host + "/index.html", { headers });
+    assert.equal(explicit.status, 200);
+    assert.equal(await explicit.text(), html);
+    const setup = await mf.dispatchFetch(host + "/setup", { headers });
+    assert.equal(setup.status, 200);
+
+    assert.match(await (await mf.dispatchFetch(host + "/shopping", { headers })).text(), /Список покупок/);
+    assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
+    const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: {Cookie:cookie,"Content-Type":"application/json"},
+      body:body === undefined ? undefined : JSON.stringify(body),
+    });
+    const db = await mf.getD1Database("DB");
+    await db.prepare("CREATE TABLE shopping_list_v1 (id TEXT PRIMARY KEY, name TEXT NOT NULL, qty INTEGER NOT NULL, unit TEXT NOT NULL, checked INTEGER NOT NULL DEFAULT 0, quote TEXT, created TEXT NOT NULL) STRICT").run();
+    const legacyId = crypto.randomUUID();
+    await db.prepare("INSERT INTO shopping_list_v1 (id,name,qty,unit,created) VALUES (?, 'бананы',1000,'pack','2026-11-19T10:00:00Z')").bind(legacyId).run();
+    const findItem = async id => (await (await fetchAuth("/api/shopping")).json()).items.find(item => item.id === id);
+    assert.equal((await findItem(legacyId)).legacyDefault,true);
+    const bananaPrice = {source:"edostavka",id:5,label:"Банан",priceCents:529,basis:"kg",snapshot:true};
+    const banana = {id:legacyId,name:"бананы",unit:"pack",action:"estimate",quote:bananaPrice,inferUnit:true};
+    assert.equal((await fetchAuth("/api/shopping",banana)).status,200);
+    assert.deepEqual([ (await findItem(legacyId)).unit, (await findItem(legacyId)).qty ],["kg",1000]);
+    const autoId = crypto.randomUUID();
+    const addBanana = {id:autoId,name:"бананы",qty:500,unit:"auto",action:"add"};
+    assert.equal((await fetchAuth("/api/shopping",addBanana)).status,200);
+    assert.equal((await findItem(autoId)).autoUnit,true);
+    await fetchAuth("/api/shopping",{...banana,id:autoId,quote:{...bananaPrice,basis:"pack"}});
+    assert.equal((await findItem(autoId)).quote,null);
+    await fetchAuth("/api/shopping",{...banana,id:autoId});
+    const automatic = await findItem(autoId);
+    assert.deepEqual([automatic.qty,automatic.unit,automatic.autoUnit],[500,"kg",false]);
+    const greenQuote={source:"green",id:15,label:"Творог 2%",priceCents:187,basis:"pack",path:"/product/tvorog-15/"};
+    await fetchAuth("/api/shopping",{...addBanana,id:autoId,action:"edit",name:"творог",qty:1000,unit:"pack",quote:greenQuote});
+    assert.equal((await findItem(autoId)).quote.url,"https://green-dostavka.by/product/tvorog-15/");
+    const explicitId = crypto.randomUUID();
+    await fetchAuth("/api/shopping",{...addBanana,id:explicitId,unit:"pack",qty:1000});
+    await fetchAuth("/api/shopping",{...banana,id:explicitId});
+    const explicitUnit = await findItem(explicitId);
+    assert.deepEqual([explicitUnit.qty,explicitUnit.unit,explicitUnit.quote,explicitUnit.legacyDefault],[1000,"pack",null,false]);
+    for (const id of [legacyId,autoId,explicitId]) await fetchAuth("/api/shopping",{id,action:"delete"});
+
+    const id = crypto.randomUUID();
+    const add = {id,action:"add",name:"молоко",qty:2000,unit:"l"};
+    assert.equal((await fetchAuth("/api/shopping",add,"")).status,401);
+    assert.equal((await fetchAuth("/api/shopping",add)).status,200);
+    assert.equal((await fetchAuth("/api/shopping",add)).status,200);
+    assert.deepEqual((await (await fetchAuth("/api/shopping")).json()).items.map(x=>x.name),["молоко"]);
+    assert.equal((await fetchAuth("/api/shopping",{id,action:"toggle",checked:true})).status,200);
+    assert.equal((await (await fetchAuth("/api/shopping")).json()).items[0].checked,true);
+    assert.equal((await fetchAuth("/api/shopping",{id,action:"price",quote:{source:"manual",basis:"l",priceCents:335}})).status,200);
+    assert.equal((await (await fetchAuth("/api/shopping")).json()).items[0].quote.priceCents,335);
+    const edit = {id,action:"edit",name:"Молоко 1 л",qty:3000,unit:"pack",quote:{source:"manual",basis:"pack",priceCents:355}};
+    assert.equal((await fetchAuth("/api/shopping",{...edit,qty:3500})).status,400);
+    assert.equal((await fetchAuth("/api/shopping",edit)).status,200);
+    const saved = (await (await fetchAuth("/api/shopping")).json()).items[0];
+    assert.deepEqual([saved.name,saved.qty,saved.unit,saved.checked,saved.quote.priceCents],["Молоко 1 л",3000,"pack",true,355]);
+    const estimate = {...edit, action:"estimate", quote:{source:"edostavka",id:100,label:"Молоко",basis:"pack",priceCents:275,snapshot:true,difference:"2,2% вместо 2%"},checkedAt:"2026-11-19T10:00:00Z"};
+    assert.equal((await fetchAuth("/api/shopping",estimate)).status,200);
+    assert.equal((await (await fetchAuth("/api/shopping")).json()).items[0].quote.priceCents,355);
+    assert.equal((await fetchAuth("/api/shopping",{...edit,quote:null})).status,200);
+    assert.equal((await fetchAuth("/api/shopping",{id,action:"toggle",checked:false})).status,200);
+    assert.equal((await fetchAuth("/api/shopping",estimate)).status,200);
+    const price = (await (await fetchAuth("/api/shopping")).json()).items[0].quote;
+    assert.equal(price.snapshot,true);
+    assert.equal(price.difference,"2,2% вместо 2%");
+    assert.equal((await mf.dispatchFetch(host + "/assets/shopping-v8.js", { headers })).status,200);
+    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v8.css", { headers })).text(), /shopping-row-buttons/);
+    assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
+    assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);
+
+    const listEntryId = crypto.randomUUID();
+    const brandedId = crypto.randomUUID();
+    const newId = crypto.randomUUID();
+    await fetchAuth("/api/shopping",{...add,id:listEntryId,name:"греч йогурт"});
+    await fetchAuth("/api/shopping",{...add,id:brandedId,name:"киндер буэно"});
+    await fetchAuth("/api/shopping",{...add,id:newId,name:"бананы"});
+    await fetchAuth("/api/shopping",{id:brandedId,action:"toggle",checked:true});
+    assert.equal((await findItem(listEntryId)).displayName,"Греческий йогурт");
+    assert.equal((await findItem(listEntryId)).name,"греч йогурт");
+    assert.equal((await findItem(brandedId)).displayName,"Kinder Bueno");
+    const ids=[listEntryId,brandedId,...Array.from({length:298},()=>crypto.randomUUID())];
+    const clear = {action:"clear",ids};
+    assert.equal((await fetchAuth("/api/shopping",clear,"")).status,401);
+    assert.equal((await fetchAuth("/api/shopping",{...clear,ids:[newId,"invalid"]})).status,400);
+    assert.equal((await fetchAuth("/api/shopping",clear)).status,200);
+    assert.equal((await fetchAuth("/api/shopping",clear)).status,200);
+    assert.deepEqual((await (await fetchAuth("/api/shopping")).json()).items.map(item=>item.id),[newId]);
+    await fetchAuth("/api/shopping",{id:newId,action:"delete"});
+
+    const pairing = await fetchAuth("/api/devices/pair", {});
+    assert.equal(pairing.status,200);
+    const key = (await pairing.json()).path.split("#")[1];
+    const attempts = await Promise.all([
+      fetchAuth("/connect",{token:key},""), fetchAuth("/connect",{token:key},""),
+    ]);
+    assert.deepEqual(attempts.map(r=>r.status).sort(),[200,401]);
+    const pairedCookie = attempts.find(r=>r.status===200).headers.get("Set-Cookie").split(";")[0];
+    assert.equal((await fetchAuth("/shopping",undefined,pairedCookie)).status,200);
+    console.log("PASS: homepage and assets, persistent checklist in D1, compatible catalog/manual price, and one-time phone pairing.");
+
+  }
+} finally {
+  await mf.dispose();
+}

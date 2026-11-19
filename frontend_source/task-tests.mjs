@@ -1,0 +1,13 @@
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';
+const c={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('chart-utils.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,c);
+const {categoryColor,taskTypes,rankTaskTypes}=c.exports;
+assert.deepEqual(Array.from(rankTaskTypes(['A','B','C'],[{category:'C'},{category:'B'},{category:'C'}],[])),['C','B','A']);
+assert.deepEqual(Array.from(rankTaskTypes(['A','B'],[],[{categories:[{name:'B',minutes:120},{name:'A',minutes:30}]}])),['B','A']);
+assert.equal(categoryColor('Customer Support'),categoryColor(' customer support '));assert.equal(categoryColor('New task'),categoryColor('New task'));
+assert.notEqual(categoryColor('Customer Support'),categoryColor('Notion and Docs'));
+assert.deepEqual(Array.from(taskTypes({allowedTypes:['A','A'],months:[{categories:[{name:'B'},{name:'Без типа'}]}]})),['A','B']);
+const context={};vm.createContext(context);vm.runInContext(fs.readFileSync('../google-script/Code.gs','utf8'),context);
+const calls=[];const config={getLastRow:()=>12,getRange:(...args)=>{calls.push(args);return {getDisplayValues:()=>[['Old'],['New task'],[''],['Old']]}}};
+const source={getLastRow:()=>3,getRange:()=>({getDisplayValues:()=>[['18.11.2026','09:00','10:00','1:00','Used task'],['Header','','','','Ignore']]})};
+const result=context.allowedTypes({getSheetByName:n=>n==='Config'?config:source});assert.deepEqual(Array.from(result),['Old','New task','Used task']);assert.deepEqual(calls[0],[2,1,11,1]);
+console.log('PASS: dynamic Config range, used task discovery, deduplication and stable task colors.');

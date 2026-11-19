@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { parseCatalog, searchCatalogs } from "../cloudflare-pages-budget/src/shopping.mjs";
+import { chooseOffers, parseProductRequest, productDisplayName } from "../cloudflare-pages-budget/src/catalog-match.mjs";
+for (const [raw,title] of [
+  ["греч йогурт","Греческий йогурт"],
+  ["йогурт греч. teos","Греческий йогурт Teos"],
+  ["манка","Манная крупа"],
+  ["бананы","Бананы"],
+  ["молоко литр","Молоко, 1 л"],
+  ["творог 2пр","Творог 2%"],
+  ["творог Савушкин 2пр","Творог Савушкин 2%"],
+  ["киндер буэно","Kinder Bueno"],
+  ["киндер флеш","Kinder Choco Fresh"],
+  ["Kinder чоко фрэш","Kinder Choco Fresh"],
+  ["киндер пингви","Kinder Pingui"],
+  ["флэш","Flash"],
+]) assert.equal(productDisplayName(raw),title);
+assert.equal(parseProductRequest("киндер буено").term,"kinder bueno");
+assert.equal(chooseOffers(parseProductRequest("киндер буэно"),[{label:"Батончик Kinder Bueno"}]).length,1);
+assert.equal(parseProductRequest("киндер флеш").term,"kinder choco fresh");
+assert.deepEqual(chooseOffers(parseProductRequest("киндер флеш"),[
+  {id:1,label:"Kinder Choco Fresh"}, {id:2,label:"Kinder Bueno"}, {id:3,label:"Flash Energy"},
+]).map(p=>p.id),[1]);
+assert.equal(chooseOffers(parseProductRequest("творог Savushkin"),[{label:"Творог Савушкин"}]).length,1);
+assert.equal(chooseOffers(parseProductRequest("творог савушкин"),[{label:"Творог Savushkin"}]).length,1);
+const samples = JSON.parse(await readFile(new URL("./edostavka-samples.json",import.meta.url),"utf8"));
+const html = products => '<script id="__NEXT_DATA__" type="application/json">' + JSON.stringify({props:{pageProps:{listing:{products}}}}) + '</script>';
+const milk = parseCatalog(html(samples.milk));
+assert.equal(milk[0].source,"edostavka");
+assert.equal(milk[0].priceCents,242);
+assert.deepEqual(milk[0].pack,{unit:"l",milli:900});
+const bananas = parseCatalog(html(samples.bananas));
+assert.equal(bananas[0].basis,"kg");
+assert.equal(bananas[0].priceCents,529);
+assert.equal(bananas[0].pack,null);
+globalThis.fetch = async function(url) {
+  if(url.origin!=="https://edostavka.by") return new Response("down",{status:503});
+  assert.equal(url.pathname,"/search");
+  assert.equal(url.searchParams.get("query"),"молоко");
+  return new Response(html(samples.milk),{headers:{"Content-Type":"text/html"}});
+};
+const origin = new URL("https://example.test/api/shopping/price?q="+encodeURIComponent("молоко"));
+const fromShop = await (await searchCatalogs(origin)).json();
+assert.equal(fromShop.unavailable, true);
+assert.equal(fromShop.products.find(product => !product.snapshot).priceCents, 242);
+globalThis.fetch = async () => new Response("down",{status:503});
+const lookup = async name => (await searchCatalogs(new URL("/api/shopping/price?q="+encodeURIComponent(name),origin))).json();
+assert.equal((await lookup("киндер пингви")).products[0].id,19703);
+assert.equal((await lookup("флеш")).products[0].id,2221489);
+assert.deepEqual((await lookup("киндер флеш")).products,[]);
+globalThis.fetch = async url => {
+  if (url.origin !== "https://edostavka.by") return new Response("down",{status:503});
+  assert.equal(url.searchParams.get("query"),"kinder choco fresh");
+  return new Response(html([
+    {productId:1,productName:"Kinder Choco Fresh 41 г",quantityInfo:{measure:"шт"},price:{basePrice:2}},
+    {productId:2,productName:"Kinder Pingui 30 г",quantityInfo:{measure:"шт"},price:{basePrice:1}},
+  ]),{headers:{"Content-Type":"text/html"}});
+};
+assert.deepEqual((await lookup("Киндер флеш")).products.map(p=>p.id),[1]);
+globalThis.fetch = async () => new Response("down",{status:503});
+const fallback = await lookup("молок литр 2пр");
+assert.equal(fallback.query, "молоко");
+assert.equal(fallback.unavailable, true);
+assert.equal(fallback.products[0].snapshot, true);
+assert.equal(fallback.products[0].priceCents, 286);
+assert.deepEqual(fallback.products[0].pack, {unit:"l",milli:1000});
+assert.equal(fallback.products[0].difference,"2,2% вместо 2%");
+const curd = (await lookup("творог 2пр")).products.find(p=>p.source==="edostavka");
+assert.equal(curd.priceCents,207);
+assert.equal(curd.fat,2);
+assert.equal(curd.difference,"");
+const yogurt = await lookup("греч йогурт");
+assert.equal(yogurt.query,"греческий йогурт");
+assert.match(yogurt.products[0].label,/Йогурт греческий/u);
+assert.equal(yogurt.products[0].snapshot,true);
+const banana = (await lookup("бананы")).products.find(p=>p.source==="edostavka");
+assert.equal(banana.basis,"kg");
+assert.equal(banana.priceCents,529);
+assert.deepEqual((await lookup("космические печенюшки")).products,[]);
+const brandRequests = [];
+globalThis.fetch = async url => {
+  brandRequests.push(url.href);
+  return new Response("down", {status:503});
+};
+const iceCream = (await lookup("Каприз")).products;
+assert.ok(brandRequests.includes("https://sosedi-dostavka.by/categories/morozhenoe"));
+assert.equal(iceCream.find(p=>p.source==="edostavka").priceCents,240);
+const sosediIceCream = iceCream.find(p=>p.source==="sosedi");
+assert.equal(sosediIceCream.priceCents,223);
+assert.deepEqual(sosediIceCream.pack,{unit:"kg",milli:90});
+assert.equal(sosediIceCream.snapshot,true);
+globalThis.fetch = async () => new Response("down",{status:503});
+const semolina = await lookup("манка");
+assert.equal(semolina.products.find(p=>p.source==="sosedi").priceCents,199);
+assert.equal(semolina.query,"манная крупа");
+assert.equal(semolina.products[0].id,220986);
+assert.equal(semolina.products[0].priceCents,217);
+assert.equal(semolina.products[0].snapshot,true);
+assert.equal(semolina.products[0].basis,"pack");
+const markets=await lookup("творог 2%");
+for(const vendor of ["edostavka","green","sosedi"]){
+ const offer=markets.products.find(p=>p.source===vendor && p.eligible);
+ assert.ok(offer, vendor);
+ assert.equal(offer.fat,2);
+}
+assert.equal((await lookup("бананы")).products.find(p=>p.source==="sosedi").priceCents,459);
+const greenRaw=JSON.parse(await readFile(new URL("./green-curd.json",import.meta.url),"utf8")).items;
+const sosediRaw=JSON.parse(await readFile(new URL("./sosedi-curd.json",import.meta.url),"utf8")).items;
+const greenState={catalog:{data:[["selectedCategoryId",1],["productsByCategory",{data:[[1,{items:greenRaw}]]}]]}};
+const greenHtml='<script id="__NEXT_DATA__">'+JSON.stringify({props:{initialState:JSON.stringify(greenState)}})+'</script>';
+const sosediHtml='<script>window.SERVER_DATA='+JSON.stringify({darkstore:{id:1},category:[{},[{products:sosediRaw}]]})+'</script>';
+globalThis.fetch=async url=>{
+ const docs={"https://green-dostavka.by":greenHtml,"https://sosedi-dostavka.by":sosediHtml};
+ return docs[url.origin] ? new Response(docs[url.origin],{headers:{"Content-Type":"text/html"}})
+ : new Response("down",{status:503});
+};
+const live=await lookup("творог 2%");
+for(const vendor of ["green","sosedi"]){
+ const offer=live.products.find(p=>p.source===vendor && !p.snapshot);
+ assert.ok(offer,vendor);
+ assert.equal(offer.fat,2);
+ assert.match(offer.url,/\/products?\//);
+}
+console.log("PASS: real product-card data, pack size, price per kilogram, and unavailable-source fallback.");

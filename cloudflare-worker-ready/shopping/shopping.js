@@ -1,0 +1,493 @@
+const main = document.getElementById("shopping-app");
+const unitLabels = { pack: "шт./уп.", kg: "кг", l: "л" };
+const icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h3l3 11h10l4-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
+
+function appendNavLink() {
+  const nav = document.querySelector(".fresh-app .app-rail nav");
+  if (!nav) return false;
+  if (nav.querySelector('a[href="/shopping"]')) return true;
+  const link = document.createElement("a");
+  link.href = "/shopping";
+  link.setAttribute("aria-label", "Покупки");
+  link.innerHTML = icon + "<span>Покупки</span>";
+  const settings = nav.querySelector('a[href="#settings"]');
+  nav.insertBefore(link, settings);
+  return true;
+}
+
+if (!main && !appendNavLink()) {
+  const root = document.getElementById("root");
+  if (root) {
+    const observer = new MutationObserver(() => {
+      if (appendNavLink()) observer.disconnect();
+    });
+    observer.observe(root,{childList:true,subtree:true});
+  }
+}
+const packUnit = String.raw`(?:шт(?:ук[аи]?)?|уп(?:ак(?:ов(?:ка|ки|ок|ку))?)?|пачк[аиу]|пачек|бутылк[аиу]|бутылок)\.?`;
+const measureUnit = String.raw`(?:кг|килограмм(?:а|ов)?|г(?:р(?:амм(?:а|ов)?)?)?|мл|миллилитр(?:а|ов)?|л(?:итр(?:а|ов)?)?)`;
+const explicitCount = new RegExp(String.raw`(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*${packUnit}(?![\p{L}\d])`, "iu");
+const trailingMultiplier = new RegExp(String.raw`[×хx*]\s*(\d+)(?:\s*${packUnit})?$`, "iu");
+const packageMultiplier = new RegExp(String.raw`(?<![\p{L}\d.,])(\d+)\s*[×хx*]\s*(?=\d+(?:[.,]\d{1,3})?\s*${measureUnit}(?![\p{L}\d]))`, "iu");
+const measuredAmount = new RegExp(String.raw`(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*(${measureUnit})\.?(?![\p{L}\d])`, "iu");
+
+function parseProductLine(text, packageSize) {
+  const packages = text.match(trailingMultiplier) ?? text.match(packageMultiplier) ?? text.match(explicitCount);
+  const count = packages ?? text.match(/(?<![№#])\s+(\d+)$/u);
+  const metric = text.match(measuredAmount);
+  const measure = count || metric?.[0] === packageSize ? null : metric;
+  const leadingCount = count || metric ? null : text.match(/^(\d+)\s+(?=[\p{L}])(?!проц\b|процент|пр(?:\.|\s|$))/iu);
+  const found = count ?? measure ?? leadingCount;
+  if (!found) return { name:text };
+
+  const name = (text.slice(0, found.index) + " " + text.slice(found.index + found[0].length))
+    .replace(/^[\s,;]+|[\s,;]+$/g, "").replace(/\s{2,}/g, " ");
+  if (!/\p{L}/u.test(name)) return { name:text };
+  const value = Number(found[1].replace(",", "."));
+  if (!measure) return { name, value, unit:packages ? "pack" : undefined };
+
+  const measureName = measure[2].toLowerCase();
+  const liquid = /^(?:л|мл|миллилитр)/u.test(measureName);
+  const small = /^(?:г|мл|миллилитр)/u.test(measureName);
+  return { name, value:small ? value / 1000 : value, unit:liquid ? "l" : "kg" };
+}
+
+if (main) initializeShopping();
+
+function initializeShopping() {
+  const list = document.getElementById("shopping-rows");
+  const status = document.getElementById("shopping-status");
+  const form = document.getElementById("shopping-add");
+  const empty = document.getElementById("shopping-empty");
+  const clearButton = document.getElementById("shopping-clear");
+  let clearing = false;
+  const feedback = new Map();
+  const attempted = new Set();
+  let items = [];
+  let editor = null;
+  let loadVersion = 0;
+  const money = cents => (cents / 100).toLocaleString("ru-RU", { minimumFractionDigits:2, maximumFractionDigits:2 }) + " BYN";
+  const date = new Intl.DateTimeFormat("ru-RU", { day:"numeric", month:"long", year:"numeric", timeZone:"Europe/Minsk" });
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]);
+  const decimal = value => String(value).replace(".", ",");
+  const unitOptions = Object.entries(unitLabels).map(([key, label]) =>
+    '<option value="' + key + '">' + label + "</option>").join("");
+
+  function bindEditorName(form) {
+    const fields = form.elements;
+    const unitField = fields.unit;
+    let source = fields.name.value.trim();
+    const packageSize = source.match(measuredAmount)?.[0];
+    let parsed = { name:source };
+    let prior;
+    function name() {
+      const text = fields.name.value.trim();
+      if (source === text) return parsed.name;
+      const next = parseProductLine(text, packageSize);
+      if (next.value !== undefined) {
+        prior ??= { value:fields.amount.value, unit:unitField.value };
+        if (next.value !== parsed.value || next.unit !== parsed.unit) {
+          fields.amount.value = decimal(next.value);
+          if (next.unit) unitField.value = next.unit;
+          else if (unitField.value === parsed.unit) unitField.value = prior.unit;
+        }
+      } else if (prior) {
+        if (fields.amount.value === decimal(parsed.value)) fields.amount.value = prior.value;
+        if (unitField.value === parsed.unit) unitField.value = prior.unit;
+        prior = undefined;
+      }
+      source = text;
+      parsed = next;
+      return parsed.name;
+    }
+    form.addEventListener("input", event => { if (event.target === fields.name) name(); });
+    return name;
+  }
+
+  function valueOf(item, quote = item.quote) {
+    if (!quote) return null;
+    if (quote.basis === item.unit) return { cents: Math.round(quote.priceCents * item.qty / 1000) };
+    if (quote.basis === "pack" && quote.pack?.unit === item.unit) {
+      const packs = Math.ceil(item.qty / quote.pack.milli);
+      return { cents: quote.priceCents * packs, packs };
+    }
+    return null;
+  }
+
+  function offerDescription(quote, showProduct = true) {
+    const price = money(quote.priceCents) + "/" + unitLabels[quote.basis];
+    if (quote.source === "manual") return "Цена вручную · " + price;
+    const store = { edostavka:"Е-доставка", green:"Green", sosedi:"Соседи" }[quote.source] ?? "Каталог";
+    const source = quote.snapshot ? store + " · сохранённая цена" : store;
+    const when = Number.isFinite(Date.parse(quote.checkedAt)) ? ", " + date.format(new Date(quote.checkedAt)) : "";
+    return (showProduct ? quote.label + " · " : "") + price + " · " + source + when;
+  }
+
+  function rowMarkup(item, value) {
+    const q = item.quote;
+    const mismatch = q && !value ? "Цена указана за другую единицу." : "";
+    const title = item.displayName ?? item.name;
+    const detail = q ? offerDescription(q, false) : feedback.get(item.id) || "Цена пока неизвестна";
+    const url = q?.url ?? (q?.source === "edostavka" && Number.isSafeInteger(q.id) ? "https://edostavka.by/product/" + q.id : "");
+    const link = /^https:\/\/(?:edostavka\.by|green-dostavka\.by|sosedi-dostavka\.by)\//.test(url)
+      ? '<a class="shopping-source-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Открыть товар ↗</a>' : "";
+    return `<div class="shopping-row-main">
+      <div class="shopping-item"><strong class="shopping-item-name">${esc(title)}</strong>
+        <div class="muted">${decimal(item.qty / 1000)}${item.autoUnit ? "" : " " + unitLabels[item.unit]}${value?.packs ? " · к покупке " + value.packs + " уп." : ""}</div>
+      </div>
+      <div class="shopping-subtotal">${value ? money(value.cents) : "—"}</div>
+      <div class="shopping-row-buttons">
+        <button type="button" class="shopping-check" data-action="toggle" aria-pressed="${item.checked}">${item.checked ? "✓ Куплено" : "Купил"}</button>
+        <button type="button" class="quiet danger" data-action="delete" aria-label="Удалить ${esc(title)}">Удалить</button>
+      </div>
+    </div>
+    <div class="shopping-detail">${esc(detail)}${link}${q?.difference ? '<div class="shopping-price-note">Близкий вариант: ' + esc(q.difference) + "</div>" : ""}
+      ${mismatch ? '<div class="shopping-price-note">' + mismatch + "</div>" : ""}
+    </div>
+    <button type="button" class="quiet shopping-edit-trigger" data-action="edit" aria-expanded="${editor?.id === item.id}">Редактировать</button>`;
+  }
+
+  function render() {
+    const previous = new Map(Array.from(list.children, row => [row.dataset.id, row]));
+    let all = 0, left = 0, unpriced = 0, leftUnpriced = 0, checked = 0;
+    for (const [index, item] of items.entries()) {
+      const value = valueOf(item);
+      all += value?.cents ?? 0;
+      if (!value) unpriced++;
+      if (item.checked) checked++;
+      else if (!value) leftUnpriced++;
+      else left += value.cents;
+
+      let row = previous.get(item.id);
+      if (!row) {
+        row = document.createElement("article");
+        row.dataset.id = item.id;
+        row.append(document.createElement("div"));
+      }
+      row.className = "shopping-row" + (item.checked ? " is-checked" : "");
+      const markup = rowMarkup(item, value);
+      if (row.summaryMarkup !== markup) {
+        row.firstElementChild.innerHTML = markup;
+        row.summaryMarkup = markup;
+      }
+      if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
+      previous.delete(item.id);
+    }
+    for (const [id, row] of previous) {
+      if (editor?.id === id) editor = null;
+      row.remove();
+    }
+    document.getElementById("shopping-total").textContent = !items.length || items.length > unpriced ? money(all) : "—";
+    document.getElementById("shopping-total-note").textContent = unpriced
+      ? `Позиций без цены: ${unpriced} · без доставки` : "По позициям с ценой · без доставки";
+    const remaining = items.length - checked;
+    document.getElementById("shopping-left").textContent = remaining
+      ? (remaining > leftUnpriced ? money(left) : "—") : "0,00 BYN";
+    document.getElementById("shopping-check-count").textContent = items.length ? `${checked} из ${items.length} куплено` : "";
+    clearButton.disabled = clearing || items.length === 0;
+    empty.hidden = items.length > 0;
+    empty.textContent = "Пока пусто. Добавь первый продукт.";
+  }
+
+  async function request(path, body) {
+    const response = await fetch(path, body === undefined ? {} : {
+      method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body),
+    });
+    const result = await response.json().catch(()=>null);
+    if (!response.ok || !result) throw new Error(result?.error || "Не удалось синхронизировать список.");
+    return result;
+  }
+
+  async function load() {
+    const version = ++loadVersion;
+    const { items:next } = await request("/api/shopping");
+    if (version === loadVersion) {
+      items = next;
+      render();
+    }
+  }
+
+  async function change(body) {
+    await request("/api/shopping", body);
+    await load();
+  }
+
+  function amount(value, unit) {
+    const raw = String(value).trim().replace(",", ".");
+    if (!/^\d+(?:\.\d{1,3})?$/.test(raw)) throw new Error("Введи количество числом, например 1,5.");
+    const qty = Math.round(Number(raw) * 1000);
+    if (qty <= 0 || qty > 1_000_000) throw new Error("Укажи количество больше нуля и до 1000.");
+    if (unit === "pack" && qty % 1000) throw new Error("Для штук и упаковок укажи целое количество.");
+    return qty;
+  }
+
+  function manualQuote(input, unit) {
+    const raw = input.value.trim().replace(",", ".");
+    if (!raw) return null;
+    const priceCents = Math.round(Number(raw) * 100);
+    if (!/^\d+(?:\.\d{1,2})?$/.test(raw) || priceCents <= 0 || priceCents > 1_000_000) {
+      throw new Error("Укажи цену за единицу в BYN, например 3,29.");
+    }
+    return { source:"manual", basis:unit, priceCents };
+  }
+
+  function find(name) { return request("/api/shopping/price?q=" + encodeURIComponent(name)); }
+
+  function missingPrice(unavailable) {
+    return unavailable ? "Не удалось получить цену из магазинов." : "Товар в каталогах не найден.";
+  }
+
+  async function estimate(item) {
+    const attempt = JSON.stringify([item.id, item.name, item.unit, item.autoUnit, item.qty]);
+    if (item.quote || item.checked || editor?.id === item.id || attempted.has(attempt)) return;
+    attempted.add(attempt);
+    feedback.set(item.id, "Ищу цену…");
+    render();
+    try {
+      const { products, unavailable } = await find(item.name);
+      const current = items.find(row => row.id === item.id);
+      if (!current || current.quote || current.checked || current.name !== item.name || current.unit !== item.unit || current.autoUnit !== item.autoUnit || current.qty !== item.qty) return;
+      const eligible = products.filter(product => product.eligible !== false);
+      const compatible = eligible.find(product => valueOf(current, product));
+      const inferUnit = current.autoUnit === true || (current.legacyDefault === true && !compatible);
+      const offer = inferUnit ? eligible.find(product =>
+        product.basis !== "pack" || (current.autoUnit && current.qty % 1000 === 0)) : compatible;
+      if (offer) {
+        await change({ action:"estimate", id:item.id, name:item.name, unit:item.unit, inferUnit, quote:offer, checkedAt:offer.checkedAt });
+        feedback.delete(item.id);
+      } else if (current.autoUnit && current.qty % 1000 && eligible.some(product => product.basis === "pack")) {
+        feedback.set(item.id, "Для этого товара укажи целое число упаковок или вес.");
+      } else if (products.some(p => valueOf(current, p))) {
+        feedback.set(item.id, "Есть похожие товары. Посмотри варианты в редакторе.");
+      } else if (products.length) {
+        feedback.set(item.id, "Найденные товары продаются в другой единице.");
+      } else {
+        feedback.set(item.id, missingPrice(unavailable));
+      }
+    } catch (error) {
+      feedback.set(item.id, error.message);
+    } finally {
+      if (feedback.get(item.id) === "Ищу цену…") feedback.delete(item.id);
+      render();
+    }
+  }
+
+  async function estimateUnpriced() {
+    const unpriced = items.filter(item => !item.quote && !item.checked);
+    for (let index = 0; index < unpriced.length; index += 2) {
+      await Promise.all(unpriced.slice(index, index + 2).map(estimate));
+    }
+  }
+
+  function closeEditor(restoreFocus = false) {
+    if (!editor) return;
+    const row = editor.form.closest("[data-id]");
+    editor.form.remove();
+    editor = null;
+    render();
+    if (restoreFocus) row?.querySelector('[data-action="edit"]')?.focus();
+  }
+
+  function openEditor(item, row) {
+    if (editor?.id === item.id) {
+      closeEditor(true);
+      return;
+    }
+    closeEditor();
+    const form = document.createElement("form");
+    form.className = "shopping-edit";
+    const manual = item.quote?.source === "manual" ? decimal(item.quote.priceCents / 100) : "";
+    form.innerHTML = `<label class="shopping-edit-name">Название<input name="name" value="${esc(item.name)}" required maxlength="100"></label>
+      <label>Количество<input name="amount" value="${decimal(item.qty / 1000)}" required maxlength="9" inputmode="decimal"></label>
+      <label>Единица<select name="unit"><option value="auto">Авто</option>${unitOptions}</select></label>
+      <label>Цена за единицу, BYN<input name="price" value="${manual}" maxlength="9" inputmode="decimal" placeholder="Вручную"></label>
+      <div class="shopping-edit-catalog">
+        <button type="button" class="quiet" data-action="find">Найти цены в магазинах</button>
+        <div class="shopping-edit-quote"></div>
+        <div class="shopping-options" aria-label="Варианты в магазинах"></div>
+      </div>
+      <p class="shopping-status" role="status"></p>
+      <div class="shopping-edit-buttons">
+        <button type="submit" class="primary">Сохранить</button>
+        <button type="button" class="quiet" data-action="cancel">Отмена</button>
+      </div>`;
+    form.elements.unit.value = item.autoUnit ? "auto" : item.unit;
+    editor = {
+      id:item.id, form, productName:bindEditorName(form), initialName:item.name, initialUnit:item.unit,
+      quote:item.quote && item.quote.source !== "manual" ? item.quote : null, products:[], lookup:0,
+    };
+    row.append(form);
+    renderEditorQuote(editor);
+    render();
+    if (!window.matchMedia("(pointer: coarse)").matches) form.elements.name.focus();
+  }
+
+  function renderEditorQuote(draft) {
+    const hint = draft.form.querySelector(".shopping-edit-quote");
+    const { quote, form, initialName, selectedName } = draft;
+    const keep = (selectedName ?? initialName) === draft.productName();
+    hint.textContent = quote && keep && !form.elements.price.value.trim()
+      ? offerDescription(quote) + (quote.difference ? " · " + quote.difference : "") : "";
+  }
+
+  async function findInEditor(draft, button) {
+    const { form } = draft;
+    const name = draft.productName();
+    const unit = form.elements.unit.value;
+    if (!name) throw new Error("Укажи название продукта.");
+    const options = form.querySelector(".shopping-options");
+    const lookup = ++draft.lookup;
+    button.disabled = true;
+    button.textContent = "Ищу…";
+    options.replaceChildren();
+    try {
+      const { products, unavailable } = await find(name);
+      if (editor !== draft || lookup !== draft.lookup) return;
+      const compatible = unit === "auto" ? products : products.filter(p => valueOf({ unit, qty:1000 }, p));
+      const firstByStore = new Map();
+      for (const product of compatible) {
+        if (!firstByStore.has(product.source)) firstByStore.set(product.source, product);
+      }
+      const matches = [...firstByStore.values(), ...compatible.filter(p => firstByStore.get(p.source) !== p)].slice(0, 12);
+      draft.products = matches;
+      draft.query = name;
+      if (!matches.length) {
+        options.textContent = products.length ? "Варианты есть, но в другой единице." : missingPrice(unavailable);
+      }
+      for (const [index, product] of matches.entries()) {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "secondary";
+        option.dataset.action = "select";
+        option.dataset.option = index;
+        option.textContent = offerDescription(product) + (product.difference ? " · " + product.difference : "");
+        options.append(option);
+      }
+    } finally {
+      if (lookup === draft.lookup) {
+        button.disabled = false;
+        button.textContent = "Найти цены в магазинах";
+      }
+    }
+  }
+
+  function report(error) { status.textContent = error.message; }
+  function reportEdit(draft, error) { draft.form.querySelector(".shopping-status").textContent = error.message; }
+
+  clearButton.addEventListener("click", async () => {
+    if (clearButton.disabled || !items.length || !window.confirm("Удалить все позиции из корзины?")) return;
+    const ids = items.map(item => item.id);
+    clearing = true;
+    clearButton.disabled = true;
+    status.textContent = "";
+    try {
+      await change({ action:"clear", ids });
+      form.elements.name.focus();
+    } catch (error) {
+      report(error);
+    } finally {
+      clearing = false;
+      clearButton.disabled = items.length === 0;
+    }
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submit = form.querySelector('[type="submit"]');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    status.textContent = "";
+    try {
+      const input = form.elements.name;
+      const parsed = parseProductLine(input.value.trim());
+      const unit = parsed.unit ?? "auto";
+      const item = { id:crypto.randomUUID(), name:parsed.name, unit, qty:amount(parsed.value ?? 1, unit) };
+      await change({ action:"add", ...item });
+      form.reset();
+      input.focus();
+      const saved = items.find(entry => entry.id === item.id);
+      if (saved) void estimate(saved);
+    } catch (error) { report(error); }
+    finally { submit.disabled = false; }
+  });
+
+  list.addEventListener("click", async event => {
+    const button = event.target.closest("[data-action]");
+    if (!button || button.disabled) return;
+    const row = button.closest("[data-id]");
+    const item = items.find(entry => entry.id === row?.dataset.id);
+    if (!item) return;
+    const action = button.dataset.action;
+    const draft = editor?.id === item.id ? editor : null;
+    status.textContent = "";
+    try {
+      if (action === "edit") openEditor(item, row);
+      else if (action === "cancel") closeEditor(true);
+      else if (action === "find" && draft) await findInEditor(draft, button);
+      else if (action === "select" && draft) {
+        const offer = draft.products[Number(button.dataset.option)];
+        if (!offer) return;
+        draft.quote = offer;
+        draft.selectedName = draft.query;
+        if (draft.form.elements.unit.value === "auto") draft.form.elements.unit.value = offer.basis;
+        draft.form.elements.price.value = "";
+        draft.form.querySelector(".shopping-options").replaceChildren();
+        renderEditorQuote(draft);
+      } else if (action === "toggle" || action === "delete") {
+        button.disabled = true;
+        await change(action === "toggle" ? { action, id:item.id, checked:!item.checked } : { action, id:item.id });
+        if (action === "delete") feedback.delete(item.id);
+      }
+    } catch (error) {
+      if (action === "find" && draft && editor === draft) reportEdit(draft, error);
+      else report(error);
+    } finally {
+      if (action !== "find") button.disabled = false;
+    }
+  });
+
+  list.addEventListener("input", event => {
+    if (!editor || event.target.form !== editor.form) return;
+    renderEditorQuote(editor);
+    if (event.target.name === "name" || event.target.name === "unit") {
+      editor.lookup++;
+      editor.products = [];
+      editor.form.querySelector(".shopping-options").replaceChildren();
+      const button = editor.form.querySelector('[data-action="find"]');
+      button.disabled = false;
+      button.textContent = "Найти цены в магазинах";
+    }
+  });
+
+  list.addEventListener("submit", async event => {
+    event.preventDefault();
+    const draft = editor;
+    if (event.target !== draft?.form) return;
+    const submit = draft.form.querySelector('[type="submit"]');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    reportEdit(draft, { message:"" });
+    try {
+      const fields = draft.form.elements;
+      const name = draft.productName();
+      if (!name) throw new Error("Укажи название продукта.");
+      const offer = (draft.selectedName ?? draft.initialName) === name ? draft.quote : null;
+      const selectedUnit = fields.unit.value;
+      const manual = manualQuote(fields.price, selectedUnit === "auto" ? draft.initialUnit : selectedUnit);
+      const quote = manual ?? offer;
+      const unit = selectedUnit === "auto" && quote ? quote.basis : selectedUnit;
+      const qty = amount(fields.amount.value, unit);
+      if (draft.selectedName === name && quote === offer && offer && !valueOf({ unit, qty }, offer)) {
+        throw new Error("Для выбранной цены измени единицу или введи цену вручную.");
+      }
+      await change({ action:"edit", id:draft.id, name, qty, unit, quote, checkedAt:quote?.checkedAt });
+      if (editor === draft) closeEditor(true);
+      const saved = items.find(item => item.id === draft.id);
+      if (saved) void estimate(saved);
+    } catch (error) { reportEdit(draft, error); }
+    finally { submit.disabled = false; }
+  });
+
+  load().then(estimateUnpriced).catch(error => { empty.textContent = "Не удалось загрузить список."; report(error); });
+  window.addEventListener("focus", () => load().then(estimateUnpriced).catch(report));
+}

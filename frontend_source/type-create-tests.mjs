@@ -1,0 +1,13 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const names=['Support'],written=[],state={locked:false};
+const config={getLastRow:()=>names.length+1,getMaxRows:()=>100,getRange:(row,col,count)=>({getDisplayValues:()=>[['Type'],...names.map(n=>[n])],setValue:value=>{assert.equal(row,names.length+2);assert.equal(col,1);written.push(value);names.push(value)}})};
+const sheet={},book={getSheetByName:n=>n==='Config'?config:sheet};
+const context={SpreadsheetApp:{openById:()=>book,flush:()=>{}},LockService:{getScriptLock:()=>({waitLock:()=>{state.locked=true},releaseLock:()=>{state.locked=false}})},ContentService:{MimeType:{JSON:'json'},createTextOutput:text=>({setMimeType:()=>JSON.parse(text)})}};
+vm.createContext(context);vm.runInContext(fs.readFileSync('../google-script/Code.gs','utf8'),context);
+context.allowedTypes=()=>names;context.currentHours=()=>({schemaVersion:1,allowedTypes:[...names],months:[],typeCreationEnabled:true});
+const token=vm.runInContext('WRITE_TOKEN',context),post=category=>context.doPost({postData:{contents:JSON.stringify({mode:'addType',category,token})}});
+assert.equal(post('  Research  ').saved,true);assert.deepEqual(written,['Research']);assert.equal(state.locked,false);
+assert.equal(post('research').saved,true);assert.deepEqual(written,['Research']);
+for(const name of ['', '=IMPORTXML()', 'a\nb', 'a'.repeat(81)])assert.ok(post(name).error);
+assert.deepEqual(written,['Research']);assert.equal(state.locked,false);
+console.log('PASS: new type append, trim, case-insensitive retry, invalid names and lock release.');

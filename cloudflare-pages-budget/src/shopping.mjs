@@ -1,0 +1,251 @@
+import { HttpError, json, readJson, readText } from "./http.mjs";
+import { chooseOffers, parseProductRequest, productDisplayName, readFat } from "./catalog-match.mjs";
+import { snapshotOffers, snapshotTime } from "./catalog-snapshot.generated.mjs";
+import { catalogOrigins, catalogProductUrl, marketCategories, parseMarketCategory } from "./market-sources.mjs";
+import { minskSnapshot } from "./minsk-snapshot.generated.mjs";
+
+const units = new Set(["pack", "kg", "l"]);
+const savedOffers = [...snapshotOffers, ...minskSnapshot];
+const maxItems = 300;
+const isItemId = id => typeof id === "string" && /^[a-f0-9-]{36}$/.test(id);
+const blank = value => typeof value !== "string" || !value.trim();
+const allowedAmount = n => Number.isInteger(n) && n > 0 && n <= 1_000_000;
+const noName = new HttpError(400, "Укажи название продукта.");
+const priceNumber = value => typeof value === "number" || typeof value === "string" ? Number(String(value).replace(",", ".")) : NaN;
+
+function packSize(name, properties) {
+  for (const property of properties ?? []) {
+    const name = property.propertyName?.toLowerCase() ?? "";
+    const size = /^объ[её]м,\s*(л|мл)$|^(?:вес|масса)(?: нетто)?,\s*(кг|г)$/.exec(name);
+    const value = priceNumber(property.propertyValue?.[0]);
+    if (size && Number.isFinite(value) && value > 0) {
+      return scalePackage(value, size[1] || size[2]);
+    }
+  }
+  const match = /(?:^|,\s*|\s)(\d+(?:[.,]\d+)?)\s*(кг|г|л|мл)\s*$/iu.exec(name);
+  return match ? scalePackage(priceNumber(match[1]), match[2].toLowerCase()) : null;
+}
+
+function scalePackage(value, unit) {
+  return { unit: unit === "л" || unit === "мл" ? "l" : "kg", milli: Math.round(value * (unit === "кг" || unit === "л" ? 1000 : 1)) };
+}
+
+export function parseCatalog(html) {
+  const script = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
+  if (!script) throw new Error("Search data missing");
+  const page = JSON.parse(script[1]).props?.pageProps;
+  const products = page?.listing?.products;
+  if (!Array.isArray(products)) {
+    if (Array.isArray(page?.search?.productIds) && page.search.productIds.length === 0) return [];
+    throw new Error("Listing missing");
+  }
+  return catalogProducts(products);
+}
+
+export function catalogProducts(products) {
+  const options = [];
+  const added = new Set();
+  for (const product of products) {
+    if (!product || product.isGift || product.restInformation?.isAvailable === false) continue;
+    const { productId: id, productName: name, quantityInfo, soldByWeight, price } = product;
+    if (!Number.isSafeInteger(id) || id <= 0 || blank(name) || added.has(id)) continue;
+
+    const measure = String(quantityInfo?.measure ?? "").toLowerCase().trim().replace(/\.$/, "");
+    const basis = measure === "кг" ? "kg" : measure === "л" ? "l" : measure === "шт" || measure === "уп" ? "pack" : null;
+    if (!basis || (soldByWeight && basis === "pack")) continue;
+    const priceCents = Math.round((priceNumber(price?.discountedPrice) || priceNumber(price?.basePrice)) * 100);
+    if (!allowedAmount(priceCents)) continue;
+    const pack = basis === "pack" ? packSize(name, product.previewProperties) : null;
+    const measuredPack = pack && allowedAmount(pack.milli) ? pack : null;
+    options.push({ source: "edostavka", id, label: name.replaceAll("\u00ad", "").slice(0, 250), priceCents, basis, pack: measuredPack, fat: readFat(name, product.previewProperties) });
+    added.add(id);
+    if (options.length >= 60) break;
+  }
+  return options;
+}
+
+async function fetchCatalog({ source, url }) {
+  const response = await fetch(url, {
+    headers: { Accept: "text/html,application/xhtml+xml" },
+    redirect: "error",
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok || !response.headers.get("Content-Type")?.includes("text/html")) {
+    await response.body?.cancel();
+    throw new Error("Search unavailable");
+  }
+  const html = await readText(response, 3_500_000);
+  const products = source === "edostavka" ? parseCatalog(html) : parseMarketCategory(source, html);
+  const checkedAt = new Date().toISOString();
+  return products.map(product => ({ ...product, checkedAt }));
+}
+
+export async function searchCatalogs(url) {
+  const query = url.searchParams.get("q")?.trim();
+  if (blank(query) || query.length > 100) throw noName;
+  const wanted = parseProductRequest(query);
+  const target = new URL("/search", catalogOrigins.edostavka);
+  target.searchParams.set("query", wanted.term);
+  let markets = marketCategories(wanted.term);
+  if (!markets.length) {
+    const match = chooseOffers(wanted, savedOffers, 1).find(product => product.eligible);
+    if (match) markets = marketCategories(parseProductRequest(match.label).term);
+  }
+  const targets = [{ source:"edostavka", url:target }, ...markets];
+  const outcomes = await Promise.allSettled(targets.map(fetchCatalog));
+  const live = outcomes.flatMap(result => result.status === "fulfilled" ? result.value : []);
+  const key = product => product.source + ":" + product.id;
+  const known = new Set(live.map(key));
+  const fallback = savedOffers.filter(product => !known.has(key(product)))
+    .map(product => ({ ...product, checkedAt:product.checkedAt ?? snapshotTime, snapshot:true }));
+  const candidates = [...live, ...fallback];
+  const perStore = Object.keys(catalogOrigins).flatMap(source =>
+    chooseOffers(wanted, candidates.filter(product => product.source === source), 6));
+  const products = chooseOffers(wanted, perStore, perStore.length);
+  const unavailable = outcomes.some(result => result.status === "rejected");
+  return json({ products, query:wanted.term, unavailable });
+}
+
+function quantity(input, allowAutomatic = false) {
+  const autoUnit = allowAutomatic && input.unit === "auto";
+  const unit = autoUnit ? "pack" : input.unit;
+  if (!units.has(unit) || !allowedAmount(input.qty) || (!autoUnit && unit === "pack" && input.qty % 1000)) {
+    throw new HttpError(400, "Проверь количество. Для упаковок или штук нужно целое число.");
+  }
+  return { qty: input.qty, unit, autoUnit };
+}
+
+function quote(input, checkedAt) {
+  if (input === null) return null;
+  if (!input || !allowedAmount(input.priceCents) || !units.has(input.basis)) {
+    throw new HttpError(400, "Проверь цену за единицу.");
+  }
+  if (input.source === "manual") {
+    return { source: "manual", priceCents: input.priceCents, basis: input.basis };
+  }
+  if (!Object.hasOwn(catalogOrigins, input.source) || !Number.isSafeInteger(input.id) || input.id <= 0 || blank(input.label)) {
+    throw new HttpError(400, "Выбери товар из каталога.");
+  }
+  const pack = input.pack?.unit === "kg" || input.pack?.unit === "l" ? {
+    unit: input.pack.unit, milli: input.pack.milli,
+  } : null;
+  const date = typeof checkedAt === "string" && Number.isFinite(Date.parse(checkedAt))
+    ? new Date(Math.min(Date.parse(checkedAt), Date.now())).toISOString() : new Date().toISOString();
+  const url = catalogProductUrl(input.source, input.id, input.path);
+  return {
+    source: input.source, id: input.id, label: input.label.trim().slice(0, 250),
+    priceCents: input.priceCents, basis: input.basis,
+    pack: pack && allowedAmount(pack.milli) ? pack : null, checkedAt: date,
+    ...(url ? { url, path: new URL(url).pathname } : {}),
+    snapshot: input.snapshot === true,
+    difference: typeof input.difference === "string" ? input.difference.slice(0, 125) : "",
+  };
+}
+
+async function ensureTable(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS shopping_list_v1 (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, qty INTEGER NOT NULL,
+      unit TEXT NOT NULL, checked INTEGER NOT NULL DEFAULT 0,
+      quote TEXT, created TEXT NOT NULL, auto_unit INTEGER
+    ) STRICT
+  `).run();
+  const columns = await db.prepare("PRAGMA table_info(shopping_list_v1)").all();
+  if (columns.results.some(column => column.name === "auto_unit")) return;
+  try {
+    await db.prepare("ALTER TABLE shopping_list_v1 ADD COLUMN auto_unit INTEGER").run();
+  } catch (error) {
+    if (!String(error.message).includes("duplicate column name: auto_unit")) throw error;
+  }
+}
+
+export async function handleShopping(request, db) {
+  await ensureTable(db);
+  if (request.method === "GET") {
+    const result = await db.prepare(
+      "SELECT id, name, qty, unit, checked, quote, auto_unit FROM shopping_list_v1 ORDER BY created DESC, id",
+    ).all();
+    return json({ items: result.results.map(({ auto_unit, ...row }) => ({
+      ...row,
+      displayName: productDisplayName(row.name),
+      checked: Boolean(row.checked),
+      quote: row.quote ? JSON.parse(row.quote) : null,
+      autoUnit: auto_unit === 1,
+      legacyDefault: auto_unit == null && row.unit === "pack" && row.qty === 1000 && !row.quote,
+    })) });
+  }
+  const input = await readJson(request, 16 * 1024);
+  if (input?.action === "clear") {
+    const { ids } = input;
+    if (!Array.isArray(ids) || ids.length > maxItems || !ids.every(isItemId)) {
+      throw new HttpError(400, "Не удалось определить позиции для очистки.");
+    }
+    await db.prepare("DELETE FROM shopping_list_v1 WHERE id IN (SELECT value FROM json_each(?))")
+      .bind(JSON.stringify(ids)).run();
+    return json({ saved: true });
+  }
+  if (!input || typeof input !== "object" || !isItemId(input.id)) {
+    throw new HttpError(400, "Запись не найдена.");
+  }
+  const { id, action, name } = input;
+  switch (action) {
+    case "add": {
+      if (blank(name) || name.trim().length > 100) throw noName;
+      const amount = quantity(input, true);
+      const result = await db.prepare(`
+        INSERT INTO shopping_list_v1 (id, name, qty, unit, created, auto_unit)
+        SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM shopping_list_v1) < ?
+        ON CONFLICT(id) DO NOTHING
+      `).bind(id, name.trim(), amount.qty, amount.unit, new Date().toISOString(), Number(amount.autoUnit), maxItems).run();
+      if (result.meta.changes === 0) {
+        const found = await db.prepare("SELECT id FROM shopping_list_v1 WHERE id = ?").bind(id).first();
+        if (!found) throw new HttpError(409, "В списке уже 300 товаров.");
+      }
+      break;
+    }
+    case "edit": {
+      if (blank(name) || name.trim().length > 100) throw noName;
+      const amount = quantity(input, true);
+      const value = quote(input.quote, input.checkedAt);
+      if (amount.autoUnit && value) throw new HttpError(400, "Укажи единицу сохранённой цены.");
+      await db.prepare("UPDATE shopping_list_v1 SET name = ?, qty = ?, unit = ?, quote = ?, auto_unit = ? WHERE id = ?")
+        .bind(name.trim(), amount.qty, amount.unit, value ? JSON.stringify(value) : null, Number(amount.autoUnit), id).run();
+      break;
+    }
+    case "toggle":
+      if (typeof input.checked !== "boolean") throw new HttpError(400, "Не удалось отметить покупку.");
+      await db.prepare("UPDATE shopping_list_v1 SET checked = ? WHERE id = ?").bind(Number(input.checked), id).run();
+      break;
+    case "amount": {
+      const amount = quantity(input);
+      await db.prepare("UPDATE shopping_list_v1 SET qty = ?, unit = ?, auto_unit = 0 WHERE id = ?").bind(amount.qty, amount.unit, id).run();
+      break;
+    }
+    case "estimate": {
+      if (blank(name) || !units.has(input.unit) || !Object.hasOwn(catalogOrigins, input.quote?.source)) {
+        throw new HttpError(400, "Не удалось сохранить оценку цены.");
+      }
+      const value = quote(input.quote, input.checkedAt);
+      const inferUnit = input.inferUnit === true;
+      const unit = inferUnit ? value.basis : input.unit;
+      await db.prepare(`
+        UPDATE shopping_list_v1 SET quote = ?, unit = ?, auto_unit = 0
+        WHERE id = ? AND name = ? AND unit = ? AND quote IS NULL AND checked = 0
+          AND (? != 'pack' OR qty % 1000 = 0)
+          AND (? = 0 OR auto_unit = 1 OR (auto_unit IS NULL AND unit = 'pack' AND qty = 1000))
+      `).bind(JSON.stringify(value), unit, id, name, input.unit, unit, Number(inferUnit)).run();
+      break;
+    }
+    case "price": {
+      const value = quote(input.quote, input.checkedAt);
+      await db.prepare("UPDATE shopping_list_v1 SET quote = ? WHERE id = ?").bind(value ? JSON.stringify(value) : null, id).run();
+      break;
+    }
+    case "delete":
+      await db.prepare("DELETE FROM shopping_list_v1 WHERE id = ?").bind(id).run();
+      break;
+    default:
+      throw new HttpError(400, "Неизвестное действие.");
+  }
+  return json({ saved: true });
+}

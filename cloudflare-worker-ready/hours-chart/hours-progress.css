@@ -1,0 +1,98 @@
+.hours-progress {
+  margin: 22px 0 0;
+  border-top: 1px solid var(--line, #3d3446);
+  padding-top: 16px;
+}
+.hours-progress-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  min-height: 26px;
+  margin-bottom: 12px;
+}
+.hours-progress .hours-progress-heading h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.hours-progress-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted, #a69aae);
+  font-size: 11px;
+}
+.hours-progress-value strong {
+  color: #ffd9ee;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.hours-progress-body {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px;
+  padding-right: 6px;
+}
+.hours-progress-axis {
+  display: flex;
+  justify-content: space-between;
+  flex-direction: column;
+  padding: 0 0 19px;
+  margin-top: -5px;
+  font-size: 10px;
+  color: var(--muted, #a69aae);
+  text-align: right;
+  line-height: 10px;
+}
+.hours-progress-plot {
+  position: relative;
+  height: 150px;
+  border-bottom: 1px solid #403747;
+  border-top: 1px solid #403747;
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(25% - 1px), #403747 calc(25% - 1px) 25%);
+  cursor: crosshair;
+}
+.hours-progress-plot:focus-visible {
+  outline: 2px solid var(--pink, #fb73ad);
+  outline-offset: 3px;
+}
+.hours-progress-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hours-progress-bars { fill: var(--pink, #fb73ad); fill-opacity: .72; }
+.hours-progress-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed #edafd1a0;
+  pointer-events: none;
+}
+.hours-progress-marker::after {
+  content: "";
+  position: absolute;
+  top: var(--point-y);
+  left: 0;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #ffe0f0;
+  border-radius: 50%;
+  background: #fb73ad;
+}
+.hours-progress-days {
+  position: relative;
+  height: 22px;
+  color: var(--muted, #a69aae);
+  font-size: 10px;
+}
+.hours-progress-days span { position: absolute; top: 6px; transform: translateX(-50%); }
+@media (max-width: 650px) {
+  .hours-progress { margin-top: 16px; }
+  .hours-progress-plot { height: 126px; }
+}

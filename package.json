@@ -1,0 +1,20 @@
+{
+  "name": "platon-budget",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node cloudflare-verify/check-catalog.mjs && node cloudflare-worker-ready/hours-chart/check-shopping.mjs && node cloudflare-worker-ready/hours-chart/check-chart.mjs && npm run build && node cloudflare-verify/check-worker-assets.mjs"
+  },
+  "devDependencies": {
+    "rolldown": "1.2.19",
+    "miniflare": "5.20261116.0-beta",
+    "happy-dom": "21.0.4"
+  },
+  "dependencies": {
+    "fflate": "0.8.2"
+  }
+}
