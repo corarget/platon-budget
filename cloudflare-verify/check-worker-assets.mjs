@@ -54,7 +54,7 @@ try {
     const html = await home.text();
     assert.match(html, /<div id="root">/);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
-    assert.match(html, /name="theme-color" content="#101014"/);
+    assert.match(html, /name="theme-color" content="#f3f5f9"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
     const [, style] = html.match(/href="\.\/(assets\/index-[\w-]+\.css)"/);
     assert.notEqual(script, "assets/index-TQ9kY0oO.js");
@@ -80,6 +80,7 @@ try {
     const css = await mf.dispatchFetch(host + "/" + style,{headers});
     assert.match(css.headers.get("Content-Type"),/^text\/css/);
     const clientCss = await css.text();
+    assert.match(clientCss,/\.overview-metrics/);
     assert.match(clientCss,/\.entry-composer/);
     assert.match(clientCss,/\.date-popover/);
     const withArchived = {revision:0,data:{months:{
@@ -228,7 +229,7 @@ try {
     assert.equal(shoppingAsset.status,200);
     const module = await shoppingAsset.text();
     assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
-    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v13.css", { headers })).text(), /shopping-product-specs/);
+    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v14.css", { headers })).text(), /shopping-product-specs/);
     assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
     assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);
 

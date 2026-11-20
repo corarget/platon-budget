@@ -1,8 +1,8 @@
-body:has(.shopping-page) .tracker-nav svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.shopping-layout, .shopping-cart { display: grid; gap: var(--gap); min-width: 0; }
+body:has(.shopping-page) .ledger-nav svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.shopping-cart { display: grid; gap: var(--gap); min-width: 0; }
 .shopping-cart { position: sticky; top: 20px; }
 .shopping-form, .shopping-edit { display: grid; gap: 10px; align-items: end; }
-.shopping-form { grid-template-columns: minmax(0,1fr) auto; }
+.shopping-form { grid-template-columns: minmax(0,1fr) auto; margin: 15px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .shopping-form label, .shopping-edit label { margin: 0; }
 .shopping-form input, .shopping-form button { min-height: 46px; }
 .shopping-status:empty, .shopping-edit-quote:empty, .shopping-options:empty { display: none; }
@@ -13,13 +13,13 @@ body:has(.shopping-page) .tracker-nav svg { fill: none; stroke: currentColor; st
 }
 .shopping-summary :is(.muted,.hint,.fact span) { color: var(--muted); }
 .shopping-summary #shopping-total-note { font-size: 12px; }
-.shopping-summary .fact { margin-top: 15px; border-color: #ffffff34; }
+.shopping-summary .fact { margin-top: 15px; border-color: var(--line); }
 .shopping-list .panel-heading .muted { font-size: 12px; text-align: right; }
 .shopping-clear {
-  min-height: 49px; padding: 9px 16px; color: var(--danger); background: #602940;
-  border: 1px solid #96536d; border-radius: var(--control-radius); font-size: 13px; font-weight: 700;
+  min-height: 49px; padding: 9px 16px; color: var(--danger); background: #fce9ed;
+  border: 1px solid #ddacb8; border-radius: var(--control-radius); font-size: 13px; font-weight: 700;
 }
-.shopping-clear:not(:disabled):hover { border-color: var(--danger); background: #783450; }
+.shopping-clear:not(:disabled):hover { border-color: var(--danger); background: #f5d5dd; }
 .shopping-clear:disabled { color: var(--muted); background: var(--input); border-color: var(--line); }
 .shopping-row { padding: 14px 0 12px; border-top: 1px solid var(--line); }
 .shopping-list #shopping-rows { margin-top: 13px; }

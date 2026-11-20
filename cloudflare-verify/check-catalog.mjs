@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { parseCatalog, searchCatalogs } from "../cloudflare-pages-budget/src/shopping.mjs";
-import { chooseOffers, parseProductRequest, productDisplayName } from "../cloudflare-pages-budget/src/catalog-match.mjs";
+import { chooseOffers, parseProductRequest, productDisplayName, readFat } from "../cloudflare-pages-budget/src/catalog-match.mjs";
 for (const [raw,title] of [
   ["греч йогурт","Греческий йогурт"],
   ["йогурт греч. teos","Греческий йогурт Teos"],
@@ -10,6 +10,10 @@ for (const [raw,title] of [
   ["бананы","Бананы"],
   ["молоко литр","Молоко, 1 л"],
   ["творог 2пр","Творог 2%"],
+  ["творог обезжир","Творог обезжиренный"],
+  ["тварог обезж.","Творог обезжиренный"],
+  ["молоко обезжир.","Молоко обезжиренное"],
+  ["кефир обезжирен","Кефир обезжиренный"],
   ["творог Савушкин 2пр","Творог Савушкин 2%"],
   ["киндер буэно","Kinder Bueno"],
   ["киндер флеш","Kinder Choco Fresh"],
@@ -25,6 +29,9 @@ assert.deepEqual(chooseOffers(parseProductRequest("киндер флеш"),[
 ]).map(p=>p.id),[1]);
 assert.equal(chooseOffers(parseProductRequest("творог Savushkin"),[{label:"Творог Савушкин"}]).length,1);
 assert.equal(chooseOffers(parseProductRequest("творог савушкин"),[{label:"Творог Savushkin"}]).length,1);
+assert.deepEqual(parseProductRequest("творог обезжир"),{term:"творог",fat:0,pack:null});
+const curdOptions = ["Творог обезжиренный", "Творог 0%", "Творог 9%"].map(label=>({label,fat:readFat(label)}));
+assert.deepEqual(chooseOffers(parseProductRequest("творог обезжир"),curdOptions).map(offer=>offer.eligible),[true,true,false]);
 const samples = JSON.parse(await readFile(new URL("./edostavka-samples.json",import.meta.url),"utf8"));
 const html = products => '<script id="__NEXT_DATA__" type="application/json">' + JSON.stringify({props:{pageProps:{listing:{products}}}}) + '</script>';
 const milk = parseCatalog(html(samples.milk));

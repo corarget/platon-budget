@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {CalendarRange,ChartNoAxesColumnIncreasing,Clock3,List,SquarePen,Wallet} from 'lucide-react';
 import FreshHours from './FreshHours';
 import TrackerShell from './TrackerShell';
+import Overview,{type HoursOverview} from './Overview';
 import EntryScreen,{EntryComposer} from './EntryScreen';
 import {Data,Tx,budgetMonth,today,money,sum,monthLabel,groupByDay,parseAmount,readPreference,setPreference} from './domain';import {newTransactionId} from './ids';import {categoryColor} from './chart-utils';
 import QuickDate from './QuickDate';
@@ -14,13 +15,27 @@ import ExpenseReport from './ExpenseReport';
 import ExpenseWeek,{CashPeriodCard} from './ExpenseWeek';
 import {expenseWindow} from './expense-window';
 import {requestJSON} from './hour-outbox';import {ExpenseJob,expenseJobs,persistExpenses,syncExpense} from './expense-outbox';import {rankTaskTypes} from './chart-utils';
+function pageFromHash() {
+ const hash=location.hash.slice(1);
+ return hash==='hours'||hash==='money'||hash==='settings'?hash:'overview';
+}
 export default function FreshApp(){
- const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[reopen,setReopen]=useState(0),[page,setPage]=useState(location.hash==='#money'?'money':location.hash==='#settings'?'settings':'hours'),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[budgetLoading,setBudgetLoading]=useState(true),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs);
+ const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[reopen,setReopen]=useState(0),[page,setPage]=useState(pageFromHash),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[budgetLoading,setBudgetLoading]=useState(true),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs);
+ const [hoursOverview,setHoursOverview]=useState<HoursOverview|null>(null);
+ const [shoppingCount,setShoppingCount]=useState<number|null>(null);
+ useEffect(()=>{
+  if(page!=='overview')return;
+  let current=true;
+  requestJSON('/api/shopping',{cache:'no-store'}).then(({result})=>{
+   if(current&&Array.isArray(result?.items))setShoppingCount(result.items.filter((item:{checked:boolean})=>!item.checked).length);
+  }).catch(()=>{if(current)setShoppingCount(null)});
+  return ()=>{current=false};
+ },[page]);
  const revision=useRef(cached?.revision||0),gate=useRef(false),readGate=useRef(false),epoch=useRef(0),jobsRef=useRef(jobs);
  const updateJobs=(fn:(rows:ExpenseJob[])=>ExpenseJob[])=>{const next=fn(jobsRef.current);persistExpenses(next);jobsRef.current=next;setJobs(next)};
  const adoptBudget=(r:{data:Data,revision:number})=>{const stamp=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Minsk'});revision.current=r.revision;setData(r.data);setStamp(stamp);setPreference('budgetSnapshot',{...r,stamp})};
  async function load(){if(gate.current||readGate.current)return;readGate.current=true;setBudgetLoading(true);const v=epoch.current;try{const {result:r,response}=await requestJSON('./budget.ashx',{cache:'no-store'});if(v!==epoch.current)return;if(response.headers.get('X-Platon-Offline'))throw Error('Нет сети. Показаны последние данные бюджета.');adoptBudget(r)}catch(e:any){if(v===epoch.current)setError(e.message)}finally{readGate.current=false;setBudgetLoading(false)}}
- useEffect(()=>{load();persistExpenses(jobsRef.current);const nav=()=>setPage(location.hash==='#money'?'money':location.hash==='#settings'?'settings':'hours'),saveError=(e:Event)=>setError((e as CustomEvent<string>).detail),focus=()=>{if(!document.hidden)load()},timer=setInterval(focus,30000);window.addEventListener('hashchange',nav);window.addEventListener('platon-save-error',saveError);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);return()=>{clearInterval(timer);window.removeEventListener('hashchange',nav);window.removeEventListener('platon-save-error',saveError);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus)}},[]);
+ useEffect(()=>{load();persistExpenses(jobsRef.current);const nav=()=>{window.scrollTo(0,0);setPage(pageFromHash())},saveError=(e:Event)=>setError((e as CustomEvent<string>).detail),focus=()=>{if(!document.hidden)load()},timer=setInterval(focus,30000);window.addEventListener('hashchange',nav);window.addEventListener('platon-save-error',saveError);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);return()=>{clearInterval(timer);window.removeEventListener('hashchange',nav);window.removeEventListener('platon-save-error',saveError);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus)}},[]);
  useEffect(()=>{if(gate.current)return;const job=jobs.find(j=>j.status==='queued');if(!job)return;gate.current=true;epoch.current++;setBusy(true);updateJobs(rows=>rows.map(j=>j.id===job.id?{...j,status:'sending',error:undefined}:j));(async()=>{try{adoptBudget(await syncExpense(job));updateJobs(rows=>rows.filter(j=>j.id!==job.id))}catch(e:any){updateJobs(rows=>rows.map(j=>j.id===job.id?{...j,status:'failed',error:e.message}:j));setError((job.income?'Поступление':'Расход')+' не подтверждён. Запись сохранена в разделе «Деньги» — можно повторить отправку.')}finally{gate.current=false;setBusy(false);setBudgetLoading(false)}})()},[jobs,busy]);
  const addExpense=(entry:Tx,original:Tx|null)=>{const next=[...jobsRef.current,{id:entry.id,entry,original,status:'queued' as const}];if(next.some((j,i)=>next.findIndex(x=>x.id===j.id)!==i))return false;if(!persistExpenses(next)){setError('Не удалось сохранить расход в браузере. Форма оставлена для повтора.');return false}jobsRef.current=next;setJobs(next);return true};
  async function save(next:Data){if(gate.current)return false;gate.current=true;epoch.current++;setBusy(true);setError('');try{const {result:r}=await requestJSON('./budget.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:next,revision:revision.current})},30000);if(r.revision!==revision.current+1)throw Error('Сохранение не подтверждено');adoptBudget({data:r.data||next,revision:r.revision});return true}catch(e:any){setError(e.message);return false}finally{gate.current=false;setBusy(false)}}
@@ -28,7 +43,7 @@ export default function FreshApp(){
   window.scrollTo(0,0);
   if(page===section)setReopen(value=>value+1);
  }
- return <TrackerShell page={page} onNavigate={reopenSection}>{error&&<div className="notice danger" role="alert">{error}<button className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}<div hidden={page!=='hours'}><FreshHours budget={data} active={page==='hours'} reopen={reopen}/></div><div hidden={page!=='money'}>{data?<Money data={data} active={page==='money'} reopen={reopen} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/>:<section className="panel"><p>{budgetLoading?'Получаю бюджет…':'Не удалось загрузить бюджет.'}</p><button className="secondary" onClick={load}>Повторить</button></section>}</div>{page==='settings'&&data&&<Preferences data={data} save={save} busy={busy} refreshBudget={load}/>}</TrackerShell>
+ return <TrackerShell page={page} onNavigate={reopenSection}>{error&&<div className="notice danger" role="alert">{error}<button className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{page==='overview'&&<Overview budget={data} hours={hoursOverview} shoppingCount={shoppingCount}/>}<div hidden={page!=='hours'}><FreshHours budget={data} active={page==='hours'} reopen={reopen} onOverview={setHoursOverview}/></div><div hidden={page!=='money'}>{data?<Money data={data} active={page==='money'} reopen={reopen} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/>:<section className="panel"><p>{budgetLoading?'Получаю бюджет…':'Не удалось загрузить бюджет.'}</p><button className="secondary" onClick={load}>Повторить</button></section>}</div>{page==='settings'&&data&&<Preferences data={data} save={save} busy={busy} refreshBudget={load}/>}</TrackerShell>
 }
 function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading,refresh}:{data:Data,active:boolean,reopen:number,save:(d:Data)=>Promise<boolean>,busy:boolean,addExpense:(row:Tx,original:Tx|null)=>boolean,jobs:ExpenseJob[],retry:(id:string)=>void,stamp:string,loading:boolean,refresh:()=>void}){
  const [savedDraft]=useState(()=>readPreference('moneyDraft',{amount:readPreference('newExpenseAmount',''),date:today(),note:''}));const amountInput=useRef<HTMLInputElement>(null);

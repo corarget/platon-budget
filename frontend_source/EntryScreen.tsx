@@ -9,7 +9,7 @@ export function EntryComposer({id, title, icon:Icon, children}:{
 }) {
  return <section className="entry-composer" id={id} aria-labelledby={id+'-title'}>
   <header className="entry-composer-title">
-   <span className="entry-composer-icon"><Icon size={23} aria-hidden="true"/></span>
+   <span className="entry-composer-icon"><Icon size={19} aria-hidden="true"/></span>
    <h2 id={id+'-title'}>{title}</h2>
   </header>
   <div className="entry-composer-body">{children}</div>
@@ -24,11 +24,11 @@ export default function EntryScreen({type, composer, queue, journal, summary}:{
  summary:ReactNode;
 }) {
  return <div className="entry-screen" data-workspace={type}>
-  {composer}
-  {queue}
-  <div className="entry-followup">
+  <div className="section-records">
+   {composer}
+   {queue}
    {journal}
-   {summary}
   </div>
+  {summary}
  </div>;
 }

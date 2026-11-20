@@ -12,6 +12,15 @@ const aliases = new Map([
 const staple = /^(?:банан|яблок|молок|творог|картофел|яйц|огурц|томат|морков|сметан|масло|рис|макарон)$/u;
 const specialtyMilk = /(?:безлактозн|обогащенн|протеинов|вкусом)/u;
 const milkTypes = /(?:сгущ|растительн|кокос|овся|миндал|фундуч|фундук|соев|гречнев|рисов|птичь|сухое|молочный напиток)/u;
+const lowFatWord = /(?<![\p{L}\d])обезж(?:ир(?:ен(?:н(?:ый|ая|ое|ые|ого|ую|ых)|а|о|ы)?)?)?\.?(?![\p{L}\d])/iu;
+const lowFatProducts = [
+  [/(?<!\p{L})(?:творог|тварог|йогурт|кефир)(?!\p{L})/iu,"обезжиренный"],
+  [/(?<!\p{L})(?:молоко|молок|молочка)(?!\p{L})/iu,"обезжиренное"],
+  [/(?<!\p{L})сметана(?!\p{L})/iu,"обезжиренная"],
+  [/(?<!\p{L})сливки(?!\p{L})/iu,"обезжиренные"],
+];
+const lowFatAdjective = name => lowFatProducts.find(([product]) => product.test(name))?.[1];
+
 
 function brandSpelling(name) {
   return name
@@ -44,6 +53,8 @@ export function productDisplayName(raw) {
     const key = normalize(word);
     return ["яблоки","бананы","яйцо"].includes(key) ? word : aliases.get(key) ?? word;
   });
+  const adjective = lowFatAdjective(name);
+  if (adjective) name = name.replace(lowFatWord, adjective);
   const liter = !sizePattern.test(name) && bareLiter.test(name);
   if (liter) name = name.replace(bareLiter," ").trim().replace(/[\s,]+$/u,"") + ", 1 л";
   name = name.replace(fatPattern, (_, digits) => digits.replace(".",",") + "%").replace(/\s+/g," ");
@@ -97,11 +108,13 @@ export function readFat(label, props=[]) {
   const fromProperty = props.find(property=>/жирност/i.test(property.propertyName ?? ""))?.propertyValue?.[0];
   const propertyValue = fromProperty == null ? NaN : number(String(fromProperty));
   const value = Number.isFinite(propertyValue) ? propertyValue : number(normalize(label).match(fatPattern)?.[1]);
-  return Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+  if (Number.isFinite(value) && value >= 0 && value <= 100) return value;
+  return lowFatAdjective(label) && lowFatWord.test(label) ? 0 : null;
 }
 export function parseProductRequest(raw) {
   const clean=normalize(brandSpelling(raw)).trim();
   const fat=clean.match(fatPattern);
+  const lowFat=Boolean(lowFatAdjective(clean) && lowFatWord.test(clean));
   const size=clean.match(sizePattern);
   const liter=!size && bareLiter.test(clean);
   let pack = liter ? {unit:"l",milli:1000} : null;
@@ -109,12 +122,13 @@ export function parseProductRequest(raw) {
     const unit=size[2];
     pack={unit:unit.startsWith("л")||unit==="мл"?"l":"kg",milli:Math.round(number(size[1])*(unit.startsWith("л")||unit==="кг"?1000:1))};
   }
-  let tokens=parts(clean.replace(fatPattern," ").replace(sizePattern," ").replace(bareLiter," ")
+  const searchText=lowFat?clean.replace(lowFatWord," "):clean;
+  let tokens=parts(searchText.replace(fatPattern," ").replace(sizePattern," ").replace(bareLiter," ")
     .replace(/\b(?:berry\s+mix|berry|berries)\b/u,"ягодный"));
   if (tokens.join(" ").includes("mega chips")) tokens=tokens.filter(word=>word!=="чипсы");
   const yogurt=tokens.some(word=>baseWord(word)==="йогурт");
   const words=tokens.map(word=>yogurt&&word==="греч"?"греческий":aliases.get(word)??word).join(" ");
-  return {term:words||clean,fat:fat?number(fat[1]):null,pack};
+  return {term:words||clean,fat:fat?number(fat[1]):lowFat?0:null,pack};
 }
 
 export function brandSearch(term) {

@@ -1,6 +1,7 @@
 import {SquarePen,ChartNoAxesColumnIncreasing,List,ArrowUpRight, CalendarRange, Clock3} from 'lucide-react';
 import WorkspaceHeader from './WorkspaceHeader';
 import EntryScreen,{EntryComposer} from './EntryScreen';
+import type {HoursOverview} from './Overview';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import DayCalendar,{calendarDate,dayLabel} from './DayCalendar';
 import QuickDate from './QuickDate';
@@ -22,7 +23,7 @@ export function minutesThisWeek(months:HM[],date:string) {
   return key>=start&&key<=date?minutes+day.minutes:minutes;
  },0),0);
 }
-export default function FreshHours({budget,active,reopen}:{budget:Data|null,active:boolean,reopen:number}){
+export default function FreshHours({budget,active,reopen,onOverview}:{budget:Data|null,active:boolean,reopen:number,onOverview?:(summary:HoursOverview)=>void}){
  const [snapshot]=useState<any>(()=>readPreference('hoursSnapshot',null)),[jobs,setJobs]=useState<HourJob[]>(restoreJobs);const jobsRef=useRef(jobs),refreshGate=useRef(false),generation=useRef(0);
  const updateJobs=(fn:(items:HourJob[])=>HourJob[])=>{const next=fn(jobsRef.current);persistJobs(next);jobsRef.current=next;setJobs(next)};
  const [expandedTypes,setExpandedTypes]=useState(false),[addingType,setAddingType]=useState(false),[newType,setNewType]=useState(''),[typeBusy,setTypeBusy]=useState(false),[pending,setPending]=useState<Row|null>(()=>readPreference('hoursPending',null));
@@ -62,6 +63,9 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
 
  async function createType(){const name=newType.trim();if(!name||typeBusy)return;if(lock.current){setError('Сначала дождись отправки часов, затем добавь тип');return}if(types.some(t=>t.toLowerCase()===name.toLowerCase())){setError('Этот тип задачи уже существует.');return}setTypeBusy(true);setError('');try{const {result:r,response}=await requestJSON('./hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'addType',category:name})},30000);if(!r.saved)throw Error('Добавление типа не подтверждено');adopt(r,response);setNewType('');setAddingType(false);setNote('Тип добавлен в таблицу')}catch(e:any){setError(e.message)}finally{setTypeBusy(false)}}
  const months:HM[]=data?.months||[],current=months.find(m=>m.key===today().slice(0,7)),td=current?.days.find(d=>d.day===+today().slice(-2)),month=months.find(m=>m.key===selected),types=taskTypes(data),sourceRows:Row[]=Array.isArray(data?.entries)?data.entries:recent, all=visibleHourRows(sourceRows),rows=all.filter(r=>r.date.startsWith(selected)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)),category=draft.category;
+ useEffect(()=>{
+  if(data)onOverview?.({todayMinutes:td?.minutes||0,monthMinutes:current?.minutes||0});
+ },[data,td?.minutes,current?.minutes,onOverview]);
  function change(key:string,value:string) {
   const suggestEnd = key==='start' && !editing;
   const start = suggestEnd && value.trim().length>=3 ? normalizeTime(value) : null;

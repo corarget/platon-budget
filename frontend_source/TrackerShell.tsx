@@ -1,7 +1,8 @@
 import type {ReactNode} from 'react';
-import {Clock3, Settings2, ShoppingCart, Wallet} from 'lucide-react';
+import {Clock3, LayoutDashboard, Settings2, ShoppingCart, Wallet} from 'lucide-react';
 
 const sections = [
+ {id:'overview', title:'Обзор', href:'#overview', Icon:LayoutDashboard},
  {id:'hours', title:'Время', href:'#hours', Icon:Clock3},
  {id:'money', title:'Деньги', href:'#money', Icon:Wallet},
  {id:'shopping', title:'Покупки', href:'/shopping', Icon:ShoppingCart},
@@ -13,22 +14,18 @@ export default function TrackerShell({page, onNavigate, children}:{
  onNavigate:(section:string)=>void;
  children:ReactNode;
 }) {
- return <div className="tracker-shell tracker-shell-with-views">
-  <header className="tracker-masthead">
-   <div className="tracker-masthead-content">
-    <a className="tracker-brand" href="#hours" onClick={()=>onNavigate('hours')} aria-label="Platon, рабочее время">
-     <img src="/favicon.png" alt="" width={30} height={30}/><span>platon<span>.</span></span>
-    </a>
-    <nav className="tracker-nav" aria-label="Разделы трекера">
-     {sections.map(({id, title, href, Icon})=>
-      <a key={id} href={href} aria-current={page===id?'page':undefined}
-       onClick={id==='shopping'?undefined:()=>onNavigate(id)}>
-       <Icon size={19} aria-hidden="true"/><span>{title}</span>
-      </a>
-     )}
-    </nav>
-   </div>
-  </header>
-  <main className="tracker-content">{children}</main>
+ return <div className="ledger-shell">
+  <aside className="ledger-sidebar">
+   <a className="ledger-brand" href="#overview" onClick={()=>onNavigate('overview')} aria-label="Platon, обзор">
+    <strong>platon<span>.</span></strong>
+   </a>
+   <nav className="ledger-nav" aria-label="Разделы трекера">
+    {sections.map(({id,title,href,Icon})=><a key={id} href={href}
+     aria-current={page===id?'page':undefined} onClick={id==='shopping'?undefined:()=>onNavigate(id)}>
+     <Icon size={20} strokeWidth={1.75} aria-hidden="true"/><span>{title}</span>
+    </a>)}
+   </nav>
+  </aside>
+  <main className="ledger-content">{children}</main>
  </div>;
 }
