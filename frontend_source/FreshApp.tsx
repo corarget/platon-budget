@@ -3,9 +3,10 @@ import FreshHours from './FreshHours';
 import TrackerShell from './TrackerShell';
 import Overview,{type HoursOverview} from './Overview';
 import EntryScreen,{EntryComposer} from './EntryScreen';
-import {Data,Tx,budgetMonth,today,money,sum,monthLabel,groupByDay,parseAmount,readPreference,setPreference} from './domain';import {newTransactionId} from './ids';import {categoryColor} from './chart-utils';
+import {Data,Tx,budgetMonth,today,money,sum,parseAmount,readPreference,setPreference} from './domain';import {newTransactionId} from './ids';import {categoryColor} from './chart-utils';
 import QuickDate from './QuickDate';
-import {dayLabel} from './DayCalendar';
+import ExpenseHistory from './ExpenseHistory';
+import {emptyFilter,type ExpenseFilter} from './finance';
 import WorkspaceHeader from './WorkspaceHeader';
 import {periodBalance,spendingPeriods} from './paycycle';
 import Preferences from './Preferences';
@@ -16,7 +17,7 @@ import ExpenseWeek,{CashPeriodCard} from './ExpenseWeek';
 import {expenseWindow} from './expense-window';
 import {requestJSON} from './hour-outbox';import {ExpenseJob,expenseJobs,persistExpenses,syncExpense} from './expense-outbox';import {rankTaskTypes} from './chart-utils';
 function pageFromHash() {
- const hash=location.hash.slice(1);
+ const hash=location.hash.slice(1).split('/')[0];
  return hash==='hours'||hash==='money'||hash==='settings'?hash:'overview';
 }
 export default function FreshApp(){
@@ -43,14 +44,19 @@ export default function FreshApp(){
   window.scrollTo(0,0);
   if(page===section)setReopen(value=>value+1);
  }
- return <TrackerShell page={page} onNavigate={reopenSection}>{error&&<div className="notice danger" role="alert">{error}<button className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{page==='overview'&&<Overview budget={data} hours={hoursOverview} shoppingCount={shoppingCount}/>}<div hidden={page!=='hours'}><FreshHours budget={data} active={page==='hours'} reopen={reopen} onOverview={setHoursOverview}/></div><div hidden={page!=='money'}>{data?<Money data={data} active={page==='money'} reopen={reopen} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/>:<section className="panel"><p>{budgetLoading?'Получаю бюджет…':'Не удалось загрузить бюджет.'}</p><button className="secondary" onClick={load}>Повторить</button></section>}</div>{page==='settings'&&<Preferences data={data} save={save} busy={busy} refreshBudget={load}/>}</TrackerShell>
+ return <TrackerShell page={page} onNavigate={reopenSection}>{error&&<div className="notice danger" role="alert">{error}<button className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{page==='overview'&&<Overview budget={data} hours={hoursOverview} shoppingCount={shoppingCount} addExpense={addExpense} pending={new Set(jobs.map(job=>job.id))} onHistory={()=>{location.hash="money/history"}}/>}<div hidden={page!=='hours'}><FreshHours budget={data} active={page==='hours'} reopen={reopen} onOverview={setHoursOverview}/></div><div hidden={page!=='money'}>{data?<Money data={data} active={page==='money'} reopen={reopen} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/>:<section className="panel"><p>{budgetLoading?'Получаю бюджет…':'Не удалось загрузить бюджет.'}</p><button className="secondary" onClick={load}>Повторить</button></section>}</div>{page==='settings'&&<Preferences data={data} save={save} busy={busy} refreshBudget={load}/>}</TrackerShell>
 }
 function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading,refresh}:{data:Data,active:boolean,reopen:number,save:(d:Data)=>Promise<boolean>,busy:boolean,addExpense:(row:Tx,original:Tx|null)=>boolean,jobs:ExpenseJob[],retry:(id:string)=>void,stamp:string,loading:boolean,refresh:()=>void}){
  const [savedDraft]=useState(()=>readPreference('moneyDraft',{amount:readPreference('newExpenseAmount',''),date:today(),note:''}));const amountInput=useRef<HTMLInputElement>(null);
- const [expandedTypes,setExpandedTypes]=useState(false),[view,setView]=useState('entry'),[month,setMonth]=useState(()=>readPreference('moneyMonth',today().slice(0,7))),[amount,setAmount]=useState(()=>parseAmount(savedDraft.amount)?.toFixed(2).replace('.', ',')??savedDraft.amount),[category,setCategory]=useState(''),[date,setDate]=useState(savedDraft.amount?savedDraft.date:today()),[note,setNote]=useState(savedDraft.note),[edit,setEdit]=useState<Tx|null>(null),[message,setMessage]=useState(''),[periodStart,setPeriodStart]=useState<string|null>(null);
- useLayoutEffect(()=>{if(active){setView('entry');setEdit(null)}},[active,reopen]);
- useEffect(()=>{setPreference('moneyMonth',month)},[month]);
- const requestedMonth=view==='entry'?date.slice(0,7):month,key=data.months[requestedMonth]?requestedMonth:Object.keys(data.months).sort().at(-1)!,config=budgetMonth(data.months,view==='entry'?requestedMonth:key),selected=config.categories.some(c=>!c.archived&&c.name===category)?category:'',tx=data.transactions.filter(t=>t.date.startsWith(key)),spent=sum(tx),todaySpent=sum(data.transactions.filter(t=>t.date===today()));useEffect(()=>{setPreference('moneyDraft',{amount:normalizeExpenseAmount(amount),date,note})},[amount,date,note]);
+ const [expandedTypes,setExpandedTypes]=useState(false),[view,setView]=useState('entry'),[historyFilter,setHistoryFilter]=useState<ExpenseFilter>(emptyFilter),[amount,setAmount]=useState(()=>parseAmount(savedDraft.amount)?.toFixed(2).replace('.', ',')??savedDraft.amount),[category,setCategory]=useState(''),[date,setDate]=useState(savedDraft.amount?savedDraft.date:today()),[note,setNote]=useState(savedDraft.note),[edit,setEdit]=useState<Tx|null>(null),[message,setMessage]=useState(''),[periodStart,setPeriodStart]=useState<string|null>(null);
+ useLayoutEffect(()=>{
+  if(!active)return;
+  const initialView=()=>{setView(location.hash==='#money/history'?'history':'entry');setHistoryFilter(emptyFilter);setEdit(null)};
+  initialView();
+  window.addEventListener('hashchange',initialView);
+  return ()=>window.removeEventListener('hashchange',initialView);
+ },[active,reopen]);
+ const config=budgetMonth(data.months,date.slice(0,7)),selected=config.categories.some(c=>!c.archived&&c.name===category)?category:'',todaySpent=sum(data.transactions.filter(t=>t.date===today()));useEffect(()=>{setPreference('moneyDraft',{amount:normalizeExpenseAmount(amount),date,note})},[amount,date,note]);
  const ranked=rankTaskTypes(config.categories.filter(c=>!c.archived).map(c=>c.name),data.transactions,[]),popular=ranked.slice(0,4),visible=expandedTypes?ranked:[...new Set([...popular,...(selected&&!popular.includes(selected)?[selected]:[])])],todayExpenses=data.transactions.filter(t=>t.date===today()).slice().reverse();
  const renderExpense=(t:Tx, history=false)=><div key={t.id} className="record-group">
   <div className="record-line expense-line">
@@ -65,6 +71,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
   window.scrollTo(0,0);
   if(next===view)return;
   setEdit(null);
+  setHistoryFilter(emptyFilter);
   setView(next);
  }
  const week=view==='entry'?expenseWindow(data,today()):null;
@@ -80,7 +87,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  {week&&<EntryScreen type="money"
  composer={<EntryComposer id="expense-form" title="Записать расход" icon={Wallet}><form onSubmit={submit} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}><fieldset><label>Сумма, BYN<input ref={amountInput} autoComplete="off" className="amount-field" inputMode="decimal" placeholder="0,00" value={amount} onChange={e=>setAmount(e.target.value)} onBlur={e=>setAmount(normalizeExpenseAmount(e.currentTarget.value))} required/></label><QuickDate date={date} onChange={value=>{setDate(value);setMessage('')}}/><div className="type-picker"><span className="field-title">Категория</span><div className="chips">{!visible.length&&<p className="hint">Добавь категорию в настройках для этой даты.</p>}{visible.map(name=><button type="button" key={name} aria-pressed={selected===name} style={{'--task-color':categoryColor(name)} as React.CSSProperties} className={selected===name?'selected':''} onClick={()=>{setCategory(name);setMessage('')}}>{name}</button>)}</div><div className="type-actions">{ranked.length>4&&<button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>setExpandedTypes(v=>!v)}><span>{expandedTypes?'Свернуть':'Все категории ('+ranked.length+')'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<a href="#settings" className="type-add">Категории и лимиты →</a></div></div><details><summary>Добавить примечание</summary><label>Примечание<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label></details><button className="primary wide">＋ Добавить расход</button><p className="hint" role="status">{message}</p></fieldset></form></EntryComposer>}
  queue={outbox}
- journal={<section className="entry-journal"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>{setMonth(today().slice(0,7));changeView('history')}}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>}
+ journal={<section className="entry-journal"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>changeView('history')}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>}
  summary={<aside className="entry-summary" aria-label="Сводка расходов">
  <section className="quick-metrics" aria-label="Краткая сводка расходов">
   <div className="quick-metric"><Wallet size={16} aria-hidden="true"/><h2>Потрачено сегодня</h2><strong>{money(todaySpent)} <small>BYN</small></strong></div>
@@ -88,18 +95,8 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  </section>
   <div className="money-overview"><CashPeriodCard data={data} date={today()}/><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);changeView('report')}}/></div>
  </aside>}/>}
- {view==='history'&&<section className="panel journal-panel">
-  <div className="panel-heading journal-header"><div><h2>Журнал расходов</h2><p className="hint">{money(spent)} BYN за месяц</p></div><label className="journal-month">Месяц<select value={key} onChange={e=>{setMonth(e.target.value);setEdit(null)}}>
-   {Object.keys(data.months).sort().reverse().map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}
-  </select></label></div>
-  <div className="journal-days">{groupByDay([...tx].reverse().sort((a,b)=>b.date.localeCompare(a.date))).map(([day,items])=>
-   <section className="journal-day" key={day}>
-    <header><h3>{dayLabel(day)}</h3><b>{money(sum(items))} BYN</b></header>
-    <div className="record-list">{items.map(item=>renderExpense(item,true))}</div>
-   </section>
-  )}</div>
-   {!tx.length&&<p className="empty">В этом месяце расходов нет.</p>}
- </section>}
+ {active&&view==='history'&&<ExpenseHistory key={JSON.stringify(historyFilter)} transactions={data.transactions} initialFilter={historyFilter}
+  renderExpense={renderExpense} closeEditor={()=>setEdit(null)}/>}
  {view==='report'&&(()=>{
   const periods=spendingPeriods(data,today());
   const period=periods.find(item=>item.start===periodStart)||periods[0];
@@ -107,7 +104,8 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
   const rows=data.transactions.filter(row=>row.date>=period.start&&row.date<=period.end);
   const limits=budgetMonth(data.months,period.start.slice(0,7)).categories;
   return <ExpenseReport key={period.start} period={period} periods={periods} rows={rows}
-   limits={limits} balance={periodBalance(data,period,sum(rows))} onPeriod={setPeriodStart}/>;
+   limits={limits} balance={periodBalance(data,period,sum(rows))} onPeriod={setPeriodStart}
+   onCategory={category=>{changeView('history');setHistoryFilter({...emptyFilter,category,from:period.start,to:period.end})}}/>;
  })()}
 
 

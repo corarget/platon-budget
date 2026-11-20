@@ -3,7 +3,8 @@ export type Month={salary:number,categories:Category[],payStart?:number,payEnd?:
 export type Tx={id:string,date:string,amount:number,category:string,note:string};
 export type Income={id:string,month:string,date:string,amount:number,countInBalance?:boolean};
 export type Cash={openingDate:string,openingBalance:number,incomes:Income[]};
-export type Data={months:Record<string,Month>,transactions:Tx[],cash?:Cash|null};
+export type FinancePlan={reserve:number,bills:number,payDate?:string};
+export type Data={months:Record<string,Month>,transactions:Tx[],cash?:Cash|null,finance?:FinancePlan};
 export function budgetMonth(months:Data['months'],key:string):Month {
  if(months[key])return months[key];
  const previous=Object.keys(months).filter(month=>month<key).sort().at(-1);

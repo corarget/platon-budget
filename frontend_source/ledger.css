@@ -487,3 +487,44 @@ progress::-moz-progress-bar { background: var(--category-color,var(--accent)); b
 @media (prefers-reduced-motion: no-preference) {
   :is(a,button,input,select) { transition: color .13s, background-color .13s, border-color .13s; }
 }
+
+.finance-heading, .finance-expense { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.finance-add { display:inline-flex; align-items:center; gap:6px; flex:none; margin:0; }
+.finance-top { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+.finance-hero, .finance-week { min-height:0; }
+.finance-hero { align-items:stretch; }
+.finance-hero .overview-number, .finance-week .overview-number { margin:10px 0 5px; }
+.finance-top h2 { font-size:clamp(15px,2vw,20px); letter-spacing:-.025em; }
+.finance-caption { margin:5px 0 9px; color:var(--muted); font-size:13px; }
+.finance-overview dl { margin:0; }
+.finance-overview dt { font-size:13px; }
+.finance-overview dd { margin:2px 0 0; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.finance-hero-facts,.finance-week-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 16px; padding-top:12px; }
+.finance-hero-facts { border-top:1px solid currentColor; }
+.finance-week-facts { border-top:1px solid var(--line); }
+.finance-details { margin-top:12px; }
+.finance-details summary { cursor:pointer; font-size:13px; }
+.finance-details dl { padding:10px 0; }
+.finance-details dl > div, .finance-hours dl > div, .finance-simulation dl > div { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:4px 0; }
+.finance-details a { text-decoration:underline; font-size:13px; }
+.finance-comparison { display:inline-block; margin-left:5px; color:var(--muted); font-size:11px; white-space:nowrap; }
+.finance-insight { margin:12px 0 0; padding:8px 10px; background:var(--accent-soft); color:var(--ink); border-radius:var(--control-radius); font-size:13px; }
+.finance-secondary { align-items:stretch; }
+.finance-hours h2 { display:flex; align-items:center; gap:6px; }
+.finance-secondary .overview-shopping { align-self:start; grid-template-columns:auto minmax(0,1fr); }
+.overview-expenses .finance-expense { display:grid; grid-template-columns:minmax(0,1fr) auto auto; }
+.finance-editor { grid-column:1/-1; }
+.finance-settings { align-self:start; }
+.history-filters { min-width:0; width:100%; }
+.history-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.history-pair input { min-width:0; width:100%; }
+.history-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }
+.finance-journal { grid-template-columns:minmax(255px,.7fr) minmax(0,1.6fr); }
+@media (max-width: 760px) {
+ .finance-top, .finance-journal { grid-template-columns:minmax(0,1fr); }
+ .finance-journal .journal-header { display:grid; align-items:start; }
+ .finance-top .overview-number { font-size:clamp(32px,9vw,50px); }
+}
+.finance-peak { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:12px; font-size:13px; }
+.finance-category-preview { margin-top:14px; }
+.finance-category-preview h3 { font-size:15px; }

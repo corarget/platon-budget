@@ -8,6 +8,7 @@ import SalarySettings from './SalarySettings';
 import BudgetLimits from './BudgetLimits';
 import ApplePaySettings from './ApplePaySettings';
 import AppearanceSettings from './AppearanceSettings';
+import FinanceSettings from './FinanceSettings';
 
 type SettingsTab = 'budget' | 'payments' | 'data' | 'appearance';
 
@@ -40,6 +41,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
   ]} active={tab} onSelect={next=>{window.scrollTo(0,0);setTab(next)}}/>
   {data?<div className="settings-grid" hidden={tab!=='budget'}>
    <SalarySettings data={data} save={save} busy={busy}/>
+   <FinanceSettings data={data} save={save} busy={busy}/>
    <BudgetLimits data={data} save={save} busy={busy}/>
   </div>:tab==='budget'&&<section className="panel"><p className="empty">Данные бюджета пока недоступны.</p></section>}
   <div className="settings-single" hidden={tab!=='payments'}>

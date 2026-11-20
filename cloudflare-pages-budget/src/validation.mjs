@@ -17,7 +17,11 @@ export function validateBudget(value, now = new Date()) {
     return "Некорректные данные бюджета";
   }
 
-  const { months, transactions, cash } = value.data;
+  const { months, transactions, cash, finance } = value.data;
+  if (finance !== undefined && (!isObject(finance) || !validMoney(finance.reserve)
+      || !validMoney(finance.bills) || (finance.payDate !== undefined && !validDate(finance.payDate)))) {
+    return "Проверь резерв, обязательные платежи и дату выплаты";
+  }
   const monthEntries = Object.entries(months);
   if (monthEntries.length === 0 || monthEntries.length > 600 || transactions.length > 20_000) {
     return "Некорректные данные бюджета";

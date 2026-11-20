@@ -39,13 +39,14 @@ function weekLabel(dates:string[]) {
  return dateRange(dates[0],dates[dates.length-1]);
 }
 
-export default function ExpenseReport({period,periods,rows,limits,balance,onPeriod}:{
+export default function ExpenseReport({period,periods,rows,limits,balance,onPeriod,onCategory}:{
  period:SpendingPeriod;
  periods:SpendingPeriod[];
  rows:Tx[];
  limits:Category[];
  balance:ReturnType<typeof periodBalance>;
  onPeriod:(start:string)=>void;
+ onCategory:(name:string)=>void;
 }) {
  const [day,setDay]=useState<string|null>(null);
  const [pickedWeek,setPickedWeek]=useState<string|null>(null);
@@ -79,6 +80,8 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
  }).sort((a,b)=>a.remaining-b.remaining);
  const dayCount=weeks.reduce((total,week)=>total+week.dates.length,0);
  const categories=showAll?allCategories:allCategories.slice(0,5);
+ const peak=[...byDay].map(([date,items])=>({date,total:sum(items)})).sort((a,b)=>b.total-a.total).slice(0,3);
+ const categoryPreview=filter?[...rows].reverse().filter(row=>row.category===filter).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5):[];
 
  function selectCategory(name:string|null){
   setCategory(name);
@@ -116,6 +119,11 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
     <DailyTrend key={filter||'all'} days={days} ceiling={highestDay}
      description="Выбери день, чтобы увидеть покупки" formatAmount={amount=>money(amount)+' BYN'}
      label={filter?'Расходы по дням · '+filter:'Расходы по дням'} selected={day} onSelect={setDay}/>
+    {!!peak.length&&<div className="finance-peak" aria-label="Самые дорогие дни"><span>Самые дорогие дни</span>
+     {peak.map(item=><button type="button" className="quiet" key={item.date} onClick={()=>{
+      setRange('period');setDay(item.date);
+     }}>{dayLabel(item.date)} · {money(item.total)} BYN</button>)}
+    </div>}
    </section>:<p className="report-empty">За этот период расходов пока нет.</p>}
   </section>
 
@@ -141,6 +149,13 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
        <b>{money(amount)} BYN</b>
       </button>;
      })}
+    </div>}
+    {filter&&<div className="finance-category-preview">
+     <h3>Операции · {filter}</h3>
+     <ul className="overview-expenses">{categoryPreview.map(row=><li key={row.id}>
+      <span>{dayLabel(row.date)}{row.note&&<small>{row.note}</small>}</span><strong>{money(row.amount)} BYN</strong>
+     </li>)}</ul>
+     <button type="button" className="secondary mini" onClick={()=>onCategory(filter)}>Открыть в журнале</button>
     </div>}
     {allCategories.length>5&&<button type="button" className="quiet" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>
      {showAll?'Свернуть':`Ещё ${allCategories.length-5}`}
