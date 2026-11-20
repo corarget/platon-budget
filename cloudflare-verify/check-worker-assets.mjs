@@ -54,7 +54,7 @@ try {
     const html = await home.text();
     assert.match(html, /<div id="root">/);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
-    assert.match(html, /name="theme-color" content="#0d0d12"/);
+    assert.match(html, /name="theme-color" content="#101014"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
     const [, style] = html.match(/href="\.\/(assets\/index-[\w-]+\.css)"/);
     assert.notEqual(script, "assets/index-TQ9kY0oO.js");
@@ -79,7 +79,9 @@ try {
     }
     const css = await mf.dispatchFetch(host + "/" + style,{headers});
     assert.match(css.headers.get("Content-Type"),/^text\/css/);
-    assert.match(await css.text(),/\.date-popover/);
+    const clientCss = await css.text();
+    assert.match(clientCss,/\.entry-composer/);
+    assert.match(clientCss,/\.date-popover/);
     const withArchived = {revision:0,data:{months:{
       "2026-10":{salary:1000,categories:[{name:"Старые покупки",limit:50,archived:true}]},
       "2026-11":{salary:1000,categories:[]},
@@ -121,14 +123,23 @@ try {
     assert.equal((await sendApplePay("A".repeat(43), {})).status, 401);
     const {key:applePayKey} = await (await fetchAuth(keyPath, {action:"create"})).json();
     assert.match(applePayKey,/^[A-Za-z0-9_-]{43}$/);
-    const purchase = {purchasedAt:"2026-11-01T09:30:00+03:00",amount:"4,50",currency:"BYN",merchant:"Test Shop"};
+    const purchase = {purchasedAt:"2026-11-01T09:30:00+03:00",amount:"4,50\u00a0BYN",merchant:"Test Shop"};
     const snapshot = async () => (await (await fetchAuth("/budget.ashx")).json()).data;
     const payloadOf = async response => {
       const payload=await response.json();
       assert.equal(response.status,200,JSON.stringify(payload));
       return payload;
     };
-    assert.equal((await payloadOf(await sendApplePay(applePayKey, {...purchase,test:true}))).status,"test");
+    assert.equal((await payloadOf(await sendApplePay(applePayKey, {test:true}))).status,"test");
+    const delivery = async () => (await (await fetchAuth(keyPath)).json()).delivery;
+    assert.equal((await delivery()).status,"test");
+    assert.equal((await sendApplePay("A".repeat(43), {test:true})).status,401);
+    assert.equal((await delivery()).status,"test");
+    const bad = await sendApplePay(applePayKey,{...purchase,amount:"4,50",purchasedAt:""});
+    assert.equal(bad.status,400);
+    assert.equal((await delivery()).status,"error");
+    assert.match((await delivery()).detail,/ISO 8601/);
+    assert.equal((await sendApplePay(applePayKey,{...purchase,currency:"EUR"})).status,400);
     assert.equal((await snapshot()).transactions.length,0);
     const imports = await Promise.all([sendApplePay(applePayKey,purchase),sendApplePay(applePayKey,purchase)]);
     for (const result of imports) assert.equal((await payloadOf(result)).status,"posted");
@@ -138,12 +149,13 @@ try {
     const listing = await (await fetchAuth(keyPath)).json();
     assert.equal(listing.key,undefined);
     assert.equal(listing.pending.length,1);
+    assert.equal(listing.delivery.status,"pending");
     const [{id:pendingId}] = listing.pending;
     assert.equal((await payloadOf(await fetchAuth(keyPath,{action:"approve",id:pendingId,amount:"25,10"}))).status,"posted");
     assert.equal((await snapshot()).transactions.at(-1).amount,25.1);
     assert.match((await snapshot()).transactions.at(-1).note,/7 EUR/);
     assert.equal((await payloadOf(await sendApplePay(applePayKey,foreign))).status,"posted");
-    const noCurrency={...purchase,id:"no-currency",currency:undefined};
+    const noCurrency={...purchase,id:"no-currency",amount:"4,50",currency:undefined};
     assert.equal((await payloadOf(await sendApplePay(applePayKey,noCurrency))).status,"pending");
     const discardedId=(await (await fetchAuth(keyPath)).json()).pending[0].id;
     assert.equal((await payloadOf(await fetchAuth(keyPath,{action:"discard",id:discardedId}))).ok,true);
@@ -216,7 +228,7 @@ try {
     assert.equal(shoppingAsset.status,200);
     const module = await shoppingAsset.text();
     assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
-    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v12.css", { headers })).text(), /shopping-product-specs/);
+    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v13.css", { headers })).text(), /shopping-product-specs/);
     assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
     assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);
 

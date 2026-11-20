@@ -1,9 +1,9 @@
 export function setupPage() {
   return new Response(`<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0d0d12"><title>Перенос с Somee · Platon</title>
+<meta name="theme-color" content="#101014"><title>Перенос с Somee · Platon</title>
 <style>
-:root{font-family:system-ui,sans-serif;color-scheme:dark;background:#0d0d12;color:#f7f2f7}
+:root{font-family:system-ui,sans-serif;color-scheme:dark;background:#101014;color:#f7f2f7}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;box-sizing:border-box}
 main{width:min(100%,460px);box-sizing:border-box;background:#18171e;border:1px solid #514050;border-radius:16px;padding:24px}
 h1{margin:0 0 12px;font-size:24px}p{color:#b8adbe;line-height:1.5}label{display:grid;gap:8px}

@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Database,Settings2,Smartphone,Wallet} from 'lucide-react';
+import {Database,Smartphone,Wallet} from 'lucide-react';
 import WorkspaceHeader from './WorkspaceHeader';
 import {today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
@@ -31,7 +31,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
  }
 
  return <>
-  <WorkspaceHeader<SettingsTab> title="Настройки" icon={Settings2} tabs={[
+  <WorkspaceHeader<SettingsTab> title="Настройки" tabs={[
    {id:'budget',label:'Бюджет',icon:Wallet},
    {id:'payments',label:'Apple Pay',icon:Smartphone},
    {id:'data',label:'Данные',icon:Database},

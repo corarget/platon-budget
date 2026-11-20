@@ -3,7 +3,7 @@ function runner(){let index=0;const slots=[],effects=[],storage=new Map(),events
  hooks.useLayoutEffect=hooks.useEffect;
  const modules={},globals={console,Date,Math,Intl,JSON,Set,Map,Uint8Array,AbortController,setTimeout,clearTimeout,Response,location:{hash:'#hours'},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},window:{innerWidth:1000,scrollTo(){},dispatchEvent:e=>events.push(e)},document:{getElementById:()=>null},requestAnimationFrame:()=>{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}},fetch:(...args)=>fetcher(...args)};let fetcher=()=>{throw Error('Unexpected request')};
  function load(name){if(modules[name])return modules[name];if(name==='react')return hooks;if(name==='react/jsx-runtime')return jsx;if(name==='lucide-react')return {};if(!name.startsWith('./'))throw Error(name);const stem=name.slice(2),path=fs.existsSync(stem+'.tsx')?stem+'.tsx':stem+'.ts',context={...globals,exports:{},require:load};vm.createContext(context);let source=fs.readFileSync(path,'utf8');if(stem==='FreshApp')source+='\nexport {Money};';vm.runInContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,context);return modules[name]=context.exports}
- const walk=node=>{if(Array.isArray(node))return node.flatMap(walk);if(!node||typeof node!=='object')return [];return [node,...walk(node.props?.children)]};
+ const walk=node=>{if(Array.isArray(node))return node.flatMap(walk);if(!node||typeof node!=='object')return [];return [node,...walk(node.props?.children),...walk(node.props?.composer),...walk(node.props?.queue),...walk(node.props?.journal),...walk(node.props?.summary)]};
  return {storage,events,load,walk,effects,fetch(fn){fetcher=fn},render(Component,props){index=0;effects.length=0;return Component(props)}};
 }
 const h=runner(),domain=h.load('./domain'),date=domain.today(),month=date.slice(0,7),data={schemaVersion:1,months:[{key:month,minutes:60,activeDays:1,sessions:1,categories:[{name:'Docs',minutes:60}],days:[]}],entries:[{date,start:'09:00',end:'10:00',category:'Docs',minutes:60,sourceRow:12}],allowedTypes:['Docs'],writeEnabled:true,startEntryEnabled:true,editAllEnabled:true};
@@ -100,10 +100,9 @@ choose(nodes,'Docs').props.onClick();nodes=h.walk(h.render(Hours,props));nodes.f
 const m=runner(),Money=m.load('./FreshApp').Money,budget={months:{[month]:{salary:1000,categories:[{name:'Food',limit:200},{name:'Transport',limit:100}]}},transactions:[{id:'old-expense',date,amount:4,category:'Food',note:''}]},writes=[];m.storage.set('platon.moneyDraft',JSON.stringify({date,amount:'12,50',category:'Food',note:'Lunch'}));const mp={data:budget,active:true,reopen:0,save:()=>{throw Error('Blocking save called')},busy:true,addExpense:(entry,original)=>{writes.push({entry,original});return true},jobs:[],retry:()=>{},stamp:'12:00',loading:false,refresh:()=>{}};
 tree=m.render(Money,mp);assert.equal(getDate(m,tree).props.date,date);
 nodes=m.walk(tree);
-const dailyBanner=nodes.find(n=>n.props?.className==='quick-metrics');
-const homeMoney=nodes.find(n=>n.props?.className==='entry-layout money-workspace');
-assert.equal(homeMoney.props.children[0].props.className,'workspace-primary');
-assert.ok(m.walk(homeMoney.props.children[1]).includes(dailyBanner));
+const homeMoney=nodes.find(n=>n.type===m.load('./EntryScreen').default);
+assert.equal(homeMoney.props.composer.props.id,'expense-form');
+const dailyBanner=m.walk(homeMoney.props.summary).find(n=>n.props?.className==='quick-metrics');
 assert.deepEqual(Array.from(workspaceHeader(m,tree).props.tabs,tab=>tab.label),['Запись','Статистика','Все расходы']);
 assert.ok(m.walk(dailyBanner).some(n=>n.type==='h2'&&n.props.children==='Последние 7 дней'));
 assert.ok(m.walk(dailyBanner).some(n=>n.type==='h2'&&n.props.children==='Потрачено сегодня'));

@@ -1,5 +1,6 @@
 import {SquarePen,ChartNoAxesColumnIncreasing,List,ArrowUpRight, CalendarRange, Clock3} from 'lucide-react';
 import WorkspaceHeader from './WorkspaceHeader';
+import EntryScreen,{EntryComposer} from './EntryScreen';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import DayCalendar,{calendarDate,dayLabel} from './DayCalendar';
 import QuickDate from './QuickDate';
@@ -157,18 +158,16 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   </div>
  };
  const outbox=jobs.length>0&&<section className="outbox" aria-label="Отправка записей">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div><b>{job.entry.start}{job.entry.end?'–'+job.entry.end:''} · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется в таблицу':'Ожидает отправки'}</span></div>{job.status==='failed'&&<button type="button" className="secondary mini" onClick={()=>updateJobs(items=>items.map(j=>j.id===job.id?{...j,status:'queued',error:undefined,verify:true}:j))}>Повторить</button>}</div>)}</section>;
- return <><WorkspaceHeader title="Рабочее время" icon={Clock3} tabs={[
+ return <><WorkspaceHeader title="Рабочее время" tabs={[
   {id:'today',label:'Запись',icon:SquarePen},
   {id:'report',label:'Статистика',icon:ChartNoAxesColumnIncreasing},
   {id:'journal',label:'Все записи',icon:List},
  ]} active={view} onSelect={changeView} sync={{loading,stamp,refresh}}/>{offline&&<div className="notice">Нет связи. Показаны последние доступные данные.</div>}{error&&<div className="notice danger" role="alert">{error}<button type="button" className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{view!=='today'&&outbox}
- {view==='today'&&<><div className="entry-layout time-workspace">
- <div className="workspace-primary">
- <section className="panel" id="hour-form"><header className="workspace-form-head"><h2>{editing?'Изменить запись':'Записать время'}</h2><Clock3 size={22} aria-hidden="true"/></header>{!editing&&unfinishedRow&&<div className="pending-session"><div><b>Не завершено: {unfinishedRow.start}</b><span>{unfinishedRow.date} · {unfinishedRow.category}</span></div><button type="button" className="secondary mini" onClick={()=>{const row=editable(unfinishedRow);if(row)editRow(row,'pending')}}>Завершить</button></div>}{editing&&!editing.end&&<div className="pending-session"><div><b>Начало уже в таблице: {editing.start}</b><span>Укажи конец — обновим эту же строку</span></div></div>}{!editing&&pending&&!all.some(row=>sameStart(pending,row))&&<div className="pending-session"><div><b>Начато в {pending.start}</b><span>{pending.date===today()?'Сегодня':new Date(pending.date+'T12:00').toLocaleDateString('ru-RU')} · допиши конец, когда закончишь</span></div><button className="quiet" type="button" onClick={()=>{setPending(null);setPreference('hoursPending',null);setDraft(d=>({...d,start:'',end:'',requestId:undefined,endAutofilled:false}));setNote('Начатая запись отменена')}}>Отменить начало</button></div>}{hourForm}</section>
- {outbox}
- <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{todayRows.length} записей · {data?dur(td?.minutes||0):'…'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section>
- </div>
- <aside className="workspace-sidebar" aria-label="Сводка времени">
+ {view==='today'&&<EntryScreen type="hours"
+ composer={<EntryComposer id="hour-form" title={editing?'Изменить запись':'Записать время'} icon={Clock3}>{!editing&&unfinishedRow&&<div className="pending-session"><div><b>Не завершено: {unfinishedRow.start}</b><span>{unfinishedRow.date} · {unfinishedRow.category}</span></div><button type="button" className="secondary mini" onClick={()=>{const row=editable(unfinishedRow);if(row)editRow(row,'pending')}}>Завершить</button></div>}{editing&&!editing.end&&<div className="pending-session"><div><b>Начало уже в таблице: {editing.start}</b><span>Укажи конец — обновим эту же строку</span></div></div>}{!editing&&pending&&!all.some(row=>sameStart(pending,row))&&<div className="pending-session"><div><b>Начато в {pending.start}</b><span>{pending.date===today()?'Сегодня':new Date(pending.date+'T12:00').toLocaleDateString('ru-RU')} · допиши конец, когда закончишь</span></div><button className="quiet" type="button" onClick={()=>{setPending(null);setPreference('hoursPending',null);setDraft(d=>({...d,start:'',end:'',requestId:undefined,endAutofilled:false}));setNote('Начатая запись отменена')}}>Отменить начало</button></div>}{hourForm}</EntryComposer>}
+ queue={outbox}
+ journal={<section className="entry-journal"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{todayRows.length} записей · {data?dur(td?.minutes||0):'…'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section>}
+ summary={<aside className="entry-summary" aria-label="Сводка времени">
   <section className="quick-metrics" aria-label="Краткая сводка времени">
    <div className="quick-metric"><Clock3 size={16} aria-hidden="true"/><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>
    <div className="quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>За неделю</h2><strong>{data?formatHourClock(minutesThisWeek(months,today())):'—'}</strong></div>
@@ -185,7 +184,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
    <button type="button" className="stats-link" onClick={()=>{setSelected(today().slice(0,7));changeView('report')}}>Подробная статистика <ArrowUpRight size={18} aria-hidden="true"/></button>
   </section>
   </div>
- </aside></div></>}
+ </aside>}/>}
  {view==='journal'&&<section className="panel journal-panel">
   <div className="panel-heading journal-header"><h2>Журнал времени</h2>
    {months.length>0&&<label className="journal-month">Месяц<select value={selected} onChange={e=>{stopEdit();setSelected(e.target.value);setDay(null)}}>{[...months].sort((a,b)=>b.key.localeCompare(a.key)).map(m=><option value={m.key} key={m.key}>{monthLabel(m.key)}</option>)}</select></label>}
