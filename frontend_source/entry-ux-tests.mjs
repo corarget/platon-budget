@@ -255,13 +255,29 @@ assert.equal(matching.sameStart({...base,start:'1700'},finished),true);
 
 history.walk(htree).find(n=>n.type==='button'&&n.props?.children==='Статистика').props.onClick();
 htree=history.render(History,props);
+const {default:HoursActivity,activityScale}=history.load('./HoursActivity');
 const hoursCalendar=history.load('./DayCalendar').default;
-history.walk(htree).find(n=>n.type===hoursCalendar).props.onSelect(clickedDate);
+const activity=history.walk(htree).find(n=>n.type===HoursActivity);
+activity.props.onSelect(clickedDate);
 htree=history.render(History,props);
 const hoursCalendarProps=history.walk(htree).find(n=>n.type===hoursCalendar).props;
 assert.equal(hoursCalendarProps.selected,clickedDate);
-assert.ok(!history.walk(hoursCalendarProps.detail).some(n=>n.type==='ul'));
+assert.equal(history.walk(htree).find(n=>n.type===HoursActivity).props.selected,clickedDate);
+assert.ok(!history.walk(history.walk(htree).find(n=>n.props?.id==='hours-day-detail')).some(n=>n.type==='ul'));
 assert.equal(history.walk(htree).filter(n=>n.type==='select'&&n.props['aria-label']==='Месяц статистики').length,1);
+assert.equal(activityScale(595).top,720);
+assert.ok(activityScale(1100).top>=1100);
+const graph=runner(),Chart=graph.load('./HoursActivity').default;
+let selectedHourDay=20;
+const activityProps={month:'2026-09',days:[{day:20,minutes:125}],selected:20,onSelect:day=>{selectedHourDay=day}};
+const graphNodes=()=>graph.walk(graph.render(Chart,activityProps));
+assert.equal(graphNodes().filter(n=>n.props?.['data-day']).length,30);
+graphNodes().find(n=>n.props?.children==='7 дней').props.onClick();
+assert.equal(graphNodes().filter(n=>n.props?.['data-day']).length,7);
+const currentBar=graphNodes().find(n=>n.props?.['data-day']===20);
+assert.equal(currentBar.props['aria-label'],'20 сентября, 2 ч 05 мин');
+currentBar.props.onKeyDown({key:'ArrowLeft',preventDefault(){}},20);
+assert.equal(selectedHourDay,19);
 
 function runOpenEffect(instance,props){
  instance.effects.find(e=>e.deps?.[0]===props.active&&e.deps?.[1]===props.reopen).fn();

@@ -10,13 +10,14 @@ export function dayLabel(date:string) {
  return new Date(date+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 }
 
-export default function DayCalendar({id,month,selected,onSelect,dayValue,detail}:{
+export default function DayCalendar({id,month,selected,onSelect,dayValue,detail,maxDay}:{
  id:string;
  month:string;
  selected:number|null;
  onSelect:(day:number|null)=>void;
  dayValue:(day:number)=>{compact:string,full:string}|null;
  detail:ReactNode;
+ maxDay?:number;
 }) {
  const year=Number(month.slice(0,4)), index=Number(month.slice(5))-1;
  const offset=(new Date(Date.UTC(year,index,1)).getUTCDay()+6)%7;
@@ -31,13 +32,14 @@ export default function DayCalendar({id,month,selected,onSelect,dayValue,detail}
     const value=dayValue(day), isSelected=selected===day;
     return <button key={col} type="button"
      className={'calendar-day'+(value?' has-value':'')+(isSelected?' selected':'')}
-     aria-expanded={isSelected} aria-controls={isSelected?id:undefined}
+     disabled={maxDay!==undefined&&day>maxDay}
+     aria-expanded={detail!=null?isSelected:undefined} aria-pressed={detail==null?isSelected:undefined} aria-controls={detail!=null&&isSelected?id:undefined}
      aria-label={dayLabel(calendarDate(month,day))+', '+(value?.full||'нет записей')}
      onClick={()=>onSelect(isSelected?null:day)}>
      <span>{day}</span><b>{value?.compact||'—'}</b>
     </button>;
    })}
-   {selected!==null&&Math.floor((selected+offset-1)/7)===week&&
+   {detail!=null&&selected!==null&&Math.floor((selected+offset-1)/7)===week&&
     <section id={id} className="calendar-detail" aria-label={dayLabel(calendarDate(month,selected))} aria-live="polite">{detail}</section>}
   </Fragment>)}
  </div>;
