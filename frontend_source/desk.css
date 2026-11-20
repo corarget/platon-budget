@@ -854,7 +854,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 .shopping-page .shopping-layout { grid-template-areas: "add cart" "list cart"; }
 @media (min-width: 1050px) {
   #hour-form .hour-form fieldset, #expense-form form fieldset { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
-  #hour-form .form-grid { grid-column: span 2; }
+  #hour-form .form-grid { grid-column: 1 / span 2; }
   #hour-form :is(.entry-preview,.type-picker,.hint), #expense-form :is(.type-picker,details,.hint) { grid-column: 1/-1; }
   #expense-form form fieldset > label, #hour-form :is(.date-field,.form-grid label), #expense-form .date-field { margin-bottom: 0; }
   #expense-form .amount-field { height: 48px; }

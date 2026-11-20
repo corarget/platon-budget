@@ -5,7 +5,7 @@ const sample={months:{'2026-11':{salary:1560,payStart:5,payEnd:15,categories:[]}
 assert.equal(cashAt(sample,'2026-11-13'),80);assert.equal(cashAt(sample,'2026-11-15'),30);sample.cash.incomes.push({id:'i',month:'2026-11',date:'2026-11-15',amount:1560});assert.equal(cashAt(sample,'2026-11-14'),30);assert.equal(cashAt(sample,'2026-11-15'),1560);assert.equal(cashAt(sample,'2026-12-01'),1550);assert.equal(cashAt({...sample,cash:{...sample.cash,incomes:[{id:'status',month:'2026-11',date:'2026-11-06',amount:1560,countInBalance:false}]}},'2026-11-15'),30);assert.equal(cashAt({...sample,cash:null},'2026-11-15'),null);assert.equal(salaryHorizon(sample,'2026-11-16').date,'2026-12-15');assert.equal(salaryHorizon({...sample,cash:{...sample.cash,incomes:[]}},'2026-11-16').overdue,true);assert.equal(parseAmount('12,50'),12.5);assert.equal(parseAmount('1.234'),null);assert.equal(parseAmount(''),null);
 for(const [raw,expected] of [['1530','15:30'],['930','09:30'],['15:30','15:30'],['15.30','15:30'],['9','09:00'],['00:00','00:00'],['2359','23:59'],['2400',null],['12:65',null],['',null]])assert.equal(normalizeTime(raw),expected);
 const {normalizeExpenseAmount}=module('expense-amount.ts');
-for(const [raw,expected] of [['144','1,44'],['14','0,14'],['1','0,01'],['14400','144,00'],['00144','1,44'],['1.44','1,44'],['1,4','1,40'],['0,99','0,99'],['',''],['1.234','1.234']]){
+for(const [raw,expected] of [['144','1,44'],['14','0,14'],['1','1,00'],['6','6,00'],['0','0,00'],['06','0,06'],['14400','144,00'],['00144','1,44'],['1.44','1,44'],['1,4','1,40'],['0,99','0,99'],['',''],['1.234','1.234']]){
  assert.equal(normalizeExpenseAmount(raw),expected);
 }
 assert.equal(parseAmount('144'),144);
