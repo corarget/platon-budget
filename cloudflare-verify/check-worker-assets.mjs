@@ -54,7 +54,7 @@ try {
     const html = await home.text();
     assert.match(html, /<div id="root">/);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
-    assert.match(html, /name="theme-color" content="#131217"/);
+    assert.match(html, /name="theme-color" content="#0d0d12"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
     const [, style] = html.match(/href="\.\/(assets\/index-[\w-]+\.css)"/);
     assert.notEqual(script, "assets/index-TQ9kY0oO.js");

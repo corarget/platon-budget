@@ -1,6 +1,6 @@
 export function normalizeExpenseAmount(value: string): string {
   const raw = value.replace(/\s/g, '');
-  if (/^\d$/.test(raw)) return raw + ',00';
+  if (/^(?:\d|[1-9]\d)$/.test(raw)) return raw + ',00';
   if (/^\d+$/.test(raw)) {
     const digits = raw.replace(/^0+(?=\d)/, '').padStart(3, '0');
     return digits.slice(0, -2) + ',' + digits.slice(-2);

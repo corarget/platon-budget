@@ -31,7 +31,7 @@ export default function WorkspaceHeader<T extends string>({
   </nav>}
    {sync&&<button type="button" className="sync-status" aria-label={'Обновить: '+title}
     title={syncText} aria-busy={sync.loading} onClick={sync.refresh}>
-    <RefreshCw size={17} aria-hidden="true"/>
+    <RefreshCw size={17} aria-hidden="true"/><span>{syncText}</span>
    </button>}
   </div>}
  </header>;
