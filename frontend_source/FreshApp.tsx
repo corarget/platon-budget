@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {CalendarDays,CalendarRange,ChartNoAxesColumnIncreasing,Clock3,List,Wallet,Settings2,ShoppingCart} from 'lucide-react';
-import FreshHours from './FreshHours';import {Data,Tx,budgetMonth,today,money,sum,monthLabel,parseAmount,readPreference,setPreference} from './domain';import {newTransactionId} from './ids';import {categoryColor} from './chart-utils';
+import FreshHours from './FreshHours';import {Data,Tx,budgetMonth,today,money,sum,monthLabel,groupByDay,parseAmount,readPreference,setPreference} from './domain';import {newTransactionId} from './ids';import {categoryColor} from './chart-utils';
 import QuickDate from './QuickDate';
+import {dayLabel} from './DayCalendar';
 import WorkspaceHeader from './WorkspaceHeader';
 import {periodBalance,spendingPeriods} from './paycycle';
 import Preferences from './Preferences';
@@ -25,7 +26,7 @@ export default function FreshApp(){
   if(page===section)setReopen(value=>value+1);
  }
  return <div className={page==='settings'?'fresh-app':'fresh-app has-local-nav'}><header className="app-rail">
-  <a className="wordmark" href="#hours" aria-label="Platon, рабочее время" onClick={()=>reopenSection('hours')}><img src="./icons/icon-192.png" alt=""/>platon<span>.</span></a>
+  <a className="wordmark" href="#hours" aria-label="Platon, рабочее время" onClick={()=>reopenSection('hours')}><span className="brand-mark" aria-hidden="true">P</span><span>platon</span></a>
   <nav aria-label="Разделы трекера">
    <a href="#hours" onClick={()=>reopenSection('hours')} className={page==='hours'?'active':''} aria-current={page==='hours'?'page':undefined}><Clock3 size={20}/><span>Время</span></a>
    <a href="#money" onClick={()=>reopenSection('money')} className={page==='money'?'active':''} aria-current={page==='money'?'page':undefined}><Wallet size={20}/><span>Деньги</span></a>
@@ -43,7 +44,6 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  const ranked=rankTaskTypes(config.categories.filter(c=>!c.archived).map(c=>c.name),data.transactions,[]),popular=ranked.slice(0,4),visible=expandedTypes?ranked:[...new Set([...popular,...(selected&&!popular.includes(selected)?[selected]:[])])],todayExpenses=data.transactions.filter(t=>t.date===today()).slice().reverse();
  const renderExpense=(t:Tx, history=false)=><div key={t.id} className="record-group">
   <div className="record-line expense-line">
-   {history&&<span className="record-date">{t.date.slice(8)}.{t.date.slice(5,7)}</span>}
    <div className="record-summary"><b className="category-tag" style={{'--task-color':categoryColor(t.category)} as React.CSSProperties}>{t.category}</b>{t.note&&<small>{t.note}</small>}</div>
    <b>{money(t.amount)} BYN</b>
    <button type="button" className="secondary mini" aria-expanded={edit?.id===t.id} disabled={jobs.some(j=>j.id===t.id)} onClick={()=>setEdit(edit?.id===t.id?null:t)}>Изменить</button>
@@ -81,7 +81,12 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
   <div className="panel-heading journal-header"><div><h2>Журнал расходов</h2><p className="hint">{money(spent)} BYN за месяц</p></div><label className="journal-month">Месяц<select value={key} onChange={e=>{setMonth(e.target.value);setEdit(null)}}>
    {Object.keys(data.months).sort().reverse().map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}
   </select></label></div>
-   <div className="record-list">{[...tx].reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(t=>renderExpense(t,true))}</div>
+  <div className="journal-days">{groupByDay([...tx].reverse().sort((a,b)=>b.date.localeCompare(a.date))).map(([day,items])=>
+   <section className="journal-day" key={day}>
+    <header><h3>{dayLabel(day)}</h3><b>{money(sum(items))} BYN</b></header>
+    <div className="record-list">{items.map(item=>renderExpense(item,true))}</div>
+   </section>
+  )}</div>
    {!tx.length&&<p className="empty">В этом месяце расходов нет.</p>}
  </section>}
  {view==='report'&&(()=>{

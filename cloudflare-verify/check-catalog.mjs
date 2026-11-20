@@ -50,6 +50,27 @@ const lookup = async name => (await searchCatalogs(new URL("/api/shopping/price?
 assert.equal((await lookup("киндер пингви")).products[0].id,19703);
 assert.equal((await lookup("флеш")).products[0].id,2221489);
 assert.deepEqual((await lookup("киндер флеш")).products,[]);
+
+const quickCatalogFetches = [];
+globalThis.fetch = async url => {
+  quickCatalogFetches.push(url.href);
+  return new Response("down", {status:503});
+};
+for (const [name, source, id, cents, pack] of [
+  ["Flash ягодный", "sosedi", 300384823, 299, {unit:"l",milli:450}],
+  ["Чипсы томат мегчипс", "green", 37038506, 459, {unit:"kg",milli:200}],
+]) {
+  const url = new URL("/api/shopping/price", origin);
+  url.search = new URLSearchParams({q:name,quick:"1"});
+  const result = await (await searchCatalogs(url)).json();
+  const offer = result.products.find(product => product.source === source && product.id === id);
+  assert.ok(offer?.eligible, name);
+  assert.equal(offer.priceCents, cents);
+  assert.deepEqual(offer.pack, pack);
+  assert.ok(offer.snapshot);
+}
+assert.deepEqual(quickCatalogFetches, []);
+
 globalThis.fetch = async url => {
   if (url.origin !== "https://edostavka.by") return new Response("down",{status:503});
   assert.equal(url.searchParams.get("query"),"kinder choco fresh");

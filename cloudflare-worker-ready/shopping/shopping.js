@@ -63,6 +63,7 @@ function initializeShopping() {
   let clearing = false;
   const feedback = new Map();
   const suggestions = new Map();
+  const pricePreviews = new Map();
   const lookedUpAt = new Map();
   const lookingUp = new Set();
   let items = [];
@@ -174,7 +175,9 @@ function initializeShopping() {
   function render() {
     const previous = new Map(Array.from(list.children, row => [row.dataset.id, row]));
     let all = 0, left = 0, unpriced = 0, leftUnpriced = 0, checked = 0;
-    for (const [index, item] of items.entries()) {
+    for (const [index, saved] of items.entries()) {
+      const preview = pricePreviews.get(saved.id);
+      const item = preview?.saved === saved ? preview.item : saved;
       const value = valueOf(item);
       all += value?.cents ?? 0;
       if (!value) unpriced++;
@@ -256,44 +259,60 @@ function initializeShopping() {
     return { source:"manual", basis:unit, priceCents };
   }
 
-  function find(name) { return request("/api/shopping/price?q=" + encodeURIComponent(name)); }
+  function find(name, mode = "") {
+    return request("/api/shopping/price?q=" + encodeURIComponent(name) + (mode ? "&" + mode + "=1" : ""));
+  }
 
   function missingPrice(unavailable) {
     return unavailable ? "Магазины сейчас не отвечают." : "Точного совпадения в доступных магазинах нет.";
   }
 
-  async function estimate(item, retry = false) {
+  async function estimate(item, retry = false, prefetched) {
     const attempt = JSON.stringify([item.id, item.name, item.unit, item.autoUnit, item.qty]);
     const recent = Date.now() - (lookedUpAt.get(attempt) ?? -Infinity) < 30_000;
     if (item.quote || item.checked || editor?.id === item.id || lookingUp.has(attempt) || (!retry && recent)) return;
     lookingUp.add(attempt);
     feedback.set(item.id, "Ищу цену…");
     render();
-    try {
-      const { products, unavailable } = await find(item.name);
+    async function applyResult({ products, unavailable }, pending) {
       const current = items.find(row => row.id === item.id);
-      if (!current || current.quote || current.checked || current.name !== item.name || current.unit !== item.unit || current.autoUnit !== item.autoUnit || current.qty !== item.qty) return;
-      suggestions.delete(item.id);
+      if (!current || current.quote || current.checked || current.name !== item.name
+        || current.unit !== item.unit || current.autoUnit !== item.autoUnit || current.qty !== item.qty
+        || editor?.id === item.id) return true;
       const eligible = products.filter(product => product.eligible !== false);
       const compatible = eligible.find(product => valueOf(current, product));
       const inferUnit = current.autoUnit === true || (current.legacyDefault === true && !compatible);
       const offer = inferUnit ? eligible.find(product =>
         product.basis !== "pack" || (current.autoUnit && current.qty % 1000 === 0)) : compatible;
       if (offer) {
-        await change({ action:"estimate", id:item.id, name:item.name, unit:item.unit, inferUnit, quote:offer, checkedAt:offer.checkedAt });
-        feedback.delete(item.id);
-      } else if (current.autoUnit && current.qty % 1000 && eligible.some(product => product.basis === "pack")) {
-        feedback.set(item.id, "Для этого товара укажи целое число упаковок или вес.");
-      } else if (products.some(p => current.autoUnit || valueOf(current, p))) {
+        pricePreviews.set(item.id, { saved:current, item:{ ...current, quote:offer,
+          unit:inferUnit ? offer.basis : current.unit, autoUnit:false } });
+        render();
+        try {
+          await change({ action:"estimate", id:item.id, name:item.name, unit:item.unit, inferUnit,
+            quote:offer, checkedAt:offer.checkedAt });
+          suggestions.delete(item.id);
+          feedback.delete(item.id);
+        } finally {
+          pricePreviews.delete(item.id);
+        }
+        return true;
+      }
+      if (products.some(product => current.autoUnit || valueOf(current, product))) {
         suggestions.set(item.id, { name:current.name, products, unavailable });
         feedback.set(item.id, "Найдены похожие товары.");
-      } else if (products.length) {
-        feedback.set(item.id, "Найденные товары продаются в другой единице.");
-      } else {
-        feedback.set(item.id, missingPrice(unavailable));
+      } else if (!pending && !suggestions.has(item.id)) {
+        feedback.set(item.id, products.length ? "Найденные товары продаются в другой единице." : missingPrice(unavailable));
       }
+      render();
+      return false;
+    }
+    try {
+      const quick = await (prefetched ?? find(item.name, "quick").catch(() => null));
+      if (quick && await applyResult(quick, true)) return;
+      await applyResult(await find(item.name, retry ? "fresh" : ""), false);
     } catch (error) {
-      feedback.set(item.id, error.message);
+      if (!suggestions.has(item.id)) feedback.set(item.id, error.message);
     } finally {
       lookingUp.delete(attempt);
       lookedUpAt.set(attempt, Date.now());
@@ -305,7 +324,7 @@ function initializeShopping() {
   async function estimateUnpriced() {
     const unpriced = items.filter(item => !item.quote && !item.checked);
     for (let index = 0; index < unpriced.length; index += 2) {
-      await Promise.all(unpriced.slice(index, index + 2).map(estimate));
+      await Promise.all(unpriced.slice(index, index + 2).map(item => estimate(item)));
     }
   }
 
@@ -370,6 +389,7 @@ function initializeShopping() {
   function renderOptions(draft, name, { products, unavailable }) {
     const unit = draft.form.elements.unit.value;
     const options = draft.form.querySelector(".shopping-options");
+    options.replaceChildren();
     const compatible = unit === "auto" ? products : products.filter(p => valueOf({ unit, qty:1000 }, p));
     const firstByStore = new Map();
     for (const product of compatible) {
@@ -402,9 +422,12 @@ function initializeShopping() {
     button.textContent = "Ищу…";
     options.replaceChildren();
     try {
-      const { products, unavailable } = await find(name);
+      const quick = await find(name, "quick").catch(() => null);
       if (editor !== draft || lookup !== draft.lookup) return;
-      renderOptions(draft, name, { products, unavailable });
+      if (quick?.products.length) renderOptions(draft, name, quick);
+      const live = await find(name, "fresh");
+      if (editor !== draft || lookup !== draft.lookup) return;
+      if (live.products.length || !quick?.products.length) renderOptions(draft, name, live);
     } finally {
       if (lookup === draft.lookup) {
         button.disabled = false;
@@ -444,11 +467,12 @@ function initializeShopping() {
       const parsed = parseProductLine(input.value.trim());
       const unit = parsed.unit ?? "auto";
       const item = { id:crypto.randomUUID(), name:parsed.name, unit, qty:amount(parsed.value ?? 1, unit) };
+      const quick = find(item.name, "quick").catch(() => null);
       await change({ action:"add", ...item });
       form.reset();
       input.focus();
       const saved = items.find(entry => entry.id === item.id);
-      if (saved) void estimate(saved);
+      if (saved) void estimate(saved, false, quick);
     } catch (error) { report(error); }
     finally { submit.disabled = false; }
   });
@@ -470,6 +494,10 @@ function initializeShopping() {
       else if (action === "select" && draft) {
         const offer = draft.products[Number(button.dataset.option)];
         if (!offer) return;
+        draft.lookup++;
+        const search = draft.form.querySelector('[data-action="find"]');
+        search.disabled = false;
+        search.textContent = "Найти цены в магазинах";
         draft.quote = offer;
         draft.selectedName = draft.query;
         if (draft.form.elements.unit.value === "auto") draft.form.elements.unit.value = offer.basis;

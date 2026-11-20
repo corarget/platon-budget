@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#131217"><title>Покупки · Platon</title>
+<meta name="theme-color" content="#f5f5ee"><title>Покупки · Platon</title>
 <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/assets/platon-tracker.css">
-<link rel="stylesheet" href="/assets/shopping-v10.css"><script type="module" src="/assets/shopping-v13.js"></script></head>
+<link rel="stylesheet" href="/assets/shopping-v11.css"><script type="module" src="/assets/shopping-v14.js"></script></head>
 <body><div class="fresh-app">
-<header class="app-rail"><a class="wordmark" href="/"><img src="/icons/icon-192.png" alt="">platon<span>.</span></a>
+<header class="app-rail"><a class="wordmark" href="/"><span class="brand-mark" aria-hidden="true">P</span><span>platon</span></a>
 <nav aria-label="Разделы трекера">
 <a href="/#hours" aria-label="Время"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Время</span></a>
 <a href="/#money" aria-label="Деньги"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 12h5m-5 0a2 2 0 1 0 0 4h5"/></svg><span>Деньги</span></a>
@@ -18,9 +18,8 @@
 <div class="shopping-layout">
 <div class="shopping-list-column">
 <section class="panel shopping-add-panel">
-<header class="workspace-form-head"><h2>Добавить продукт</h2></header>
 <form id="shopping-add" class="shopping-form">
-<label>Продукт<input name="name" required maxlength="100" autocomplete="off"></label>
+<label>Что купить?<input name="name" required maxlength="100" autocomplete="off"></label>
 <button type="submit" class="primary">Добавить</button>
 </form>
 <p id="shopping-status" class="shopping-status" role="status"></p>

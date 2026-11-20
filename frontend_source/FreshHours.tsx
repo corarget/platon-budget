@@ -5,7 +5,7 @@ import DayCalendar,{calendarDate,dayLabel} from './DayCalendar';
 import QuickDate from './QuickDate';
 import HoursActivity,{formatHours as dur,formatHourClock,type HoursDay} from './HoursActivity';
 import {payoutWindow} from './paycycle';
-import {Data,today,readPreference,setPreference,monthLabel,calendarWeekStart} from './domain';
+import {Data,today,readPreference,setPreference,monthLabel,groupByDay,calendarWeekStart} from './domain';
 import {newTransactionId} from './ids';import {normalizeTime} from './time';import {categoryColor,taskTypes,rankTaskTypes} from './chart-utils';
 import {HourRow as Row,HourJob,restoreJobs,persistJobs,jobPayload,hourJobConfirmed,requestJSON} from './hour-outbox';
 import {sameStart,visibleHourRows} from './hour-records';
@@ -148,7 +148,6 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   const isEditing=editing!==null&&editedRowKey===key;
   return <div className="record-group" key={key}>
    <div className={'record-line hour-line'+(isEditing?' editing-record':'')}>
-    {journal&&<span className="record-date">{r.date.slice(8)}.{r.date.slice(5,7)}</span>}
     <div className="record-summary"><b>{r.start}{r.end?'–'+r.end:''}</b><small className="category-tag" style={{'--task-color':categoryColor(r.category)} as React.CSSProperties}>{r.category}</small></div>
     <b>{r.end?dur(duration):'Не завершено'}</b>
     {original?<button type="button" className="secondary mini" aria-expanded={isEditing} onClick={()=>isEditing?stopEdit():editRow(original,key)}>{r.end?'Изменить':'Завершить'}</button>:<a className="quiet" href="https://docs.google.com/spreadsheets/" target="_blank" rel="noreferrer">В таблице ↗</a>}
@@ -188,7 +187,13 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
    {months.length>0&&<label className="journal-month">Месяц<select value={selected} onChange={e=>{stopEdit();setSelected(e.target.value);setDay(null)}}>{[...months].sort((a,b)=>b.key.localeCompare(a.key)).map(m=><option value={m.key} key={m.key}>{monthLabel(m.key)}</option>)}</select></label>}
   </div>
   {!data?.entries&&<p className="hint">Сейчас доступны только записи сайта. Для полного журнала обнови отдельный Code.gs.</p>}
-  <div className="record-list">{rows.map((r,i)=>renderRow(r,i,true))}</div>{!rows.length&&<p className="empty">Нет записей за выбранный месяц.</p>}
+  <div className="journal-days">{groupByDay(rows).map(([day,items])=>
+   <section className="journal-day" key={day}>
+    <header><h3>{dayLabel(day)}</h3></header>
+    <div className="record-list">{items.map((r,i)=>renderRow(r,i,true))}</div>
+   </section>
+  )}</div>
+  {!rows.length&&<p className="empty">Нет записей за выбранный месяц.</p>}
  </section>}
  {view==='report'&&month&&(()=>{
   const stats=day===null?null:month.days.find(item=>item.day===day);
@@ -198,6 +203,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   const minByDay=new Map(month.days.map(item=>[item.day,item.minutes]));
   const now=today();
   return <div className="hours-insight report-page">
+   <aside className="report-sidebar" aria-label="Период и итоги">
    <div className="report-toolbar">
     <label>Месяц<select aria-label="Месяц статистики" value={selected} onChange={e=>{setSelected(e.target.value);setDay(null)}}>
      {[...months].sort((a,b)=>b.key.localeCompare(a.key)).map(m=><option key={m.key} value={m.key}>{monthLabel(m.key)}</option>)}
@@ -212,6 +218,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
      <div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*3} €</dd></div>
     </dl>
    </section>
+   </aside>
    <section className="panel hours-display">
     <div className="panel-heading hours-display-toolbar">
      <h2>{reportDisplay==='calendar'?'Календарь часов':'График часов'}</h2>

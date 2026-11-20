@@ -59,3 +59,13 @@ export function salaryHorizon(data:Data,date:string):{date:string,days:number,ov
 export function parseAmount(value:string):number|null {const clean=value.trim().replace(/\s/g,'').replace(',','.');if(!/^\d+(?:\.\d{1,2})?$/.test(clean))return null;const n=Number(clean);return Number.isFinite(n)&&n>0&&n<=1e9?n:null;}
 export function readPreference<T>(key:string,fallback:T):T{try{const s=localStorage.getItem('platon.'+key);return s===null?fallback:JSON.parse(s)}catch{return fallback}}
 export function setPreference(key:string,value:unknown){try{localStorage.setItem('platon.'+key,JSON.stringify(value))}catch{}}
+
+export function groupByDay<T extends {date:string}>(rows:readonly T[]) {
+ const days=new Map<string,T[]>();
+ for(const row of rows) {
+  const day=days.get(row.date);
+  if(day) day.push(row);
+  else days.set(row.date,[row]);
+ }
+ return [...days.entries()];
+}

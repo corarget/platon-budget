@@ -52,7 +52,7 @@ async function runModel(ai, term) {
         chat_template_kwargs: { enable_thinking: false },
       }),
       new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Catalogue AI timed out")), 4300);
+        timer = setTimeout(() => reject(new Error("Catalogue AI timed out")), 2800);
       }),
     ]);
     return readPlan(result);

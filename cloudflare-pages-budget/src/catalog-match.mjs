@@ -27,6 +27,7 @@ function brandSpelling(name) {
     .replace(/Kinder[\s-]+(?:[сc]юрприз|surprise)(?![\p{L}\d])/giu,"Kinder Сюрприз")
     .replace(/(?<![\p{L}\d])(?:фл[еэ]ш|flash)(?![\p{L}\d])/giu,"Flash")
     .replace(/Flash[\s-]+(?:ап|up)(?![\p{L}\d])/giu,"Flash Up")
+    .replace(/(?<![\p{L}\d])(?:мег(?:а)?[\s-]*чипс(?:ы)?|mega[\s-]*chips)(?![\p{L}\d])/giu,"Mega Chips")
     .replace(/(?<![\p{L}\d])(?:сникерс|snickers)(?![\p{L}\d])/giu,"Snickers")
     .replace(/(?<![\p{L}\d])(?:нутелла|nutella)(?![\p{L}\d])/giu,"Nutella")
     .replace(/(?<![\p{L}\d])(?:орео|oreo)(?![\p{L}\d])/giu,"Oreo")
@@ -36,6 +37,8 @@ function brandSpelling(name) {
 
 export function productDisplayName(raw) {
   let name = brandSpelling(raw.trim().replace(/\s+/g," "));
+  name = name.replace(/^Flash(?:\s+Up(?:\s+Energy)?)?\s+(?:ягодн(?:ый\s+микс|ый|ые(?:\s+ягоды)?)|berry(?:\s+mix)?|ягоды)(?!\p{L})/iu,
+    "Flash Up Energy, Ягодный микс");
   name = name.replace(/^(?:греч(?:еский)?\.?[\s-]+йогурт|йогурт[\s-]+греч(?:еский)?\.?)(?!\p{L})/iu,"Греческий йогурт");
   name = name.replace(/^\p{L}+/u, word => {
     const key = normalize(word);
@@ -54,7 +57,7 @@ function parts(value) {
 function baseWord(word) {
   if (/^помидор/u.test(word)) return "томат";
   if (/^огур(?:ец|ц)/u.test(word)) return "огурц";
-  const family = /^(?:творог|молок|яблок|банан|яйц|йогурт|томат|баклажан|шампиньон|сгущенк)/u.exec(word);
+  const family = /^(?:творог|молок|яблок|банан|яйц|йогурт|томат|баклажан|шампиньон|сгущенк|ягод)/u.exec(word);
   if (family) return family[0];
   if (/^(?:курин|цыплен|бройлер)/u.test(word)) return "курица";
   if (word.length >= 6) return word.replace(/(?:ые|ие|ая|яя|ый|ий|ое|ее|ого|ему|ой|ей|ом|ым|им|ых|их|ую|юю|ами|ях|ка|ки)$/u,"");
@@ -106,10 +109,18 @@ export function parseProductRequest(raw) {
     const unit=size[2];
     pack={unit:unit.startsWith("л")||unit==="мл"?"l":"kg",milli:Math.round(number(size[1])*(unit.startsWith("л")||unit==="кг"?1000:1))};
   }
-  const tokens=parts(clean.replace(fatPattern," ").replace(sizePattern," ").replace(bareLiter," "));
+  let tokens=parts(clean.replace(fatPattern," ").replace(sizePattern," ").replace(bareLiter," ")
+    .replace(/\b(?:berry\s+mix|berry|berries)\b/u,"ягодный"));
+  if (tokens.join(" ").includes("mega chips")) tokens=tokens.filter(word=>word!=="чипсы");
   const yogurt=tokens.some(word=>baseWord(word)==="йогурт");
   const words=tokens.map(word=>yogurt&&word==="греч"?"греческий":aliases.get(word)??word).join(" ");
   return {term:words||clean,fat:fat?number(fat[1]):null,pack};
+}
+
+export function brandSearch(term) {
+  if (/\bmega chips\b/u.test(term)) return { term:"мегачипсы", match:"mega chips" };
+  if (/\bflash\b/u.test(term)) return { term:"flash", match:"flash" };
+  return null;
 }
 
 export function chooseOffers(request, products, limit=12, fuzzy=false) {
@@ -119,7 +130,7 @@ export function chooseOffers(request, products, limit=12, fuzzy=false) {
   const primary = baseWord(tokens[0] ?? "");
   const matches=[];
   for (const [index,product] of products.entries()) {
-    const name=normalize(brandSpelling(product.label));
+    const name=normalize(brandSpelling(product.label)).replace(/\b(?:berry\s+mix|berry|berries)\b/u,"ягодный");
     const words=parts(name);
     if (tokens[0]==="молоко" && !specificMilk && milkTypes.test(name)) continue;
     if (staple.test(primary) && (tokens.length === 1 || primary === "молок" || primary === "творог")

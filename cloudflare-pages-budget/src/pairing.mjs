@@ -38,12 +38,12 @@ export async function redeemPairing(db, token) {
 export function devicesPage() {
   return new Response(`<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#131217"><title>Подключить телефон · Platon</title>
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f5f5ee"><title>Подключить телефон · Platon</title>
 <link rel="stylesheet" href="/assets/platon-tracker.css">
 <style>
 .device-page{width:min(100% - 28px,520px);margin:clamp(24px,8vh,80px) auto}.device-page h1{margin:0 0 12px;font-size:26px}
 .device-page p{margin:12px 0;color:var(--muted)}.device-page input{width:100%;margin-block:6px;min-height:44px}
-.device-page a{color:#f7a3c3}.device-page button{min-height:44px}.device-page button+button{margin-left:4px}
+.device-page a{color:#275d49}.device-page button{min-height:44px}.device-page button+button{margin-left:4px}
 .device-page [hidden]{display:none!important}
 </style></head><body><main class="panel device-page"><a href="/">← В трекер</a>
 <h1>Подключить телефон</h1><p>Создай ссылку здесь и открой её на телефоне в Safari. Ссылка действует 15 минут и подключает одно устройство.</p>

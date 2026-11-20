@@ -95,7 +95,7 @@ function redirectToConnect() {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     const privateAsset = path.startsWith("/assets/") && path !== "/assets/connect.js";
@@ -138,7 +138,7 @@ export default {
       }
       if (path === "/api/shopping/price") {
         if (request.method !== "GET") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET" });
-        return await searchCatalogs(url, env.AI, env.DB);
+        return await searchCatalogs(url, env.AI, env.DB, ctx);
       }
       if (path === "/setup/import") {
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });

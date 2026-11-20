@@ -7,6 +7,7 @@ const doc = browser.document;
 const wait = () => new Promise(resolve => setTimeout(resolve, 30));
 const actions = [];
 const queries = [];
+const searchModes = [];
 let items = [{id:crypto.randomUUID(),name:"молок литр 2пр",qty:2000,unit:"l",quote:null,checked:false}];
 let retryAvailable = false;
 const offer = {source:"edostavka",id:1328028,label:"Молоко, 0.9 л",priceCents:242,basis:"pack",pack:{unit:"l",milli:900},brand:"Рогачевъ",manufacturer:"Тестовый производитель",checkedAt:"2026-11-19T10:00:00Z",snapshot:true,difference:"0,9 л вместо 1 л"};
@@ -15,7 +16,9 @@ const sosediOffer={...offer,source:"sosedi",id:4,priceCents:225,path:"/products/
 const banana = {source:"edostavka",id:2,label:"Банан",priceCents:529,basis:"kg",pack:null,snapshot:true};
 browser.fetch = async (path, init) => {
   if (path.startsWith("/api/shopping/price")) {
-    queries.push(new URL(path,browser.location.origin).searchParams.get("q"));
+    const params = new URL(path,browser.location.origin).searchParams;
+    queries.push(params.get("q"));
+    searchModes.push(params.has("quick") ? "quick" : "live");
     const query = queries.at(-1);
     return Response.json({unavailable:!retryAvailable,products:query==="без цены" ? (retryAvailable ? [greenOffer] : [])
       : query==="хрустяшки" ? [{...banana,eligible:false,difference:"Похожий товар"}]
@@ -42,6 +45,7 @@ doc.body.innerHTML=markup.split("<body>")[1].split("</body>")[0];
 browser.eval(await readFile(new URL("shopping.js",source),"utf8"));
 await wait();
 assert.deepEqual(actions,["estimate"]);
+assert.deepEqual(searchModes,["quick"]);
 const row=doc.querySelector(".shopping-row");
 assert.deepEqual([...row.querySelectorAll("button")].map(button=>button.textContent),["Купил","Удалить","Редактировать"]);
 assert.match(row.textContent,/3 уп\./);
