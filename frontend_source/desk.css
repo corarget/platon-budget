@@ -906,7 +906,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 .expense-report .expense-report-heading .report-metrics > div { padding: 3px 10px 3px 0; flex-basis: 110px; }
 .expense-report .expense-report-heading .report-metrics dd { font-size: clamp(18px,2vw,26px); }
 .expense-chart-panel { padding: 0; }
-.expense-trend { --trend-height: clamp(130px,15vw,210px); --date-space: 22px; }
+.daily-trend { --trend-height: clamp(130px,15vw,210px); --date-space: 22px; }
 .trend-frame { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 5px; margin-top: 7px; }
 .trend-axis { position: relative; height: var(--trend-height); margin-top: 8px; color: var(--muted); font-size: 10px; }
 .trend-axis span { position: absolute; right: 0; white-space: nowrap; transform: translateY(50%); }
@@ -966,4 +966,43 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
   .expense-report .expense-report-heading .report-metrics > div { flex-basis: 85px; }
   .expense-report .expense-report-heading .report-metrics dd { font-size: 16px; }
   .trend-plot { grid-template-columns: repeat(var(--days),minmax(31px,1fr)); min-width: calc(var(--days) * 31px); }
+}
+
+.hours-insight.report-page { grid-template-columns: minmax(0,1.55fr) minmax(280px,1fr); align-items: start; }
+.hours-insight > .report-toolbar, .hours-insight > .report-board { grid-column: 1/-1; }
+.hours-insight > .report-board .report-metrics { border-bottom: 0; }
+.hours-display-toolbar { margin-bottom: 12px; }
+.hours-display .activity-card { padding: 0; }
+.hours-display .month-calendar { gap: clamp(4px, .8vw, 10px); }
+.hours-display .calendar-day {
+  min-height: clamp(38px, 5vw, 63px);
+  padding: 4px 2px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.hours-display .calendar-day b { font-size: clamp(10px,1.1vw,15px); }
+.hours-display .calendar-day span { color: var(--muted); }
+.hours-display .calendar-day.selected { box-shadow: inset 0 0 0 1px var(--accent); }
+.apple-pay-settings { grid-column: 1/-1; }
+.shortcut-key { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 14px 0; }
+.shortcut-key label { flex: 1 1 210px; min-width: 0; margin: 0; }
+.shortcut-steps { margin: 12px 0 12px; padding-left: 22px; }
+.shortcut-steps li { margin: 0 0 9px; }
+.apple-pay-settings code { overflow-wrap: anywhere; }
+.apple-pay-pending { margin-top: 18px; }
+.apple-pay-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(100px,155px) auto auto;
+  gap: 8px;
+  align-items: end;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.apple-pay-row label, .apple-pay-row .hint { margin: 0; }
+@media (max-width: 1000px) {
+  .hours-insight.report-page { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 550px) {
+  .apple-pay-row { grid-template-columns: minmax(80px,1fr) auto auto; }
+  .apple-pay-row > div { grid-column: 1/-1; }
 }

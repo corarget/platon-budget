@@ -1,7 +1,7 @@
 import {useRef,useState,type CSSProperties,type KeyboardEvent} from 'react';
 import {dayLabel} from './DayCalendar';
-import {money} from './domain';
-import type {ExpenseDay} from './ExpenseBars';
+
+type TrendPoint = {date:string;amount:number};
 
 const axisNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 const axisDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'});
@@ -16,12 +16,15 @@ function chartScale(maximum:number) {
  return {top:count*step,ticks:Array.from({length:count+1},(_,index)=>index*step)};
 }
 
-export default function ExpenseTrend({days,label,ceiling,selected,onSelect}:{
- days:ExpenseDay[];
+export default function DailyTrend({days,label,ceiling,selected,onSelect,formatAmount,formatTick,description}:{
+ days:TrendPoint[];
  label:string;
  ceiling:number;
  selected:string|null;
  onSelect:(date:string|null)=>void;
+ formatAmount:(amount:number)=>string;
+ formatTick?:(amount:number)=>string;
+ description:string;
 }) {
  const [preview,setPreview]=useState<string|null>(null);
  const viewport=useRef<HTMLDivElement>(null);
@@ -45,16 +48,17 @@ export default function ExpenseTrend({days,label,ceiling,selected,onSelect}:{
    event.key==='ArrowLeft'?Math.max(0,index-1):event.key==='Home'?0:event.key==='End'?last:null;
   if(target===null)return;
   event.preventDefault();
+  onSelect(points[target].date);
   viewport.current?.querySelector<HTMLButtonElement>('[data-chart-index="'+target+'"]')?.focus();
  }
 
- return <div className="expense-trend">
+ return <div className="daily-trend">
   <div className="chart-readout">
-   {current?<><span>{dayLabel(current.date)}</span><b>{money(current.amount)} BYN</b></>:<span>Выбери день, чтобы увидеть покупки</span>}
+   {current?<><span>{dayLabel(current.date)}</span><b>{formatAmount(current.amount)}</b></>:<span>{description}</span>}
   </div>
   <div className="trend-frame">
    <div className="trend-axis" aria-hidden="true">
-    {ticks.map(value=><span key={value} style={{bottom:value/top*100+'%'}}>{axisNumber.format(value)}</span>)}
+    {ticks.map(value=><span key={value} style={{bottom:value/top*100+'%'}}>{formatTick?formatTick(value):axisNumber.format(value)}</span>)}
    </div>
    <div className="trend-scroll" ref={viewport}>
     <div className="trend-plot" role="group" aria-label={label} style={{'--days':points.length} as CSSProperties}>
@@ -71,7 +75,7 @@ export default function ExpenseTrend({days,label,ceiling,selected,onSelect}:{
       const showLabel=index===0||index===last||(index%xLabelStep===0&&last-index>=xLabelStep);
       return <button type="button" className={'trend-day'+(focused?' is-current':'')} data-chart-index={index}
        key={date} tabIndex={date===tabStop?0:-1} aria-pressed={date===selected}
-       aria-label={dayLabel(date)+' · '+money(amount)+' BYN'} title={dayLabel(date)+' · '+money(amount)+' BYN'}
+       aria-label={dayLabel(date)+' · '+formatAmount(amount)} title={dayLabel(date)+' · '+formatAmount(amount)}
        onPointerEnter={event=>{if(event.pointerType!=='touch')setPreview(date)}} onPointerLeave={()=>setPreview(null)}
        onFocus={()=>setPreview(date)} onBlur={()=>setPreview(null)}
        onClick={()=>onSelect(date===selected?null:date)} onKeyDown={event=>navigate(event,index)}>

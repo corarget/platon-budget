@@ -4,11 +4,13 @@ import {requestJSON} from './hour-outbox';
 import QuickDate from './QuickDate';
 import SalarySettings from './SalarySettings';
 import BudgetLimits from './BudgetLimits';
+import ApplePaySettings from './ApplePaySettings';
 
-export default function Preferences({data,save,busy}:{
+export default function Preferences({data,save,busy,refreshBudget}:{
  data:Data;
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
+ refreshBudget:()=>void;
 }) {
  const [openingDate,setOpeningDate]=useState(data.cash?.openingDate||today());
  const [connection,setConnection]=useState('');
@@ -29,6 +31,8 @@ export default function Preferences({data,save,busy}:{
    <SalarySettings data={data} save={save} busy={busy}/>
 
    <BudgetLimits data={data} save={save} busy={busy}/>
+
+   <ApplePaySettings refreshBudget={refreshBudget}/>
 
    <section className="panel settings-data">
     <h2>Данные</h2>

@@ -1,6 +1,6 @@
 import {useState,type CSSProperties} from 'react';
 import {dayLabel} from './DayCalendar';
-import ExpenseTrend from './ExpenseTrend';
+import DailyTrend from './DailyTrend';
 import {categoryColor} from './chart-utils';
 import {calendarWeekStart,cents,money,shiftDate,sum,type Category,type Tx} from './domain';
 
@@ -113,7 +113,8 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
     {range==='week'&&activeWeek&&<label className="report-week">Неделя<select value={activeWeek.id} onChange={e=>{setPickedWeek(e.target.value);setDay(null)}}>
      {weeks.map(week=><option value={week.id} key={week.id}>{weekLabel(week.dates)}</option>)}
     </select></label>}
-    <ExpenseTrend key={filter||'all'} days={days} ceiling={highestDay}
+    <DailyTrend key={filter||'all'} days={days} ceiling={highestDay}
+     description="Выбери день, чтобы увидеть покупки" formatAmount={amount=>money(amount)+' BYN'}
      label={filter?'Расходы по дням · '+filter:'Расходы по дням'} selected={day} onSelect={setDay}/>
    </section>:<p className="report-empty">За этот период расходов пока нет.</p>}
   </section>

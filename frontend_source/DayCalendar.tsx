@@ -33,7 +33,7 @@ export default function DayCalendar({id,month,selected,onSelect,dayValue,detail,
     return <button key={col} type="button"
      className={'calendar-day'+(value?' has-value':'')+(isSelected?' selected':'')}
      disabled={maxDay!==undefined&&day>maxDay}
-     aria-expanded={detail!=null?isSelected:undefined} aria-pressed={detail==null?isSelected:undefined} aria-controls={detail!=null&&isSelected?id:undefined}
+     aria-expanded={detail!=null?isSelected:undefined} aria-pressed={detail==null?isSelected:undefined} aria-controls={detail==null||isSelected?id:undefined}
      aria-label={dayLabel(calendarDate(month,day))+', '+(value?.full||'нет записей')}
      onClick={()=>onSelect(isSelected?null:day)}>
      <span>{day}</span><b>{value?.compact||'—'}</b>

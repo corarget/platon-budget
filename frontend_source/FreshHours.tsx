@@ -1,6 +1,6 @@
 import {ArrowUpRight, CalendarRange, Clock3} from 'lucide-react';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {calendarDate,dayLabel} from './DayCalendar';
+import DayCalendar,{calendarDate,dayLabel} from './DayCalendar';
 import QuickDate from './QuickDate';
 import HoursActivity,{formatHours as dur,formatHourClock,type HoursDay} from './HoursActivity';
 import {payoutWindow} from './paycycle';
@@ -26,6 +26,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
  const [expandedTypes,setExpandedTypes]=useState(false),[addingType,setAddingType]=useState(false),[newType,setNewType]=useState(''),[typeBusy,setTypeBusy]=useState(false),[pending,setPending]=useState<Row|null>(()=>readPreference('hoursPending',null));
  const [data,setData]=useState<any>(snapshot?.data||null),[recent,setRecent]=useState<Row[]>(snapshot?.recent||[]),[view,setView]=useState('today'),[selected,setSelected]=useState(()=>readPreference('hoursMonth',today().slice(0,7))),[day,setDay]=useState<number|null>(null),[draft,setDraft]=useState<HourDraft>(initialHourDraft),[editing,setEditing]=useState<Row|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[note,setNote]=useState(''),[stamp,setStamp]=useState(snapshot?.stamp||''),[source,setSource]=useState(''),[connected,setConnected]=useState(!!snapshot?.connected),[offline,setOffline]=useState(!navigator.onLine);const lock=useRef(false), beforeEdit=useRef<HourDraft|null>(null),draftDay=useRef(today());
  const [editedRowKey,setEditedRowKey]=useState('');
+ const [reportDisplay,setReportDisplay]=useState<'calendar'|'trend'>('calendar');
  useLayoutEffect(()=>{if(active){changeView('today');setDay(null)}},[active,reopen]);
  useEffect(()=>{setPreference('hoursMonth',selected);setDay(null)},[selected]);
  const adopt=(r:any,response:Response)=>{setConnected(!!r.connected||!!r.saved);setOffline(response.headers.get('X-Platon-Offline')==='1');if(r.data?.schemaVersion===1){const stamp=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Minsk'});setData(r.data);setRecent(r.recent||[]);
@@ -180,6 +181,8 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   const date=day===null?null:calendarDate(selected,day);
   const categories=date?stats?.categories||[]:month.categories;
   const total=date?stats?.minutes||0:month.minutes;
+  const minByDay=new Map(month.days.map(item=>[item.day,item.minutes]));
+  const now=today();
   return <div className="hours-insight report-page">
    <div className="report-toolbar">
     <label>Месяц<select aria-label="Месяц статистики" value={selected} onChange={e=>{setSelected(e.target.value);setDay(null)}}>
@@ -194,7 +197,21 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
      <div><dt>В среднем за рабочий день</dt><dd>{dur(Math.round(month.minutes/Math.max(1,month.activeDays)))}</dd></div>
      <div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*3} €</dd></div>
     </dl>
-    <HoursActivity key={selected} month={selected} days={month.days} selected={day} onSelect={setDay}/>
+   </section>
+   <section className="panel hours-display">
+    <div className="panel-heading hours-display-toolbar">
+     <h2>{reportDisplay==='calendar'?'Календарь часов':'График часов'}</h2>
+     <div className="activity-range" role="group" aria-label="Вид статистики часов">
+      <button type="button" aria-pressed={reportDisplay==='calendar'} onClick={()=>setReportDisplay('calendar')}>Календарь</button>
+      <button type="button" aria-pressed={reportDisplay==='trend'} onClick={()=>setReportDisplay('trend')}>График</button>
+     </div>
+    </div>
+    {reportDisplay==='calendar'?<DayCalendar id="hours-day-detail" month={selected} selected={day} onSelect={setDay}
+     maxDay={selected===now.slice(0,7)?Number(now.slice(-2)):undefined} detail={null}
+     dayValue={number=>{
+      const minutes=minByDay.get(number)||0;
+      return minutes?{compact:formatHourClock(minutes),full:dur(minutes)}:null;
+     }}/>:<HoursActivity key={selected} month={selected} days={month.days} selected={day} onSelect={setDay}/>}
    </section>
    <section className="panel report-breakdown" id="hours-day-detail" aria-label="Работа за выбранный день">
     <div className="report-section-head">

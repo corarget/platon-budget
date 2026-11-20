@@ -5,12 +5,13 @@ import { handleHours } from "./hours.mjs";
 import { serveUiAsset, withTrackerExtras, shoppingPage } from "./ui-assets.generated.mjs";
 import { serveTrackerApp, trackerScripts } from "./tracker-app.mjs";
 import { handleShopping, searchCatalogs } from "./shopping.mjs";
+import { importApplePay, manageApplePay } from "./apple-pay.mjs";
 import { devicesPage, createPairing } from "./pairing.mjs";
 import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
 const shell = new Set(["/", "/index", "/index.html"]);
-const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair"]);
+const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings"]);
 
 async function handleBudget(request, db) {
   if (request.method === "GET") {
@@ -111,6 +112,7 @@ export default {
       if (!/^[A-Za-z0-9_-]{43}$/.test(accessKey ?? "")) {
         return json({ error: "Запусти развёртывание из архива, чтобы настроить личный доступ." }, 503);
       }
+      if (path === "/api/apple-pay" && env.DB) return await importApplePay(request, env.DB);
       const key = await sessionKey(accessKey);
       if (path === "/connect") return await connect(request, accessKey, key, env.DB);
 
@@ -128,6 +130,7 @@ export default {
         return shopping ? shoppingPage(request.method) : devicesPage();
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
+      if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
       if (path === "/api/devices/pair") {
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });
         checkOrigin(request);

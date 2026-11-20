@@ -108,6 +108,51 @@ try {
       headers: {Cookie:cookie,"Content-Type":"application/json"},
       body:body === undefined ? undefined : JSON.stringify(body),
     });
+    const imported = await fetchAuth("/setup/import", {
+      budget: { revision: 0, data: { months: {"2026-10":{ salary: 0, categories: [] }}, transactions: [] } },
+      googleToken: "test-google-token", hoursUrl: "https://script.google.com/macros/s/test/exec", journal: [],
+    });
+    assert.equal(imported.status, 201);
+    const keyPath = "/api/apple-pay/settings";
+    const sendApplePay = (key, body) => mf.dispatchFetch(host + "/api/apple-pay", {
+      method: "POST", headers: {"Content-Type":"application/json",Authorization:"Bearer "+key}, body: JSON.stringify(body),
+    });
+    assert.equal((await mf.dispatchFetch(host + keyPath)).status, 401);
+    assert.equal((await sendApplePay("A".repeat(43), {})).status, 401);
+    const {key:applePayKey} = await (await fetchAuth(keyPath, {action:"create"})).json();
+    assert.match(applePayKey,/^[A-Za-z0-9_-]{43}$/);
+    const purchase = {purchasedAt:"2026-11-01T09:30:00+03:00",amount:"4,50",currency:"BYN",merchant:"Test Shop"};
+    const snapshot = async () => (await (await fetchAuth("/budget.ashx")).json()).data;
+    const payloadOf = async response => {
+      const payload=await response.json();
+      assert.equal(response.status,200,JSON.stringify(payload));
+      return payload;
+    };
+    assert.equal((await payloadOf(await sendApplePay(applePayKey, {...purchase,test:true}))).status,"test");
+    assert.equal((await snapshot()).transactions.length,0);
+    const imports = await Promise.all([sendApplePay(applePayKey,purchase),sendApplePay(applePayKey,purchase)]);
+    for (const result of imports) assert.equal((await payloadOf(result)).status,"posted");
+    assert.deepEqual((await snapshot()).transactions.map(({amount,category,date})=>[amount,category,date]),[[4.5,"Apple Pay","2026-11-01"]]);
+    const foreign = {...purchase, id:"foreign", amount:7, currency:"EUR"};
+    assert.equal((await payloadOf(await sendApplePay(applePayKey,foreign))).status,"pending");
+    const listing = await (await fetchAuth(keyPath)).json();
+    assert.equal(listing.key,undefined);
+    assert.equal(listing.pending.length,1);
+    const [{id:pendingId}] = listing.pending;
+    assert.equal((await payloadOf(await fetchAuth(keyPath,{action:"approve",id:pendingId,amount:"25,10"}))).status,"posted");
+    assert.equal((await snapshot()).transactions.at(-1).amount,25.1);
+    assert.match((await snapshot()).transactions.at(-1).note,/7 EUR/);
+    assert.equal((await payloadOf(await sendApplePay(applePayKey,foreign))).status,"posted");
+    const noCurrency={...purchase,id:"no-currency",currency:undefined};
+    assert.equal((await payloadOf(await sendApplePay(applePayKey,noCurrency))).status,"pending");
+    const discardedId=(await (await fetchAuth(keyPath)).json()).pending[0].id;
+    assert.equal((await payloadOf(await fetchAuth(keyPath,{action:"discard",id:discardedId}))).ok,true);
+    assert.equal((await payloadOf(await sendApplePay(applePayKey,noCurrency))).status,"discarded");
+    assert.equal((await snapshot()).transactions.length,2);
+    await fetchAuth(keyPath,{action:"revoke"});
+    assert.equal((await sendApplePay(applePayKey,purchase)).status,401);
+    console.log("PASS: scoped Apple Pay key, dry run, concurrent duplicate, currency review, and revocation.");
+
     const db = await mf.getD1Database("DB");
     await db.prepare("CREATE TABLE shopping_list_v1 (id TEXT PRIMARY KEY, name TEXT NOT NULL, qty INTEGER NOT NULL, unit TEXT NOT NULL, checked INTEGER NOT NULL DEFAULT 0, quote TEXT, created TEXT NOT NULL) STRICT").run();
     const legacyId = crypto.randomUUID();
