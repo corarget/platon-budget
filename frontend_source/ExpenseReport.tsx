@@ -1,6 +1,6 @@
-import {useRef,useState,type CSSProperties} from 'react';
+import {useState,type CSSProperties} from 'react';
 import {dayLabel} from './DayCalendar';
-import ExpenseBars from './ExpenseBars';
+import ExpenseTrend from './ExpenseTrend';
 import {categoryColor} from './chart-utils';
 import {calendarWeekStart,cents,money,shiftDate,sum,type Category,type Tx} from './domain';
 
@@ -52,7 +52,6 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
  const [range,setRange]=useState<'period'|'week'>(()=>window.matchMedia?.('(max-width: 650px)')?.matches?'week':'period');
  const [category,setCategory]=useState<string|null>(null);
  const [showAll,setShowAll]=useState(false);
- const rhythm=useRef<HTMLElement>(null);
  const allCategories=expenseCategories(rows);
  const filter=allCategories.some(item=>item.name===category)?category:null;
  const spent=sum(rows);
@@ -66,7 +65,7 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
 
  const latest=rows.reduce((date,row)=>row.date>date?row.date:date,'');
  const weeks=datesByWeek(period.start,period.end).map(dates=>({
-  id:dates[0],dates,total:sum(dates.flatMap(date=>byDay.get(date)||[])),
+  id:dates[0],dates,
  }));
  const activeWeek=weeks.find(week=>week.id===pickedWeek)||
   weeks.find(week=>week.dates.includes(latest))||weeks.at(-1)!;
@@ -84,16 +83,15 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
  function selectCategory(name:string|null){
   setCategory(name);
   setDay(null);
-  if(name)rhythm.current?.scrollIntoView({block:'nearest'});
  }
 
  return <div className="report-page expense-report">
-  <div className="report-toolbar">
+  <section className="panel report-board expense-report-heading">
+  <div className="report-toolbar expense-period-control">
    <label>Период<select value={period.start} onChange={e=>onPeriod(e.target.value)}>
     {periods.map(item=><option key={item.start} value={item.start}>{periodLabel(item)}</option>)}
    </select></label>
   </div>
-  <section className="panel report-board expense-report-heading">
    <dl className="report-metrics">
     <div><dt>Потрачено за период</dt><dd>{money(spent)} <small>BYN</small></dd></div>
     {balance&&<div><dt>В начале периода</dt><dd>{money(balance.available)} <small>BYN</small></dd></div>}
@@ -101,7 +99,9 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
      <dd className={balance.balance<0?'cash-deficit':undefined}>{money(Math.abs(balance.closed&&balance.balance>=0?balance.saved:balance.balance))} <small>BYN</small></dd></div>}
     {!balance&&!!dayCount&&<div><dt>В среднем в день</dt><dd>{money(spent/dayCount)} <small>BYN</small></dd></div>}
    </dl>
-   {rows.length>0?<section className="expense-report-main activity-card" ref={rhythm}>
+  </section>
+  <section className="panel expense-chart-panel">
+   {rows.length>0?<section className="expense-report-main activity-card">
     <header className="activity-head">
      <div><h2>Расходы по дням</h2>{filter&&<button className="quiet expense-filter" type="button" onClick={()=>selectCategory(null)}
       aria-label={'Сбросить фильтр: '+filter}>{filter} <span aria-hidden="true">×</span></button>}</div>
@@ -113,7 +113,7 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
     {range==='week'&&activeWeek&&<label className="report-week">Неделя<select value={activeWeek.id} onChange={e=>{setPickedWeek(e.target.value);setDay(null)}}>
      {weeks.map(week=><option value={week.id} key={week.id}>{weekLabel(week.dates)}</option>)}
     </select></label>}
-    <ExpenseBars key={filter||'all'} days={days} ceiling={highestDay}
+    <ExpenseTrend key={filter||'all'} days={days} ceiling={highestDay}
      label={filter?'Расходы по дням · '+filter:'Расходы по дням'} selected={day} onSelect={setDay}/>
    </section>:<p className="report-empty">За этот период расходов пока нет.</p>}
   </section>
@@ -145,8 +145,9 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
      {showAll?'Свернуть':`Ещё ${allCategories.length-5}`}
     </button>}
    </>}
-   {!!configured.length&&<section className="expense-limits">
-    <div className="panel-heading"><h3>Лимиты периода</h3><a className="quiet" href="#settings">Настроить</a></div>
+   {!!configured.length&&<details className="expense-limits">
+    <summary>Лимиты периода</summary>
+    <a className="quiet" href="#settings">Настроить лимиты</a>
     {period.kind==='salary'&&<p className="hint">Лимиты берутся из месяца начала периода.</p>}
     {configured.map(({name,limit,amount,remaining})=>
      <div className="expense-limit-item" key={name}>
@@ -154,7 +155,7 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
       <progress aria-label={name} max={limit} value={Math.min(limit,amount)} className={remaining<0?'limit-over':undefined}/>
       <small className={remaining<0?'cash-deficit':undefined}>{remaining<0?'Сверх лимита':'Осталось'} {money(Math.abs(remaining))} BYN</small>
      </div>)}
-   </section>}
+   </details>}
   </section>}
  </div>;
 }

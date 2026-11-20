@@ -5,6 +5,7 @@ import {today} from './domain';
 export type HoursDay = {day:number,minutes:number,categories?:{name:string,minutes:number}[]};
 const wholeHours = (minutes:number) => Math.floor(minutes/60);
 export const formatHours = (minutes:number) => wholeHours(minutes)+' ч '+String(minutes%60).padStart(2,'0')+' мин';
+export const formatHourClock = (minutes:number) => wholeHours(minutes)+':'+String(minutes%60).padStart(2,'0');
 
 export function activityScale(peak:number) {
  const step=[15,30,60,120,180,240,360,480,720,1440].find(value=>value*4>=peak)||Math.ceil(peak/240)*60;

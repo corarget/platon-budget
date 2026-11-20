@@ -3,7 +3,7 @@ import {ArrowUpRight, Wallet} from 'lucide-react';
 import ExpenseBars from './ExpenseBars';
 import {dayLabel} from './DayCalendar';
 import {money,monthLabel,sum,type Data} from './domain';
-import {expenseWindow} from './expense-window';
+import type {expenseWindow} from './expense-window';
 import {payCycle} from './paycycle';
 
 export function CashPeriodCard({data,date}:{data:Data,date:string}) {
@@ -31,12 +31,10 @@ export function CashPeriodCard({data,date}:{data:Data,date:string}) {
  </section>;
 }
 
-export default function ExpenseWeek({data,date,onReport}:{data:Data,date:string,onReport:()=>void}) {
+export default function ExpenseWeek({week,onReport}:{week:ReturnType<typeof expenseWindow>,onReport:()=>void}) {
  const [selected,setSelected]=useState<string|null>(null);
- const week=expenseWindow(data,date);
  return <section className="panel compact-summary expense-week">
-  <h2>Последние 7 дней</h2>
-  <strong>{money(week.total)} <small>BYN</small></strong>
+  <h2>Расходы по дням</h2>
   <p className="week-dates">{dayLabel(week.start)} — {dayLabel(week.end)}</p>
   <ExpenseBars weekly days={week.days} label="Расходы за последние семь дней" selected={selected} onSelect={setSelected}/>
   <button type="button" className="secondary wide stats-link" onClick={onReport}>Статистика расходов <ArrowUpRight size={18} aria-hidden="true"/></button>

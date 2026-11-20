@@ -281,7 +281,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 .time-workspace, .money-workspace {
   display: grid;
   grid-template-columns: minmax(0,1.1fr) minmax(0,1fr);
-  grid-template-areas: "overview overview" "form records";
+  grid-template-areas: "quick quick" "form form" "records overview";
   align-items: start;
   gap: 17px;
 }
@@ -360,34 +360,34 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
   text-transform: none;
 }
 .stats-link:hover:not(:disabled) { background: #492f48; color: #ffe0eb; border-color: #754e67; }
-.hours-quick-metric { display: grid; grid-template-columns: auto minmax(0,1fr); align-content: start; align-items: center; gap: 9px; }
-.hours-quick-metric svg { color: var(--accent); }
-.hours-quick-metric h2 { color: var(--muted); font-size: 14px; }
-.hours-quick-metric strong {
-  grid-column: 1 / -1;
-  margin-top: 8px;
-  font-size: clamp(24px, 3.4vw, 49px);
-  line-height: 1.02;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.065em;
+.quick-metrics {
+  display: grid;
+  grid-area: quick;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
 }
-.money-overview .expense-week { grid-column: 1; grid-row: 1; }
-.money-overview .cash-period { grid-column: 2; grid-row: 1; }
-.money-overview .today-banner { grid-column: 3; grid-row: 1; }
-.money-overview .today-banner {
-  grid-template-columns: minmax(0,1fr);
+.quick-metric {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+  gap: 5px 8px;
   margin: 0;
-  padding: clamp(16px, 2.1vw, 28px);
-  background: var(--panel);
-  border-color: var(--line);
-  border-radius: var(--radius);
+  padding: 12px 16px;
 }
-.money-overview .today-banner > div:first-child { display: block; }
-.money-overview .today-banner .kicker { color: var(--muted); font-size: 12px; letter-spacing: 0; }
-.money-overview .today-banner h2 { color: var(--ink); }
-.money-overview .today-banner strong, .money-overview .expense-week > strong { display: block; margin-top: 9px; font-variant-numeric: tabular-nums; font-size: clamp(24px, 3vw, 39px); letter-spacing: -.065em; }
-.money-overview .today-banner strong small, .money-overview .expense-week > strong small { font-size: 12px; letter-spacing: 0; }
-.money-overview .expense-week > strong { margin: 9px 0 15px; }
+.quick-metric svg { color: var(--accent); }
+.quick-metric h2 { color: var(--muted); font-size: 13px; letter-spacing: 0; }
+.quick-metric strong {
+  grid-column: 1/-1;
+  font-size: clamp(23px,3vw,34px);
+  font-weight: 730;
+  letter-spacing: -.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.time-workspace .quick-metric strong { white-space: nowrap; }
+.quick-metric small { font-size: 11px; letter-spacing: 0; }
+.money-overview .week-dates { margin-top: 6px; font-size: 12px; }
 .cash-period .hint { margin-top: 7px; }
 .cash-deficit { color: #ff90aa !important; }
 .cash-period .cash-deficit { color: #ffc0d1 !important; }
@@ -633,11 +633,10 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
   .settings-grid { grid-template-areas: "salary budget" "data data"; }
 }
 @media (max-width: 780px) {
-  .time-workspace, .money-workspace { grid-template-columns: minmax(0,1fr); grid-template-areas: "form" "records" "overview"; }
+  .time-workspace, .money-workspace { grid-template-columns: minmax(0,1fr); grid-template-areas: "quick" "form" "records" "overview"; }
   .time-overview, .money-overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .time-overview .hours-month-card, .money-overview .cash-period { grid-column: 1 / -1; grid-row: 1; }
   .money-overview .expense-week { grid-column: 1; grid-row: 2; }
-  .money-overview .today-banner { grid-column: 2; grid-row: 2; }
   .hours-insight-grid { grid-template-columns: minmax(0,1fr); }
   .settings-grid { grid-template-columns: minmax(0,1fr); grid-template-areas: "salary" "budget" "data"; }
 }
@@ -667,7 +666,6 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
   .local-nav button { min-height: 39px; padding-inline: 10px; font-size: 12px; }
   .time-workspace, .money-workspace, .hours-insight, .hours-insight-grid { gap: 12px; }
   .money-overview { grid-template-columns: minmax(0,1fr); }
-  .money-overview .today-banner { grid-column: 1; grid-row: 3; }
   .money-overview .cash-period { grid-row: 2; }
   .money-overview .expense-week { grid-row: 1; }
   .hours-report-summary { padding: 16px; grid-template-columns: minmax(0,1fr) minmax(104px,.45fr); gap: 13px; }
@@ -846,14 +844,13 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 .local-nav { margin-bottom: 15px; gap: 14px; border: 0; }
 .local-nav button { padding-inline: 0; border-radius: 0; min-height: 34px; color: var(--muted); }
 .local-nav button:is(:hover,.selected) { background: transparent; color: var(--accent); border-color: transparent; border-bottom-color: var(--accent); }
-.time-workspace, .money-workspace { grid-template-areas: "form form" "records overview"; grid-template-columns: minmax(0,1.5fr) minmax(245px,.8fr); }
+.time-workspace, .money-workspace { grid-template-areas: "quick quick" "form form" "records overview"; grid-template-columns: minmax(0,1.5fr) minmax(245px,.8fr); }
 .time-overview, .money-overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .time-overview .hours-month-card, .money-overview .cash-period { grid-row: 1; grid-column: 1/-1; }
 .money-overview .expense-week { grid-row: 2; grid-column: 1/-1; }
-.money-overview .today-banner { grid-row: 3; grid-column: 1/-1; }
 .hours-month-card, .cash-period { border-color: var(--line); }
 .hours-month-card .stats-link, .cash-period .stats-link { min-height: 39px; }
-.hours-month-number, .cash-period > strong, .hours-quick-metric strong { font-size: clamp(22px,2.4vw,39px); }
+.hours-month-number, .cash-period > strong { font-size: clamp(22px,2.4vw,39px); }
 .shopping-page .shopping-layout { grid-template-areas: "add cart" "list cart"; }
 @media (min-width: 1050px) {
   #hour-form .hour-form fieldset, #expense-form form fieldset { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
@@ -866,7 +863,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 }
 @media (max-width: 900px) {
   :root { --nav-width: 157px; }
-  .time-workspace, .money-workspace { grid-template-areas: "form" "records" "overview"; grid-template-columns: minmax(0,1fr); }
+  .time-workspace, .money-workspace { grid-template-areas: "quick" "form" "records" "overview"; grid-template-columns: minmax(0,1fr); }
   .shopping-page .shopping-layout { grid-template-areas: "add" "list" "cart"; grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 650px) {
@@ -875,6 +872,9 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
   .app-rail nav a { justify-content: center; }
   .fresh-app > main { margin: 0; padding-top: 15px; }
   .local-nav { gap: 13px; }
+  .quick-metric { padding: 11px 10px; }
+  .quick-metric h2 { font-size: 12px; }
+  .quick-metric strong { font-size: clamp(20px,6vw,26px); }
   .report-page { gap: 11px; }
   .report-metrics { padding-inline: 12px; }
   .report-metrics > div { flex-basis: 50%; padding: 9px 7px 9px 0; }
@@ -887,4 +887,83 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
   .report-category-list .expense-category-bar { padding-inline: 8px; }
   .report-breakdown .expense-limits { padding-inline: 8px; }
   .expense-report-main .expense-bars-grid { grid-template-columns: repeat(var(--days),minmax(24px,1fr)); }
+}
+
+
+/* Spending report keeps period totals above the chart and the related rows. */
+.expense-report.report-page {
+  grid-template-columns: minmax(0,1.55fr) minmax(280px,1fr);
+}
+.expense-report.report-page .expense-report-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 12px 18px;
+}
+.expense-period-control { flex: 1 1 177px; }
+.expense-period-control label { width: 100%; }
+.expense-report .expense-report-heading .report-metrics { flex: 3 1 365px; padding: 0; border-bottom: 0; }
+.expense-report .expense-report-heading .report-metrics > div { padding: 3px 10px 3px 0; flex-basis: 110px; }
+.expense-report .expense-report-heading .report-metrics dd { font-size: clamp(18px,2vw,26px); }
+.expense-chart-panel { padding: 0; }
+.expense-trend { --trend-height: clamp(130px,15vw,210px); --date-space: 22px; }
+.trend-frame { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 5px; margin-top: 7px; }
+.trend-axis { position: relative; height: var(--trend-height); margin-top: 8px; color: var(--muted); font-size: 10px; }
+.trend-axis span { position: absolute; right: 0; white-space: nowrap; transform: translateY(50%); }
+.trend-scroll { overflow-x: auto; scrollbar-width: thin; padding-top: 8px; }
+.trend-plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--days),minmax(21px,1fr));
+  min-width: calc(var(--days) * 21px);
+}
+.trend-marks { position: absolute; inset: 0 0 var(--date-space); pointer-events: none; }
+.trend-marks > i { position: absolute; inset-inline: 0; border-top: 1px solid var(--line); }
+.trend-marks svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.trend-area { fill: var(--accent); opacity: .12; }
+.trend-line { fill: none; stroke: var(--accent); stroke-width: 2.2px; stroke-linejoin: round; stroke-linecap: round; }
+.trend-day {
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--trend-height) var(--date-space);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 4px;
+}
+.trend-day.is-current, .trend-day[aria-pressed=true] { background: #f78cb51a; color: var(--ink); }
+.trend-day:focus-visible { outline-offset: -2px; }
+.trend-day-spot { position: relative; }
+.trend-day-spot i {
+  position: absolute;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%,50%);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.trend-day.is-current .trend-day-spot i, .trend-day[aria-pressed=true] .trend-day-spot i {
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.trend-day-label {
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+.expense-report .expense-limits { border-radius: 0; }
+@media (max-width: 1000px) {
+  .expense-report.report-page { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 650px) {
+  .expense-report.report-page .expense-report-heading { padding: 10px 12px; gap: 9px; }
+  .expense-report .expense-report-heading .report-metrics > div { flex-basis: 85px; }
+  .expense-report .expense-report-heading .report-metrics dd { font-size: 16px; }
+  .trend-plot { grid-template-columns: repeat(var(--days),minmax(31px,1fr)); min-width: calc(var(--days) * 31px); }
 }
