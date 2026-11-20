@@ -212,7 +212,7 @@ try {
     const price = (await (await fetchAuth("/api/shopping")).json()).items[0].quote;
     assert.equal(price.snapshot,true);
     assert.equal(price.difference,"2,2% вместо 2%");
-    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v12.js", { headers });
+    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v13.js", { headers });
     assert.equal(shoppingAsset.status,200);
     const module = await shoppingAsset.text();
     assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
@@ -255,7 +255,7 @@ try {
     const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try {
       const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/shopping-v12\.js/);
+      assert.match(page,/shopping-v13\.js/);
       browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
       let lookupOnline = false;
       browser.fetch = (path, options) => {

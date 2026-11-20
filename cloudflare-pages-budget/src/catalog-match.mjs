@@ -6,9 +6,10 @@ const number = text => Number(text?.replace(",","."));
 const aliases = new Map([
   ["молок","молоко"],["молочка","молоко"],["тварог","творог"],["яблоки","яблоко"],["бананы","банан"],
   ["картошка","картофель"],["овсянка","овсяные хлопья"],["гречка","гречневая крупа"],["манка","манная крупа"],
-  ["яйцо","яйца"],["курогрудь","куриное филе"],
+  ["яйцо","яйца"],["курогрудь","куриное филе"],["печеньки","печенье"],["шампики","шампиньоны"],
+  ["синенькие","баклажаны"],
 ]);
-const staple = /^(?:банан|яблок|молок|творог|картофел|яйц|огурц|помидор|морков|сметан|масло|рис|макарон)$/u;
+const staple = /^(?:банан|яблок|молок|творог|картофел|яйц|огурц|томат|морков|сметан|масло|рис|макарон)$/u;
 const specialtyMilk = /(?:безлактозн|обогащенн|протеинов|вкусом)/u;
 const milkTypes = /(?:сгущ|растительн|кокос|овся|миндал|фундуч|фундук|соев|гречнев|рисов|птичь|сухое|молочный напиток)/u;
 
@@ -51,10 +52,12 @@ function parts(value) {
   return text.match(/[\p{L}\d]+/gu) ?? [];
 }
 function baseWord(word) {
-  const family = /^(?:творог|молок|яблок|банан|яйц|йогурт)/u.exec(word);
+  if (/^помидор/u.test(word)) return "томат";
+  if (/^огур(?:ец|ц)/u.test(word)) return "огурц";
+  const family = /^(?:творог|молок|яблок|банан|яйц|йогурт|томат|баклажан|шампиньон|сгущенк)/u.exec(word);
   if (family) return family[0];
   if (/^(?:курин|цыплен|бройлер)/u.test(word)) return "курица";
-  if (word.length >= 6) return word.replace(/(?:ые|ие|ая|яя|ый|ий|ое|ее|ого|ей|ом|ами|ях|ка|ки)$/u,"");
+  if (word.length >= 6) return word.replace(/(?:ые|ие|ая|яя|ый|ий|ое|ее|ого|ему|ой|ей|ом|ым|им|ых|их|ую|юю|ами|ях|ка|ки)$/u,"");
   return word;
 }
 
@@ -65,12 +68,26 @@ const cyrillicToLatin = {
 };
 const latinSpelling = word => word.replace(/[а-я]/gu, letter => cyrillicToLatin[letter]);
 
-function sameProductWord(query, candidate) {
+function singleTypo(a, b) {
+  if (Math.min(a.length,b.length) < 4 || Math.max(a.length,b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  if (a.length > b.length) return singleTypo(b, a);
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.slice(i) === b.slice(i + 1);
+  return a.slice(i + 1) === b.slice(i + 1)
+    || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+function sameProductWord(query, candidate, fuzzy = false) {
   if (query === candidate) return true;
   if (query.length < 3) return false;
   if (baseWord(query) === baseWord(candidate)) return true;
-  return /^[a-z]+$/u.test(query) && /^[а-я]+$/u.test(candidate) && query === latinSpelling(candidate)
-    || /^[а-я]+$/u.test(query) && /^[a-z]+$/u.test(candidate) && latinSpelling(query) === candidate;
+  const crossScript = /^[a-z]+$/u.test(query) && /^[а-я]+$/u.test(candidate)
+    || /^[а-я]+$/u.test(query) && /^[a-z]+$/u.test(candidate);
+  if (crossScript && latinSpelling(query) === latinSpelling(candidate)) return true;
+  if (!fuzzy || !/^\p{L}+$/u.test(query) || !/^\p{L}+$/u.test(candidate)) return false;
+  return crossScript ? singleTypo(latinSpelling(query), latinSpelling(candidate))
+    : singleTypo(query, candidate);
 }
 
 export function readFat(label, props=[]) {
@@ -95,7 +112,7 @@ export function parseProductRequest(raw) {
   return {term:words||clean,fat:fat?number(fat[1]):null,pack};
 }
 
-export function chooseOffers(request, products, limit=12) {
+export function chooseOffers(request, products, limit=12, fuzzy=false) {
   const tokens = parts(request.term);
   const search = normalize(request.term);
   const specificMilk = milkTypes.test(search);
@@ -105,11 +122,14 @@ export function chooseOffers(request, products, limit=12) {
     const name=normalize(brandSpelling(product.label));
     const words=parts(name);
     if (tokens[0]==="молоко" && !specificMilk && milkTypes.test(name)) continue;
-    if (staple.test(primary) && (tokens.length === 1 || primary === "молок" || primary === "творог") && baseWord(words[0] ?? "") !== primary) continue;
-    if (!tokens.every(token=>words.some(word=>sameProductWord(token,word)))) continue;
+    if (staple.test(primary) && (tokens.length === 1 || primary === "молок" || primary === "творог")
+      && !sameProductWord(tokens[0], words[0] ?? "", fuzzy)) continue;
+    const searchable = product.brand ? [...words,...parts(product.brand)] : words;
+    if (!tokens.every(token=>searchable.some(word=>sameProductWord(token,word,fuzzy)))) continue;
     const differences=[];
     let eligible=true;
     let penalty=primary === "молок" && !specialtyMilk.test(search) && specialtyMilk.test(name) ? 4 : 0;
+    if (fuzzy) penalty+=tokens.filter(token=>!searchable.some(word=>sameProductWord(token,word))).length*7;
     if (request.fat!==null && product.fat!==request.fat) {
       if (product.fat==null) {eligible=false;penalty+=80;differences.push("жирность не указана");}
       else {

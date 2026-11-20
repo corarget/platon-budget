@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { parseCatalog, searchCatalogs } from "../cloudflare-pages-budget/src/shopping.mjs";
 import { chooseOffers, parseProductRequest, productDisplayName } from "../cloudflare-pages-budget/src/catalog-match.mjs";
 for (const [raw,title] of [
@@ -154,4 +155,55 @@ const bueno = await lookup("Буено");
 assert.equal(bueno.query,"kinder bueno");
 assert.equal(bueno.unavailable,false);
 assert.deepEqual(bueno.products,[]);
+
+const miniflare = new Miniflare(convertV4MiniflareOptions({
+  modules: true,
+  script: "export default { fetch() { return new Response(); } };",
+  d1Databases: ["DB"],
+}));
+try {
+  const db = await miniflare.getD1Database("DB");
+  const requests = [];
+  globalThis.fetch = async url => {
+    const term = url.searchParams.get("query") ?? url.searchParams.get("search") ?? "";
+    requests.push({host:url.hostname,term});
+    const tubes = {productId:912, productName:"Трубочки вафельные с варёной сгущёнкой, 350 г",
+      quantityInfo:{measure:"шт"}, price:{basePrice:4.11}};
+    return new Response(html(url.origin === "https://edostavka.by" && term.includes("вафельные трубочки") ? [tubes] : []),
+      {headers:{"Content-Type":"text/html"}});
+  };
+  let calls = 0;
+  const ai = {async run(model, options) {
+    calls++;
+    assert.equal(model, "@cf/qwen/qwen3.8-27b");
+    assert.equal(options.response_format.type, "json_schema");
+    assert.match(options.messages[1].content, /хрустяшки/);
+    return {choices:[{message:{content:JSON.stringify({
+      names:["Вафельные трубочки с варёной сгущёнкой","http://fake.invalid/мышеловка"],
+      category:"печенье", priceCents:1,
+    })}}]};
+  }};
+  const rewritten = async () => (await searchCatalogs(new URL(
+    "/api/shopping/price?q="+encodeURIComponent("хрустяшки из вафель с варёнкой 350 г"), origin),
+  ai,db)).json();
+  const result = await rewritten();
+  const offer = result.products.find(product=>product.id===912);
+  assert.equal(offer.priceCents,411);
+  assert.equal(offer.eligible,false);
+  assert.match(offer.difference,/Похожий товар/);
+  assert.deepEqual(offer.pack,{unit:"kg",milli:350});
+  assert.equal(offer.snapshot,undefined);
+  assert.ok(requests.every(request=>!request.term.includes("fake")));
+  assert.equal(calls,1);
+  assert.deepEqual((await rewritten()).products.map(p=>p.id),result.products.map(p=>p.id));
+  assert.equal(calls,1);
+  await db.prepare("UPDATE shopping_ai_quota SET used = 40").run();
+  await (await searchCatalogs(new URL("/api/shopping/price?q=смесь+для+блинов",origin),ai,db)).json();
+  assert.equal(calls,1);
+} finally {
+  await miniflare.dispose();
+}
+assert.equal(chooseOffers(parseProductRequest("помидоры черри"),[{label:"Томаты черри"}]).length,1);
+assert.equal(chooseOffers(parseProductRequest("моолоко"),[{label:"Молоко 1М"}],1,true).length,1);
+assert.equal(chooseOffers(parseProductRequest("вввв"),[{label:"Молоко 1М"}],1,true).length,0);
 console.log("PASS: real product-card data, pack size, price per kilogram, and unavailable-source fallback.");

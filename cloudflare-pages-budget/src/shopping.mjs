@@ -1,5 +1,6 @@
 import { HttpError, json, readJson, readText } from "./http.mjs";
 import { chooseOffers, parseProductRequest, productDisplayName, readFat } from "./catalog-match.mjs";
+import { cataloguePlan } from "./catalog-ai.mjs";
 import { snapshotOffers, snapshotTime } from "./catalog-snapshot.generated.mjs";
 import { catalogOrigins, catalogProductUrl, marketCategories, parseGreenSearch, parseMarketCategory, productDetails } from "./market-sources.mjs";
 import { minskSnapshot } from "./minsk-snapshot.generated.mjs";
@@ -79,7 +80,7 @@ async function fetchCatalog({ source, url, search }) {
   const response = await fetch(url, {
     headers: { Accept: "text/html,application/xhtml+xml" },
     redirect: "manual",
-    signal: AbortSignal.timeout(9000),
+    signal: AbortSignal.timeout(5500),
   });
   if (!response.ok || !response.headers.get("Content-Type")?.includes("text/html")) {
     await response.body?.cancel();
@@ -92,10 +93,7 @@ async function fetchCatalog({ source, url, search }) {
   return products.map(product => ({ ...product, checkedAt }));
 }
 
-export async function searchCatalogs(url) {
-  const query = url.searchParams.get("q")?.trim();
-  if (blank(query) || query.length > 100) throw noName;
-  const wanted = parseProductRequest(query);
+function searchTargets(wanted) {
   const target = new URL("/search", catalogOrigins.edostavka);
   target.searchParams.set("query", wanted.term);
   const greenSearch = new URL("/search/", catalogOrigins.green);
@@ -105,23 +103,72 @@ export async function searchCatalogs(url) {
     const match = chooseOffers(wanted, savedOffers, 1).find(product => product.eligible);
     if (match) markets = marketCategories(parseProductRequest(match.label).term);
   }
-  const targets = [{ source:"edostavka", url:target }, { source:"green", url:greenSearch, search:wanted.term }, ...markets];
-  const outcomes = await Promise.allSettled(targets.map(fetchCatalog));
+  return [{ source:"edostavka", url:target }, { source:"green", url:greenSearch, search:wanted.term }, ...markets];
+}
+
+function rankedProducts(wanted, candidates, alternate) {
+  const seen = new Set();
+  const counts = new Map();
+  const products = [];
+  const exact = chooseOffers(wanted, candidates, candidates.length);
+  const fuzzy = chooseOffers(wanted, candidates, candidates.length, true);
+  const alternatives = alternate.flatMap(term => chooseOffers({ ...wanted, term }, candidates, candidates.length));
+  const suggestion = product => ({
+    ...product, eligible: false,
+    difference: ["Похожий товар", product.difference].filter(Boolean).join(" · "),
+  });
+  for (const product of [
+    ...exact.filter(item => item.eligible), ...exact.filter(item => !item.eligible),
+    ...fuzzy.map(suggestion), ...alternatives.map(suggestion),
+  ]) {
+    const key = offerKey(product);
+    const count = counts.get(product.source) ?? 0;
+    if (seen.has(key) || count >= 6) continue;
+    seen.add(key);
+    counts.set(product.source, count + 1);
+    products.push(product);
+  }
+  return products;
+}
+
+export async function searchCatalogs(url, ai, db) {
+  const query = url.searchParams.get("q")?.trim();
+  if (blank(query) || query.length > 100) throw noName;
+  const wanted = parseProductRequest(query);
   const live = new Map();
-  for (const outcome of outcomes) {
-    if (outcome.status !== "fulfilled") continue;
-    for (const product of outcome.value) {
-      const key = offerKey(product);
-      if (!live.has(key)) live.set(key, {...product, ...detailsFor(product)});
+  const fetched = new Set();
+  let unavailable = true;
+
+  async function fetchTargets(targets) {
+    const pending = [];
+    for (const target of targets) {
+      if (fetched.has(target.url.href)) continue;
+      fetched.add(target.url.href);
+      pending.push(fetchCatalog(target));
     }
+    for (const outcome of await Promise.allSettled(pending)) {
+      if (outcome.status !== "fulfilled") continue;
+      unavailable = false;
+      for (const product of outcome.value) {
+        const key = offerKey(product);
+        if (!live.has(key)) live.set(key, {...product, ...detailsFor(product)});
+      }
+    }
+  }
+
+  await fetchTargets(searchTargets(wanted));
+  let alternate = [];
+  if (!chooseOffers(wanted, [...live.values()], 1)[0]?.eligible) {
+    const plan = await cataloguePlan(ai, db, wanted.term);
+    alternate = plan.names.filter(term => term !== wanted.term);
+    await fetchTargets([
+      ...alternate.flatMap(term => searchTargets({...wanted,term})),
+      ...marketCategories(plan.category),
+    ]);
   }
   const fallback = savedOffers.filter(product => !live.has(offerKey(product)))
     .map(product => ({ ...product, checkedAt:product.checkedAt ?? snapshotTime, snapshot:true }));
-  const candidates = [...live.values(), ...fallback];
-  const perStore = Object.keys(catalogOrigins).flatMap(source =>
-    chooseOffers(wanted, candidates.filter(product => product.source === source), 6));
-  const products = chooseOffers(wanted, perStore, perStore.length);
-  const unavailable = outcomes.every(result => result.status === "rejected");
+  const products = rankedProducts(wanted, [...live.values(), ...fallback], alternate);
   return json({ products, query:wanted.term, unavailable });
 }
 

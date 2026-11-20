@@ -17,7 +17,9 @@ browser.fetch = async (path, init) => {
   if (path.startsWith("/api/shopping/price")) {
     queries.push(new URL(path,browser.location.origin).searchParams.get("q"));
     const query = queries.at(-1);
-    return Response.json({unavailable:!retryAvailable,products:query==="без цены" ? (retryAvailable ? [greenOffer] : []) : query.includes("банан") ? [banana] : [offer,greenOffer,sosediOffer]});
+    return Response.json({unavailable:!retryAvailable,products:query==="без цены" ? (retryAvailable ? [greenOffer] : [])
+      : query==="хрустяшки" ? [{...banana,eligible:false,difference:"Похожий товар"}]
+      : query.includes("банан") ? [banana] : [offer,greenOffer,sosediOffer]});
   }
   if (!init?.body) return Response.json({items:items.map(item=>({...item,displayName:productDisplayName(item.name)}))});
   const command = JSON.parse(init.body);
@@ -173,6 +175,19 @@ assert.equal(items[0].id,retryId);
 assert.equal(items[0].quote?.source,"green");
 assert.match(doc.querySelector(".shopping-row .shopping-subtotal").textContent,/2,20 BYN/);
 assert.equal(doc.querySelector('.shopping-row').querySelector('[data-action="retry-price"]') === null,true);
+input(add.elements.name,"хрустяшки");
+add.dispatchEvent(new browser.Event("submit",{bubbles:true,cancelable:true}));
+await wait();
+assert.equal(items[0].quote,null);
+const searches = queries.length;
+const optionsRow = doc.querySelector(".shopping-row");
+optionsRow.querySelector('[data-action="show-options"]').click();
+assert.match(optionsRow.querySelector(".shopping-options").textContent,/Похожий товар/);
+assert.equal(queries.length,searches);
+optionsRow.querySelector('[data-action="select"]').click();
+optionsRow.querySelector("form").dispatchEvent(new browser.Event("submit",{bubbles:true,cancelable:true}));
+await wait();
+assert.equal(items[0].quote.priceCents,529);
 const clear = doc.getElementById("shopping-clear");
 assert.ok(clear.matches(".shopping-cart > .shopping-summary + button"));
 assert.equal(clear.disabled,false);

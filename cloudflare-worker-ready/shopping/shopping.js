@@ -62,6 +62,7 @@ function initializeShopping() {
   const clearButton = document.getElementById("shopping-clear");
   let clearing = false;
   const feedback = new Map();
+  const suggestions = new Map();
   const lookedUpAt = new Map();
   const lookingUp = new Set();
   let items = [];
@@ -167,7 +168,7 @@ function initializeShopping() {
       ${mismatch ? '<div class="shopping-price-note">' + mismatch + "</div>" : ""}
     </div>
     <button type="button" class="quiet shopping-edit-trigger" data-action="edit" aria-expanded="${editor?.id === item.id}">Редактировать</button>
-    ${!q && !item.checked && feedback.get(item.id) !== "Ищу цену…" ? '<button type="button" class="quiet shopping-edit-trigger" data-action="retry-price">Найти цену</button>' : ""}`;
+    ${!q && !item.checked && feedback.get(item.id) !== "Ищу цену…" ? '<button type="button" class="quiet shopping-edit-trigger" data-action="' + (suggestions.has(item.id) ? "show-options" : "retry-price") + '">' + (suggestions.has(item.id) ? "Посмотреть варианты" : "Найти цену") + '</button>' : ""}`;
   }
 
   function render() {
@@ -198,6 +199,7 @@ function initializeShopping() {
     }
     for (const [id, row] of previous) {
       if (editor?.id === id) editor = null;
+      suggestions.delete(id);
       row.remove();
     }
     document.getElementById("shopping-total").textContent = !items.length || items.length > unpriced ? money(all) : "—";
@@ -271,6 +273,7 @@ function initializeShopping() {
       const { products, unavailable } = await find(item.name);
       const current = items.find(row => row.id === item.id);
       if (!current || current.quote || current.checked || current.name !== item.name || current.unit !== item.unit || current.autoUnit !== item.autoUnit || current.qty !== item.qty) return;
+      suggestions.delete(item.id);
       const eligible = products.filter(product => product.eligible !== false);
       const compatible = eligible.find(product => valueOf(current, product));
       const inferUnit = current.autoUnit === true || (current.legacyDefault === true && !compatible);
@@ -281,8 +284,9 @@ function initializeShopping() {
         feedback.delete(item.id);
       } else if (current.autoUnit && current.qty % 1000 && eligible.some(product => product.basis === "pack")) {
         feedback.set(item.id, "Для этого товара укажи целое число упаковок или вес.");
-      } else if (products.some(p => valueOf(current, p))) {
-        feedback.set(item.id, "Есть похожие товары. Посмотри варианты в редакторе.");
+      } else if (products.some(p => current.autoUnit || valueOf(current, p))) {
+        suggestions.set(item.id, { name:current.name, products, unavailable });
+        feedback.set(item.id, "Найдены похожие товары.");
       } else if (products.length) {
         feedback.set(item.id, "Найденные товары продаются в другой единице.");
       } else {
@@ -319,9 +323,9 @@ function initializeShopping() {
     if (restoreFocus) row?.querySelector('[data-action="edit"]')?.focus();
   }
 
-  function openEditor(item, row) {
+  function openEditor(item, row, showOptions = false) {
     if (editor?.id === item.id) {
-      closeEditor(true);
+      if (!showOptions) closeEditor(true);
       return;
     }
     closeEditor();
@@ -349,6 +353,8 @@ function initializeShopping() {
     };
     row.append(form);
     renderEditorQuote(editor);
+    const result = suggestions.get(item.id);
+    if (result?.name === item.name) renderOptions(editor, item.name, result);
     render();
     if (!window.matchMedia("(pointer: coarse)").matches) form.elements.name.focus();
   }
@@ -361,10 +367,34 @@ function initializeShopping() {
       ? offerDescription(quote) + (quote.difference ? " · " + quote.difference : "") : "";
   }
 
+  function renderOptions(draft, name, { products, unavailable }) {
+    const unit = draft.form.elements.unit.value;
+    const options = draft.form.querySelector(".shopping-options");
+    const compatible = unit === "auto" ? products : products.filter(p => valueOf({ unit, qty:1000 }, p));
+    const firstByStore = new Map();
+    for (const product of compatible) {
+      if (!firstByStore.has(product.source)) firstByStore.set(product.source, product);
+    }
+    const matches = [...firstByStore.values(), ...compatible.filter(p => firstByStore.get(p.source) !== p)].slice(0, 12);
+    draft.products = matches;
+    draft.query = name;
+    if (!matches.length) {
+      options.textContent = products.length ? "Варианты есть, но в другой единице." : missingPrice(unavailable);
+    }
+    for (const [index, product] of matches.entries()) {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "secondary";
+      option.dataset.action = "select";
+      option.dataset.option = index;
+      option.textContent = offerDescription(product) + (product.difference ? " · " + product.difference : "");
+      options.append(option);
+    }
+  }
+
   async function findInEditor(draft, button) {
     const { form } = draft;
     const name = draft.productName();
-    const unit = form.elements.unit.value;
     if (!name) throw new Error("Укажи название продукта.");
     const options = form.querySelector(".shopping-options");
     const lookup = ++draft.lookup;
@@ -374,26 +404,7 @@ function initializeShopping() {
     try {
       const { products, unavailable } = await find(name);
       if (editor !== draft || lookup !== draft.lookup) return;
-      const compatible = unit === "auto" ? products : products.filter(p => valueOf({ unit, qty:1000 }, p));
-      const firstByStore = new Map();
-      for (const product of compatible) {
-        if (!firstByStore.has(product.source)) firstByStore.set(product.source, product);
-      }
-      const matches = [...firstByStore.values(), ...compatible.filter(p => firstByStore.get(p.source) !== p)].slice(0, 12);
-      draft.products = matches;
-      draft.query = name;
-      if (!matches.length) {
-        options.textContent = products.length ? "Варианты есть, но в другой единице." : missingPrice(unavailable);
-      }
-      for (const [index, product] of matches.entries()) {
-        const option = document.createElement("button");
-        option.type = "button";
-        option.className = "secondary";
-        option.dataset.action = "select";
-        option.dataset.option = index;
-        option.textContent = offerDescription(product) + (product.difference ? " · " + product.difference : "");
-        options.append(option);
-      }
+      renderOptions(draft, name, { products, unavailable });
     } finally {
       if (lookup === draft.lookup) {
         button.disabled = false;
@@ -452,7 +463,7 @@ function initializeShopping() {
     const draft = editor?.id === item.id ? editor : null;
     status.textContent = "";
     try {
-      if (action === "edit") openEditor(item, row);
+      if (action === "edit" || action === "show-options") openEditor(item, row, action === "show-options");
       else if (action === "retry-price") await estimate(item, true);
       else if (action === "cancel") closeEditor(true);
       else if (action === "find" && draft) await findInEditor(draft, button);
