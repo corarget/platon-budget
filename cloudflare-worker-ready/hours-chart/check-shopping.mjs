@@ -8,6 +8,7 @@ const wait = () => new Promise(resolve => setTimeout(resolve, 30));
 const actions = [];
 const queries = [];
 let items = [{id:crypto.randomUUID(),name:"молок литр 2пр",qty:2000,unit:"l",quote:null,checked:false}];
+let retryAvailable = false;
 const offer = {source:"edostavka",id:1328028,label:"Молоко, 0.9 л",priceCents:242,basis:"pack",pack:{unit:"l",milli:900},checkedAt:"2026-11-19T10:00:00Z",snapshot:true,difference:"0,9 л вместо 1 л"};
 const greenOffer={...offer,source:"green",id:3,priceCents:220,path:"/product/moloko-3/",url:"https://green-dostavka.by/product/moloko-3/"};
 const sosediOffer={...offer,source:"sosedi",id:4,priceCents:225,path:"/products/moloko-4",url:"https://sosedi-dostavka.by/products/moloko-4"};
@@ -16,7 +17,7 @@ browser.fetch = async (path, init) => {
   if (path.startsWith("/api/shopping/price")) {
     queries.push(new URL(path,browser.location.origin).searchParams.get("q"));
     const query = queries.at(-1);
-    return Response.json({unavailable:true,products:query==="без цены" ? [] : query.includes("банан") ? [banana] : [offer,greenOffer,sosediOffer]});
+    return Response.json({unavailable:!retryAvailable,products:query==="без цены" ? (retryAvailable ? [greenOffer] : []) : query.includes("банан") ? [banana] : [offer,greenOffer,sosediOffer]});
   }
   if (!init?.body) return Response.json({items:items.map(item=>({...item,displayName:productDisplayName(item.name)}))});
   const command = JSON.parse(init.body);
@@ -151,6 +152,14 @@ input(add.elements.name,"без цены");
 add.dispatchEvent(new browser.Event("submit",{bubbles:true,cancelable:true}));
 await wait();
 assert.match(doc.querySelector(".shopping-row").textContent,/Магазины сейчас не отвечают/);
+const retryId = items[0].id;
+retryAvailable = true;
+doc.querySelector('.shopping-row').querySelector('[data-action="retry-price"]').click();
+await wait();
+assert.equal(items[0].id,retryId);
+assert.equal(items[0].quote?.source,"green");
+assert.match(doc.querySelector(".shopping-row .shopping-subtotal").textContent,/2,20 BYN/);
+assert.equal(doc.querySelector('.shopping-row').querySelector('[data-action="retry-price"]') === null,true);
 const clear = doc.getElementById("shopping-clear");
 assert.ok(clear.matches(".shopping-cart > .shopping-summary + button"));
 assert.equal(clear.disabled,false);

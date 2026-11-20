@@ -1,16 +1,29 @@
 import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
+import { readFile } from "node:fs/promises";
+import { Window } from "happy-dom";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 const directory = new URL("../cloudflare-worker-ready/.cloudflare/output/v1/workers/default/", import.meta.url);
 const token = "A".repeat(43);
+const catalogue = JSON.parse(await readFile(new URL("./real-search-catalog.json", import.meta.url), "utf8"));
+const mapState = obj => ({ __iterable:"Map", data:Object.entries(obj) });
 const mf = new Miniflare(convertV4MiniflareOptions({
   modules: true,
   scriptPath: fileURLToPath(new URL("bundle/index.js", directory)),
   compatibilityDate: "2026-11-19",
   bindings: { ACCESS_KEY: token },
   d1Databases: ["DB"],
+  outboundService(request) {
+    const u = new URL(request.url);
+    if (u.origin !== "https://green-dostavka.by" || u.pathname !== "/search/") return new Response(null,{status:503});
+    const products = catalogue.green.map(p => mapState({...p,storeProduct:mapState(p.storeProduct)}));
+    const search = mapState({searchValue:u.searchParams.get("search"),productsCount:products.length,products:{data:products}});
+    const html = '<script id="__NEXT_DATA__">' +
+      JSON.stringify({props:{initialState:JSON.stringify({search})}}) + '</script>';
+    return new Response(html,{headers:{"Content-Type":"text/html"}});
+  },
   assets: {
     directory: fileURLToPath(new URL("assets/", directory)),
     binding: "ASSETS",
@@ -42,7 +55,7 @@ try {
     assert.match(html, /<div id="root">/);
     assert.match(html, /hours-progress-v2\.js/);
     assert.match(html, /hours-progress-v2\.css/);
-    assert.match(html, /shopping-v9\.js/);
+    assert.match(html, /shopping-v10\.js/);
     assert.match(html, /index-TQ9kY0oO-tracker-v2\.js/);
     const trackerPath = host + "/assets/index-TQ9kY0oO-tracker-v2.js";
     assert.equal((await mf.dispatchFetch(trackerPath)).status,401);
@@ -133,7 +146,10 @@ try {
     const price = (await (await fetchAuth("/api/shopping")).json()).items[0].quote;
     assert.equal(price.snapshot,true);
     assert.equal(price.difference,"2,2% вместо 2%");
-    assert.equal((await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).status,200);
+    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v10.js", { headers });
+    assert.equal(shoppingAsset.status,200);
+    const module = await shoppingAsset.text();
+    assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
     assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v8.css", { headers })).text(), /shopping-row-buttons/);
     assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
     assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);
@@ -166,7 +182,49 @@ try {
     assert.deepEqual(attempts.map(r=>r.status).sort(),[200,401]);
     const pairedCookie = attempts.find(r=>r.status===200).headers.get("Set-Cookie").split(";")[0];
     assert.equal((await fetchAuth("/shopping",undefined,pairedCookie)).status,200);
-    console.log("PASS: homepage and assets, persistent checklist in D1, compatible catalog/manual price, and one-time phone pairing.");
+    const names = ["чипсы","пельмени","пингви","буено"];
+    for (const name of names) {
+      assert.equal((await fetchAuth("/api/shopping",{action:"add",id:crypto.randomUUID(),name,qty:1000,unit:"auto"})).status,200);
+    }
+    const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
+    try {
+      const page = await (await fetchAuth("/shopping")).text();
+      assert.match(page,/shopping-v10\.js/);
+      browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
+      let lookupOnline = false;
+      browser.fetch = (path, options) => {
+        if (!lookupOnline && path.startsWith("/api/shopping/price?")) {
+          return Promise.resolve(Response.json({products:[], unavailable:true}));
+        }
+        const body = options?.body ? JSON.parse(options.body) : undefined;
+        return fetchAuth(path,body,pairedCookie);
+      };
+      browser.eval(module);
+      const eventually = async test => {
+        for (let i=0;i<100;i++) {
+          if (await test()) return;
+          await new Promise(resolve=>setTimeout(resolve,25));
+        }
+        assert.fail("Shopping UI did not settle");
+      };
+      const rows = () => [...browser.document.querySelectorAll(".shopping-row")];
+      await eventually(() => rows().length===4&&rows().every(row=>row.textContent.includes("Магазины сейчас не отвечают")));
+      lookupOnline = true;
+      for (const row of rows()) row.querySelector('[data-action="retry-price"]').click();
+      await eventually(() => rows().filter(row=>row.querySelector(".shopping-source-link")).length===3);
+      assert.match(rows().find(row=>row.textContent.includes("Kinder Bueno")).textContent,/Точного совпадения/);
+      const persisted = (await (await fetchAuth("/api/shopping")).json()).items;
+      for(const name of names.slice(0,3)) {
+        const item = persisted.find(row=>row.name===name);
+        assert.equal(item.qty,1000);
+        assert.equal(item.quote?.source,"green");
+        assert.equal(item.quote?.snapshot,false);
+      }
+      assert.equal(persisted.find(row=>row.name==="буено").quote,null);
+    } finally {
+      await browser.happyDOM.close();
+    }
+    console.log("PASS: authenticated shopping UI retries failed prices and saves three catalogue offers in D1.");
 
   }
 } finally {

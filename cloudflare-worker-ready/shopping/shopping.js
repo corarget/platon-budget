@@ -62,10 +62,12 @@ function initializeShopping() {
   const clearButton = document.getElementById("shopping-clear");
   let clearing = false;
   const feedback = new Map();
-  const attempted = new Set();
+  const lookedUpAt = new Map();
+  const lookingUp = new Set();
   let items = [];
   let editor = null;
   let loadVersion = 0;
+  let refreshing;
   const money = cents => (cents / 100).toLocaleString("ru-RU", { minimumFractionDigits:2, maximumFractionDigits:2 }) + " BYN";
   const date = new Intl.DateTimeFormat("ru-RU", { day:"numeric", month:"long", year:"numeric", timeZone:"Europe/Minsk" });
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]);
@@ -144,7 +146,8 @@ function initializeShopping() {
     <div class="shopping-detail">${esc(detail)}${link}${q?.difference ? '<div class="shopping-price-note">Близкий вариант: ' + esc(q.difference) + "</div>" : ""}
       ${mismatch ? '<div class="shopping-price-note">' + mismatch + "</div>" : ""}
     </div>
-    <button type="button" class="quiet shopping-edit-trigger" data-action="edit" aria-expanded="${editor?.id === item.id}">Редактировать</button>`;
+    <button type="button" class="quiet shopping-edit-trigger" data-action="edit" aria-expanded="${editor?.id === item.id}">Редактировать</button>
+    ${!q && !item.checked && feedback.get(item.id) !== "Ищу цену…" ? '<button type="button" class="quiet shopping-edit-trigger" data-action="retry-price">Найти цену</button>' : ""}`;
   }
 
   function render() {
@@ -190,7 +193,7 @@ function initializeShopping() {
   }
 
   async function request(path, body) {
-    const response = await fetch(path, body === undefined ? {} : {
+    const response = await fetch(path, body === undefined ? { cache:"no-store" } : {
       method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body),
     });
     const result = await response.json().catch(()=>null);
@@ -237,10 +240,11 @@ function initializeShopping() {
     return unavailable ? "Магазины сейчас не отвечают." : "Точного совпадения в доступных магазинах нет.";
   }
 
-  async function estimate(item) {
+  async function estimate(item, retry = false) {
     const attempt = JSON.stringify([item.id, item.name, item.unit, item.autoUnit, item.qty]);
-    if (item.quote || item.checked || editor?.id === item.id || attempted.has(attempt)) return;
-    attempted.add(attempt);
+    const recent = Date.now() - (lookedUpAt.get(attempt) ?? -Infinity) < 30_000;
+    if (item.quote || item.checked || editor?.id === item.id || lookingUp.has(attempt) || (!retry && recent)) return;
+    lookingUp.add(attempt);
     feedback.set(item.id, "Ищу цену…");
     render();
     try {
@@ -267,6 +271,8 @@ function initializeShopping() {
     } catch (error) {
       feedback.set(item.id, error.message);
     } finally {
+      lookingUp.delete(attempt);
+      lookedUpAt.set(attempt, Date.now());
       if (feedback.get(item.id) === "Ищу цену…") feedback.delete(item.id);
       render();
     }
@@ -277,6 +283,11 @@ function initializeShopping() {
     for (let index = 0; index < unpriced.length; index += 2) {
       await Promise.all(unpriced.slice(index, index + 2).map(estimate));
     }
+  }
+
+  function refreshShopping() {
+    refreshing ??= load().then(estimateUnpriced).finally(() => { refreshing = null; });
+    return refreshing;
   }
 
   function closeEditor(restoreFocus = false) {
@@ -422,6 +433,7 @@ function initializeShopping() {
     status.textContent = "";
     try {
       if (action === "edit") openEditor(item, row);
+      else if (action === "retry-price") await estimate(item, true);
       else if (action === "cancel") closeEditor(true);
       else if (action === "find" && draft) await findInEditor(draft, button);
       else if (action === "select" && draft) {
@@ -488,6 +500,12 @@ function initializeShopping() {
     finally { submit.disabled = false; }
   });
 
-  load().then(estimateUnpriced).catch(error => { empty.textContent = "Не удалось загрузить список."; report(error); });
-  window.addEventListener("focus", () => load().then(estimateUnpriced).catch(report));
+  refreshShopping().catch(error => { empty.textContent = "Не удалось загрузить список."; report(error); });
+  const refreshVisible = () => {
+    if (document.visibilityState === "visible") refreshShopping().catch(report);
+  };
+  window.addEventListener("focus", refreshVisible);
+  window.addEventListener("online", refreshVisible);
+  window.addEventListener("pageshow", event => { if (event.persisted) refreshVisible(); });
+  document.addEventListener("visibilitychange", refreshVisible);
 }
