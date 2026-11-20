@@ -9,7 +9,7 @@ const actions = [];
 const queries = [];
 let items = [{id:crypto.randomUUID(),name:"молок литр 2пр",qty:2000,unit:"l",quote:null,checked:false}];
 let retryAvailable = false;
-const offer = {source:"edostavka",id:1328028,label:"Молоко, 0.9 л",priceCents:242,basis:"pack",pack:{unit:"l",milli:900},manufacturer:"Тестовый производитель",checkedAt:"2026-11-19T10:00:00Z",snapshot:true,difference:"0,9 л вместо 1 л"};
+const offer = {source:"edostavka",id:1328028,label:"Молоко, 0.9 л",priceCents:242,basis:"pack",pack:{unit:"l",milli:900},brand:"Рогачевъ",manufacturer:"Тестовый производитель",checkedAt:"2026-11-19T10:00:00Z",snapshot:true,difference:"0,9 л вместо 1 л"};
 const greenOffer={...offer,source:"green",id:3,priceCents:220,path:"/product/moloko-3/",url:"https://green-dostavka.by/product/moloko-3/"};
 const sosediOffer={...offer,source:"sosedi",id:4,priceCents:225,path:"/products/moloko-4",url:"https://sosedi-dostavka.by/products/moloko-4"};
 const banana = {source:"edostavka",id:2,label:"Банан",priceCents:529,basis:"kg",pack:null,snapshot:true};
@@ -44,7 +44,7 @@ const row=doc.querySelector(".shopping-row");
 assert.deepEqual([...row.querySelectorAll("button")].map(button=>button.textContent),["Купил","Удалить","Редактировать"]);
 assert.match(row.textContent,/3 уп\./);
 assert.equal(row.querySelector("strong").textContent,"Молоко 2%, 1 л");
-assert.equal(row.querySelector(".shopping-product-specs").textContent,"Тестовый производитель · 900 мл");
+assert.equal(row.querySelector(".shopping-product-specs").textContent,"Рогачевъ · 900 мл");
 assert.doesNotMatch(row.querySelector(".shopping-detail").textContent,/Молоко, 0.9 л/);
 assert.match(row.textContent,/Е-доставка · сохранённая цена/);
 assert.match(row.textContent,/Близкий вариант:/);
@@ -150,6 +150,17 @@ assert.equal(legacy.unit,"kg");
 assert.equal(legacy.quote.priceCents,529);
 assert.match(doc.querySelector(".shopping-row").textContent,/1 кг/);
 assert.equal(doc.querySelector(".shopping-row .shopping-product-specs").textContent,"Весовой товар");
+const namedProducts = [
+  { name:"чипсы", label:"Чипсы Лэйс Сметана И Лук 70г", brand:undefined, manufacturer:"Фрито Лей Мануфактуринг ООО", pack:{unit:"kg",milli:70}, expected:"Лейс · 70 г" },
+  { name:"молоко", label:"Молоко Савушкин Продукт 1л", brand:"Савушкин Продукт", manufacturer:"ОАО «Савушкин продукт»", pack:{unit:"l",milli:1000}, expected:"Савушкин · 1 л" },
+  { name:"пельмени", label:"Пельмени Бабушка Аня", brand:"Бабушка Аня", manufacturer:"СП «Санта Бремор» ООО", pack:{unit:"kg",milli:430}, expected:"Бабушка Аня · 430 г" },
+].map(({name,expected,...quote})=>({id:crypto.randomUUID(),name,qty:1000,unit:"pack",checked:false,quote:{...offer,...quote},expected}));
+items.unshift(...namedProducts);
+browser.dispatchEvent(new browser.Event("focus"));
+await wait();
+for (const {id,expected} of namedProducts) {
+  assert.equal(doc.querySelector('[data-id="'+id+'"] .shopping-product-specs').textContent,expected);
+}
 input(add.elements.name,"без цены");
 add.dispatchEvent(new browser.Event("submit",{bubbles:true,cancelable:true}));
 await wait();

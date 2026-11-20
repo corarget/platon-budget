@@ -127,7 +127,11 @@ function initializeShopping() {
 
   function productSpecs(quote) {
     if (!quote || quote.source === "manual") return "";
-    const producer = quote.manufacturer || (quote.brand ? "Бренд " + quote.brand : "");
+    const brand = quote.brand?.trim() ?? "";
+    const brandOrLabel = brand || quote.label || "";
+    const shortName = /(?<![\p{L}\d])(?:л[еэ]йс|lay['’]?s)(?![\p{L}\d])/iu.test(brandOrLabel) ? "Лейс"
+      : /(?<![\p{L}\d])савушкин(?![\p{L}\d])/iu.test(brandOrLabel) ? "Савушкин"
+      : brand;
     const pack = quote.pack;
     let size = "";
     if (pack?.milli > 0 && (pack.unit === "kg" || pack.unit === "l")) {
@@ -136,7 +140,7 @@ function initializeShopping() {
       size = decimal(large ? pack.milli / 1000 : pack.milli) + " " + unit;
     } else if (quote.basis === "kg") size = "Весовой товар";
     else if (quote.basis === "l") size = "На розлив";
-    return [producer, size].filter(Boolean).join(" · ");
+    return [shortName, size].filter(Boolean).join(" · ");
   }
 
   function rowMarkup(item, value) {

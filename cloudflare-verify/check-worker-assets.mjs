@@ -55,7 +55,7 @@ try {
     assert.match(html, /<div id="root">/);
     assert.match(html, /hours-progress-v2\.js/);
     assert.match(html, /hours-progress-v2\.css/);
-    assert.match(html, /shopping-v11\.js/);
+    assert.match(html, /shopping-v12\.js/);
     assert.match(html, /index-TQ9kY0oO-tracker-v2\.js/);
     const trackerPath = host + "/assets/index-TQ9kY0oO-tracker-v2.js";
     assert.equal((await mf.dispatchFetch(trackerPath)).status,401);
@@ -152,7 +152,7 @@ try {
     const price = (await (await fetchAuth("/api/shopping")).json()).items[0].quote;
     assert.equal(price.snapshot,true);
     assert.equal(price.difference,"2,2% вместо 2%");
-    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v11.js", { headers });
+    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v12.js", { headers });
     assert.equal(shoppingAsset.status,200);
     const module = await shoppingAsset.text();
     assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
@@ -195,7 +195,7 @@ try {
     const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try {
       const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/shopping-v11\.js/);
+      assert.match(page,/shopping-v12\.js/);
       browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
       let lookupOnline = false;
       browser.fetch = (path, options) => {
