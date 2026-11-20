@@ -63,6 +63,17 @@ export function catalogProductUrl(source, id, path) {
   return undefined;
 }
 
+export function productDetails(manufacturer, brand) {
+  const clean = value => typeof value === "string"
+    ? value.replace(/\s+/gu, " ").trim().replace(/"([^"]+)"/gu, "«$1»") : "";
+  const company = clean(manufacturer).split(/(?:,\s*|\s+)\d{5,7}(?=\s|,|$)/u)[0].replace(/[,.\s]+$/u, "");
+  const tradeName = clean(brand);
+  return {
+    ...(/\p{L}/u.test(company) && !/^\d{5,7}(?:\s|,|$)/u.test(company) ? {manufacturer:company.slice(0, 160)} : {}),
+    ...(/\p{L}/u.test(tradeName) ? {brand:tradeName.slice(0, 100)} : {}),
+  };
+}
+
 function packageSize(label) {
   const match = /(?:^|[^\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*(кг|мл|л|гр?)(?![\p{L}\d])/iu.exec(label);
   if (!match) return null;
@@ -89,7 +100,10 @@ export function greenOffer(product) {
   if (!basis) return null;
   const price = stock.priceWithSale > 0 ? stock.priceWithSale : stock.price;
   const pack = basis === "pack" ? packageSize(volume ?? "") ?? packageSize(title ?? "") : null;
-  return marketOffer("green", id, title, price, basis, pack, slug);
+  const offer = marketOffer("green", id, title, price, basis, pack, slug);
+  if (!offer) return null;
+  const brand = Array.isArray(product.brand?.data) ? Object.fromEntries(product.brand.data) : product.brand;
+  return { ...offer, ...productDetails(product.producer || product.manufacturer, brand?.title ?? brand) };
 }
 
 export function sosediOffer(product) {
@@ -103,7 +117,8 @@ export function sosediOffer(product) {
     : discounted ? priceDiscount : price;
   const size = packageSize(name ?? "") ?? (liter > 0 ? {unit:"l",milli:Math.round(liter * 1000)}
     : weight > 0 ? {unit:"kg",milli:Math.round(weight * 1000)} : null);
-  return marketOffer("sosedi", productId, name, Math.round(availablePrice * 100), basis, basis === "pack" ? size : null, slug);
+  const offer = marketOffer("sosedi", productId, name, Math.round(availablePrice * 100), basis, basis === "pack" ? size : null, slug);
+  return offer ? { ...offer, ...productDetails(product.manufacturer || product.manufacturerTranslate, product.brand?.name ?? product.brand) } : null;
 }
 
 function readGreenState(html) {

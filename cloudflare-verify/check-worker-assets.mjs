@@ -55,7 +55,7 @@ try {
     assert.match(html, /<div id="root">/);
     assert.match(html, /hours-progress-v2\.js/);
     assert.match(html, /hours-progress-v2\.css/);
-    assert.match(html, /shopping-v10\.js/);
+    assert.match(html, /shopping-v11\.js/);
     assert.match(html, /index-TQ9kY0oO-tracker-v2\.js/);
     const trackerPath = host + "/assets/index-TQ9kY0oO-tracker-v2.js";
     assert.equal((await mf.dispatchFetch(trackerPath)).status,401);
@@ -99,6 +99,12 @@ try {
     await db.prepare("INSERT INTO shopping_list_v1 (id,name,qty,unit,created) VALUES (?, 'бананы',1000,'pack','2026-11-19T10:00:00Z')").bind(legacyId).run();
     const findItem = async id => (await (await fetchAuth("/api/shopping")).json()).items.find(item => item.id === id);
     assert.equal((await findItem(legacyId)).legacyDefault,true);
+    const oldMilkId = crypto.randomUUID();
+    const oldMilkQuote = JSON.stringify({source:"edostavka",id:802098,label:"Молоко Рогачевъ",priceCents:196,basis:"pack",pack:{unit:"l",milli:900}});
+    await db.prepare("INSERT INTO shopping_list_v1 (id,name,qty,unit,created,quote) VALUES (?, 'молоко',1000,'pack','2026-11-19T10:00:00Z',?)").bind(oldMilkId,oldMilkQuote).run();
+    assert.equal((await findItem(oldMilkId)).quote.manufacturer,"ОАО «Рогачевский МКК»");
+    assert.equal((await db.prepare("SELECT quote FROM shopping_list_v1 WHERE id=?").bind(oldMilkId).first()).quote,oldMilkQuote);
+    await fetchAuth("/api/shopping",{id:oldMilkId,action:"delete"});
     const bananaPrice = {source:"edostavka",id:5,label:"Банан",priceCents:529,basis:"kg",snapshot:true};
     const banana = {id:legacyId,name:"бананы",unit:"pack",action:"estimate",quote:bananaPrice,inferUnit:true};
     assert.equal((await fetchAuth("/api/shopping",banana)).status,200);
@@ -146,11 +152,11 @@ try {
     const price = (await (await fetchAuth("/api/shopping")).json()).items[0].quote;
     assert.equal(price.snapshot,true);
     assert.equal(price.difference,"2,2% вместо 2%");
-    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v10.js", { headers });
+    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v11.js", { headers });
     assert.equal(shoppingAsset.status,200);
     const module = await shoppingAsset.text();
     assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
-    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v8.css", { headers })).text(), /shopping-row-buttons/);
+    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v9.css", { headers })).text(), /shopping-product-specs/);
     assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
     assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);
 
@@ -189,7 +195,7 @@ try {
     const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try {
       const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/shopping-v10\.js/);
+      assert.match(page,/shopping-v11\.js/);
       browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
       let lookupOnline = false;
       browser.fetch = (path, options) => {

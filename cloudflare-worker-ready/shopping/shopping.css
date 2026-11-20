@@ -22,6 +22,7 @@ body:has(.shopping-page) .app-rail svg{fill:none;stroke:currentColor;stroke-widt
 .shopping-row-main{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
 .shopping-item,.shopping-detail{overflow-wrap:anywhere}
 .shopping-item .muted{margin-top:3px}
+.shopping-product-specs{color:var(--muted);font-size:12px;line-height:1.45;margin-top:3px}
 .shopping-row.is-checked .shopping-item-name{text-decoration:line-through;color:var(--muted)}
 .shopping-subtotal{color:#ffd3ec;font-weight:750;font-size:14px;font-variant-numeric:tabular-nums}
 .shopping-row-buttons{display:flex;justify-content:flex-end;gap:5px}

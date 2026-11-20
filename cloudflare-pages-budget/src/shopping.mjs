@@ -1,11 +1,20 @@
 import { HttpError, json, readJson, readText } from "./http.mjs";
 import { chooseOffers, parseProductRequest, productDisplayName, readFat } from "./catalog-match.mjs";
 import { snapshotOffers, snapshotTime } from "./catalog-snapshot.generated.mjs";
-import { catalogOrigins, catalogProductUrl, marketCategories, parseGreenSearch, parseMarketCategory } from "./market-sources.mjs";
+import { catalogOrigins, catalogProductUrl, marketCategories, parseGreenSearch, parseMarketCategory, productDetails } from "./market-sources.mjs";
 import { minskSnapshot } from "./minsk-snapshot.generated.mjs";
 
 const units = new Set(["pack", "kg", "l"]);
 const savedOffers = [...snapshotOffers, ...minskSnapshot];
+const offerKey = ({source, id}) => source + ":" + id;
+const savedByKey = new Map(savedOffers.map(offer => [offerKey(offer), offer]));
+function detailsFor(offer) {
+  const saved = savedByKey.get(offerKey(offer));
+  return {
+    ...productDetails(saved?.manufacturer, saved?.brand),
+    ...productDetails(offer.manufacturer, offer.brand),
+  };
+}
 const maxItems = 300;
 const isItemId = id => typeof id === "string" && /^[a-f0-9-]{36}$/.test(id);
 const blank = value => typeof value !== "string" || !value.trim();
@@ -57,7 +66,9 @@ export function catalogProducts(products) {
     if (!allowedAmount(priceCents)) continue;
     const pack = basis === "pack" ? packSize(name, product.previewProperties) : null;
     const measuredPack = pack && allowedAmount(pack.milli) ? pack : null;
-    options.push({ source: "edostavka", id, label: name.replaceAll("\u00ad", "").slice(0, 250), priceCents, basis, pack: measuredPack, fat: readFat(name, product.previewProperties), url:catalogProductUrl("edostavka", id) });
+    const legal = product.legalInfo;
+    options.push({ source: "edostavka", id, label: name.replaceAll("\u00ad", "").slice(0, 250), priceCents, basis, pack: measuredPack, fat: readFat(name, product.previewProperties), url:catalogProductUrl("edostavka", id),
+      ...productDetails(legal?.manufacturerName, legal?.trademarkName || legal?.title) });
     added.add(id);
     if (options.length >= 60) break;
   }
@@ -96,13 +107,15 @@ export async function searchCatalogs(url) {
   }
   const targets = [{ source:"edostavka", url:target }, { source:"green", url:greenSearch, search:wanted.term }, ...markets];
   const outcomes = await Promise.allSettled(targets.map(fetchCatalog));
-  const key = product => product.source + ":" + product.id;
   const live = new Map();
   for (const outcome of outcomes) {
     if (outcome.status !== "fulfilled") continue;
-    for (const product of outcome.value) if (!live.has(key(product))) live.set(key(product), product);
+    for (const product of outcome.value) {
+      const key = offerKey(product);
+      if (!live.has(key)) live.set(key, {...product, ...detailsFor(product)});
+    }
   }
-  const fallback = savedOffers.filter(product => !live.has(key(product)))
+  const fallback = savedOffers.filter(product => !live.has(offerKey(product)))
     .map(product => ({ ...product, checkedAt:product.checkedAt ?? snapshotTime, snapshot:true }));
   const candidates = [...live.values(), ...fallback];
   const perStore = Object.keys(catalogOrigins).flatMap(source =>
@@ -145,7 +158,14 @@ function quote(input, checkedAt) {
     ...(url ? { url, path: new URL(url).pathname } : {}),
     snapshot: input.snapshot === true,
     difference: typeof input.difference === "string" ? input.difference.slice(0, 125) : "",
+    ...detailsFor(input),
   };
+}
+
+function storedQuote(value) {
+  if (!value) return null;
+  const offer = JSON.parse(value);
+  return { ...offer, ...detailsFor(offer) };
 }
 
 async function ensureTable(db) {
@@ -175,7 +195,7 @@ export async function handleShopping(request, db) {
       ...row,
       displayName: productDisplayName(row.name),
       checked: Boolean(row.checked),
-      quote: row.quote ? JSON.parse(row.quote) : null,
+      quote: storedQuote(row.quote),
       autoUnit: auto_unit === 1,
       legacyDefault: auto_unit == null && row.unit === "pack" && row.qty === 1000 && !row.quote,
     })) });

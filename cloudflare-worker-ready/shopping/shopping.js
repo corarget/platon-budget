@@ -125,16 +125,32 @@ function initializeShopping() {
     return (showProduct ? quote.label + " · " : "") + price + " · " + source + when;
   }
 
+  function productSpecs(quote) {
+    if (!quote || quote.source === "manual") return "";
+    const producer = quote.manufacturer || (quote.brand ? "Бренд " + quote.brand : "");
+    const pack = quote.pack;
+    let size = "";
+    if (pack?.milli > 0 && (pack.unit === "kg" || pack.unit === "l")) {
+      const large = pack.milli >= 1000;
+      const unit = pack.unit === "kg" ? (large ? "кг" : "г") : (large ? "л" : "мл");
+      size = decimal(large ? pack.milli / 1000 : pack.milli) + " " + unit;
+    } else if (quote.basis === "kg") size = "Весовой товар";
+    else if (quote.basis === "l") size = "На розлив";
+    return [producer, size].filter(Boolean).join(" · ");
+  }
+
   function rowMarkup(item, value) {
     const q = item.quote;
     const mismatch = q && !value ? "Цена указана за другую единицу." : "";
     const title = item.displayName ?? item.name;
+    const specs = productSpecs(q);
     const detail = q ? offerDescription(q, false) : feedback.get(item.id) || "Цена пока неизвестна";
     const url = q?.url ?? (q?.source === "edostavka" && Number.isSafeInteger(q.id) ? "https://edostavka.by/product/" + q.id : "");
     const link = /^https:\/\/(?:edostavka\.by|green-dostavka\.by|sosedi-dostavka\.by)\//.test(url)
       ? '<a class="shopping-source-link" href="' + esc(url) + '" aria-label="' + esc("Открыть товар: " + q.label) + '" target="_blank" rel="noopener noreferrer">Открыть товар ↗</a>' : "";
     return `<div class="shopping-row-main">
       <div class="shopping-item"><strong class="shopping-item-name">${esc(title)}</strong>
+        ${specs ? '<div class="shopping-product-specs">' + esc(specs) + '</div>' : ""}
         <div class="muted">${decimal(item.qty / 1000)}${item.autoUnit ? "" : " " + unitLabels[item.unit]}${value?.packs ? " · к покупке " + value.packs + " уп." : ""}</div>
       </div>
       <div class="shopping-subtotal">${value ? money(value.cents) : "—"}</div>
