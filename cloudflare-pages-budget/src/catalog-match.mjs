@@ -14,10 +14,12 @@ const milkTypes = /(?:сгущ|растительн|кокос|овся|минд
 
 function brandSpelling(name) {
   return name
+    .replace(/^\s*(?:бу[эе]но|bueno)(?![\p{L}\d])/iu,"Kinder Bueno")
+    .replace(/^\s*(?:пинг(?:в?и|уй)|pingui)(?![\p{L}\d])/iu,"Kinder Pingui")
     .replace(/(?<![\p{L}\d])(?:киндер|kinder)(?![\p{L}\d])/giu,"Kinder")
     .replace(/Kinder[\s-]+(?:(?:чоко|шоко|choco)[\s-]+)?(?:фр[еэ]ш|фл[еэ]ш|fresh)(?![\p{L}\d])/giu,"Kinder Choco Fresh")
     .replace(/Kinder[\s-]+(?:бу[эе]но|bueno)(?![\p{L}\d])/giu,"Kinder Bueno")
-    .replace(/Kinder[\s-]+(?:пинг(?:в?и|уй)|pingui)(?![\p{L}\d])/giu,"Kinder Pingui")
+    .replace(/Kinder[\s-]+(?:пинг(?:в?и|вин|уй)|pingui)(?![\p{L}\d])/giu,"Kinder Pingui")
     .replace(/Kinder[\s-]+(?:молочный[\s-]+ломтик|milk[\s-]+slice)(?![\p{L}\d])/giu,"Kinder Молочный ломтик")
     .replace(/Kinder[\s-]+(?:кантри|country)(?![\p{L}\d])/giu,"Kinder Country")
     .replace(/Kinder[\s-]+(?:джой|joy)(?![\p{L}\d])/giu,"Kinder Joy")
@@ -128,7 +130,11 @@ export function chooseOffers(request, products, limit=12) {
         differences.push(size(product.pack)+" вместо "+size(request.pack));
       }
     }
-    matches.push({product:{...product,eligible,difference:differences.join(", ")},rank:penalty+(product.snapshot?0.1:0)+index/1000});
+    matches.push({product:{...product,eligible,difference:differences.join(", ")},rank:penalty+index/1000});
   }
-  return matches.sort((a,b)=>a.rank-b.rank).slice(0,limit).map(match=>match.product);
+  return matches.sort((a,b)=>
+    Number(b.product.eligible)-Number(a.product.eligible)
+    || Number(Boolean(a.product.snapshot))-Number(Boolean(b.product.snapshot))
+    || a.rank-b.rank
+  ).slice(0,limit).map(match=>match.product);
 }

@@ -150,7 +150,7 @@ assert.match(doc.querySelector(".shopping-row").textContent,/1 кг/);
 input(add.elements.name,"без цены");
 add.dispatchEvent(new browser.Event("submit",{bubbles:true,cancelable:true}));
 await wait();
-assert.match(doc.querySelector(".shopping-row").textContent,/Не удалось получить цену из магазинов/);
+assert.match(doc.querySelector(".shopping-row").textContent,/Магазины сейчас не отвечают/);
 const clear = doc.getElementById("shopping-clear");
 assert.ok(clear.matches(".shopping-cart > .shopping-summary + button"));
 assert.equal(clear.disabled,false);

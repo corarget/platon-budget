@@ -42,7 +42,7 @@ globalThis.fetch = async function(url) {
 };
 const origin = new URL("https://example.test/api/shopping/price?q="+encodeURIComponent("молоко"));
 const fromShop = await (await searchCatalogs(origin)).json();
-assert.equal(fromShop.unavailable, true);
+assert.equal(fromShop.unavailable, false);
 assert.equal(fromShop.products.find(product => !product.snapshot).priceCents, 242);
 globalThis.fetch = async () => new Response("down",{status:503});
 const lookup = async name => (await searchCatalogs(new URL("/api/shopping/price?q="+encodeURIComponent(name),origin))).json();
@@ -122,4 +122,36 @@ for(const vendor of ["green","sosedi"]){
  assert.equal(offer.fat,2);
  assert.match(offer.url,/\/products?\//);
 }
+const real = JSON.parse(await readFile(new URL("./real-search-catalog.json",import.meta.url),"utf8"));
+const wrap = obj => ({__iterable:"Map",data:Object.entries(obj)});
+const shopSearchHtml = (searchValue,products) => {
+ const raw = products.map(p=>wrap({...p,storeProduct:wrap(p.storeProduct)}));
+ const state = {search:wrap({searchValue,productsCount:raw.length,products:{__iterable:"List",data:raw}})};
+ return '<script id="__NEXT_DATA__">' + JSON.stringify({props:{initialState:JSON.stringify(state)}}) + "</script>";
+};
+const targets = [];
+globalThis.fetch = async (url, options) => {
+ targets.push(url);
+ assert.equal(options.redirect,"manual");
+ if (url.origin!=="https://green-dostavka.by" || url.pathname!=="/search/") return new Response("down",{status:503});
+ const term = url.searchParams.get("search");
+ return new Response(shopSearchHtml(term,real.green),{headers:{"Content-Type":"text/html"}});
+};
+for (const [query,expected,label] of [
+ ["Чипсы","чипсы",/чипсы/i],["Пельмени","пельмени",/пельмени/i],["Пингви","kinder pingui",/kinder пингвин/i],
+]) {
+ const found = await lookup(query);
+ assert.equal(found.query,expected);
+ assert.equal(found.unavailable,false);
+ assert.equal(found.products[0].source,"green");
+ assert.equal(found.products[0].snapshot,undefined);
+ assert.match(found.products[0].label,label);
+ assert.match(found.products[0].url,/^https:\/\/green-dostavka\.by\/product\//);
+}
+assert.ok(targets.some(url=>url.pathname==="/categories/sneki-i-zakuski"));
+assert.ok(targets.some(url=>url.pathname==="/categories/polufabrikati"));
+const bueno = await lookup("Буено");
+assert.equal(bueno.query,"kinder bueno");
+assert.equal(bueno.unavailable,false);
+assert.deepEqual(bueno.products,[]);
 console.log("PASS: real product-card data, pack size, price per kilogram, and unavailable-source fallback.");

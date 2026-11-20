@@ -130,7 +130,7 @@ function initializeShopping() {
     const detail = q ? offerDescription(q, false) : feedback.get(item.id) || "Цена пока неизвестна";
     const url = q?.url ?? (q?.source === "edostavka" && Number.isSafeInteger(q.id) ? "https://edostavka.by/product/" + q.id : "");
     const link = /^https:\/\/(?:edostavka\.by|green-dostavka\.by|sosedi-dostavka\.by)\//.test(url)
-      ? '<a class="shopping-source-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Открыть товар ↗</a>' : "";
+      ? '<a class="shopping-source-link" href="' + esc(url) + '" aria-label="' + esc("Открыть товар: " + q.label) + '" target="_blank" rel="noopener noreferrer">Открыть товар ↗</a>' : "";
     return `<div class="shopping-row-main">
       <div class="shopping-item"><strong class="shopping-item-name">${esc(title)}</strong>
         <div class="muted">${decimal(item.qty / 1000)}${item.autoUnit ? "" : " " + unitLabels[item.unit]}${value?.packs ? " · к покупке " + value.packs + " уп." : ""}</div>
@@ -234,7 +234,7 @@ function initializeShopping() {
   function find(name) { return request("/api/shopping/price?q=" + encodeURIComponent(name)); }
 
   function missingPrice(unavailable) {
-    return unavailable ? "Не удалось получить цену из магазинов." : "Товар в каталогах не найден.";
+    return unavailable ? "Магазины сейчас не отвечают." : "Точного совпадения в доступных магазинах нет.";
   }
 
   async function estimate(item) {

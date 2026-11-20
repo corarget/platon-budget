@@ -1,7 +1,7 @@
 import { HttpError, json, readJson, readText } from "./http.mjs";
 import { chooseOffers, parseProductRequest, productDisplayName, readFat } from "./catalog-match.mjs";
 import { snapshotOffers, snapshotTime } from "./catalog-snapshot.generated.mjs";
-import { catalogOrigins, catalogProductUrl, marketCategories, parseMarketCategory } from "./market-sources.mjs";
+import { catalogOrigins, catalogProductUrl, marketCategories, parseGreenSearch, parseMarketCategory } from "./market-sources.mjs";
 import { minskSnapshot } from "./minsk-snapshot.generated.mjs";
 
 const units = new Set(["pack", "kg", "l"]);
@@ -57,25 +57,26 @@ export function catalogProducts(products) {
     if (!allowedAmount(priceCents)) continue;
     const pack = basis === "pack" ? packSize(name, product.previewProperties) : null;
     const measuredPack = pack && allowedAmount(pack.milli) ? pack : null;
-    options.push({ source: "edostavka", id, label: name.replaceAll("\u00ad", "").slice(0, 250), priceCents, basis, pack: measuredPack, fat: readFat(name, product.previewProperties) });
+    options.push({ source: "edostavka", id, label: name.replaceAll("\u00ad", "").slice(0, 250), priceCents, basis, pack: measuredPack, fat: readFat(name, product.previewProperties), url:catalogProductUrl("edostavka", id) });
     added.add(id);
     if (options.length >= 60) break;
   }
   return options;
 }
 
-async function fetchCatalog({ source, url }) {
+async function fetchCatalog({ source, url, search }) {
   const response = await fetch(url, {
     headers: { Accept: "text/html,application/xhtml+xml" },
-    redirect: "error",
-    signal: AbortSignal.timeout(3000),
+    redirect: "manual",
+    signal: AbortSignal.timeout(9000),
   });
   if (!response.ok || !response.headers.get("Content-Type")?.includes("text/html")) {
     await response.body?.cancel();
     throw new Error("Search unavailable");
   }
   const html = await readText(response, 3_500_000);
-  const products = source === "edostavka" ? parseCatalog(html) : parseMarketCategory(source, html);
+  const products = source === "edostavka" ? parseCatalog(html)
+    : search ? parseGreenSearch(html, search) : parseMarketCategory(source, html);
   const checkedAt = new Date().toISOString();
   return products.map(product => ({ ...product, checkedAt }));
 }
@@ -86,23 +87,28 @@ export async function searchCatalogs(url) {
   const wanted = parseProductRequest(query);
   const target = new URL("/search", catalogOrigins.edostavka);
   target.searchParams.set("query", wanted.term);
+  const greenSearch = new URL("/search/", catalogOrigins.green);
+  greenSearch.searchParams.set("search", wanted.term);
   let markets = marketCategories(wanted.term);
   if (!markets.length) {
     const match = chooseOffers(wanted, savedOffers, 1).find(product => product.eligible);
     if (match) markets = marketCategories(parseProductRequest(match.label).term);
   }
-  const targets = [{ source:"edostavka", url:target }, ...markets];
+  const targets = [{ source:"edostavka", url:target }, { source:"green", url:greenSearch, search:wanted.term }, ...markets];
   const outcomes = await Promise.allSettled(targets.map(fetchCatalog));
-  const live = outcomes.flatMap(result => result.status === "fulfilled" ? result.value : []);
   const key = product => product.source + ":" + product.id;
-  const known = new Set(live.map(key));
-  const fallback = savedOffers.filter(product => !known.has(key(product)))
+  const live = new Map();
+  for (const outcome of outcomes) {
+    if (outcome.status !== "fulfilled") continue;
+    for (const product of outcome.value) if (!live.has(key(product))) live.set(key(product), product);
+  }
+  const fallback = savedOffers.filter(product => !live.has(key(product)))
     .map(product => ({ ...product, checkedAt:product.checkedAt ?? snapshotTime, snapshot:true }));
-  const candidates = [...live, ...fallback];
+  const candidates = [...live.values(), ...fallback];
   const perStore = Object.keys(catalogOrigins).flatMap(source =>
     chooseOffers(wanted, candidates.filter(product => product.source === source), 6));
   const products = chooseOffers(wanted, perStore, perStore.length);
-  const unavailable = outcomes.some(result => result.status === "rejected");
+  const unavailable = outcomes.every(result => result.status === "rejected");
   return json({ products, query:wanted.term, unavailable });
 }
 

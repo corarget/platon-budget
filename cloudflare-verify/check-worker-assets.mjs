@@ -42,7 +42,7 @@ try {
     assert.match(html, /<div id="root">/);
     assert.match(html, /hours-progress-v2\.js/);
     assert.match(html, /hours-progress-v2\.css/);
-    assert.match(html, /shopping-v8\.js/);
+    assert.match(html, /shopping-v9\.js/);
     assert.match(html, /index-TQ9kY0oO-tracker-v2\.js/);
     const trackerPath = host + "/assets/index-TQ9kY0oO-tracker-v2.js";
     assert.equal((await mf.dispatchFetch(trackerPath)).status,401);
@@ -133,7 +133,7 @@ try {
     const price = (await (await fetchAuth("/api/shopping")).json()).items[0].quote;
     assert.equal(price.snapshot,true);
     assert.equal(price.difference,"2,2% вместо 2%");
-    assert.equal((await mf.dispatchFetch(host + "/assets/shopping-v8.js", { headers })).status,200);
+    assert.equal((await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).status,200);
     assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v8.css", { headers })).text(), /shopping-row-buttons/);
     assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
     assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);

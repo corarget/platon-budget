@@ -11,6 +11,8 @@ const produce = "/catalog/ovoshi-frukty-griby-zelen-yagody";
 const grains = "/catalog/makarony-krupy-muka/krupy-bobovye";
 const sweets = "/catalog/konditerskie-izdeliya/konfety-shokolad-pasty";
 const categories = [
+  [/чипс|lays|lay s|pringles/u, null, "sneki-i-zakuski"],
+  [/пельмен|вареник|равиол/u, "/catalog/green-kitchen/pelmeni-vareniki-ravioli/", "polufabrikati"],
   [/морожен|пломбир|эскимо/u, null, "morozhenoe"],
   [/творог|сырок/u, dairy + "/tvorog-tvorozhnye-izdeliya/tvorog/", "tvorog"],
   [/питьев.*йогурт|йогурт.*питьев/u, dairy + "/jogurt/jogurt-pitevoj/", "yogurt-desserts"],
@@ -81,7 +83,7 @@ function marketOffer(source, id, title, priceCents, basis, pack, slug) {
 
 export function greenOffer(product) {
   const stock = product?.storeProduct;
-  if (!stock || stock.storeId !== 2 || stock.isActive !== true || !(stock.balance > 0)) return null;
+  if (!stock || product.adultOnly || stock.storeId !== 2 || stock.isActive !== true || !(stock.balance > 0)) return null;
   const { id, title, quantityLabel, volume, slug } = product;
   const basis = quantityLabel === "кг" ? "kg" : quantityLabel === "л" ? "l" : quantityLabel === "шт" ? "pack" : null;
   if (!basis) return null;
@@ -104,11 +106,36 @@ export function sosediOffer(product) {
   return marketOffer("sosedi", productId, name, Math.round(availablePrice * 100), basis, basis === "pack" ? size : null, slug);
 }
 
+function readGreenState(html) {
+  const script = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
+  if (!script) throw new Error("Green catalogue state missing");
+  return JSON.parse(JSON.parse(script[1]).props.initialState);
+}
+
+export function parseGreenSearch(html, term) {
+  const pairs = readGreenState(html).search?.data;
+  if (!Array.isArray(pairs)) throw new Error("Green search state missing");
+  const search = Object.fromEntries(pairs);
+  if (search.searchValue !== term) throw new Error("Green search query mismatch");
+  const results = search.products?.data ?? search.allProducts?.data;
+  if (!Array.isArray(results)) {
+    if (search.productsCount === 0) return [];
+    throw new Error("Green search results missing");
+  }
+  return results.map(result => {
+    const product = Array.isArray(result?.data) ? Object.fromEntries(result.data) : result;
+    const stock = product?.storeProduct;
+    if (!product || !stock) return null;
+    return greenOffer({
+      ...product,
+      storeProduct: Array.isArray(stock.data) ? Object.fromEntries(stock.data) : stock,
+    });
+  }).filter(Boolean);
+}
+
 function rawMarketProducts(source, html) {
   if (source === "green") {
-    const script = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
-    if (!script) throw new Error("Green catalogue state missing");
-    const state = JSON.parse(JSON.parse(script[1]).props.initialState);
+    const state = readGreenState(html);
     const catalog = Object.fromEntries(state.catalog.data);
     const groups = catalog.productsByCategory?.data;
     if (!Array.isArray(groups) || !groups.length) throw new Error("Green category missing");
