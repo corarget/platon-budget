@@ -15,11 +15,23 @@ if (clientFiles.filter(file => file.type === "chunk").length !== 1 || clientFile
   throw new Error("Expected one tracker entry script and one stylesheet.");
 }
 const [script, style] = [clientFiles.find(file => file.type === "chunk"), clientFiles.find(file => file.type === "asset")];
+const appearanceBuild = await rolldown({
+  input: fileURLToPath(new URL("./frontend_source/appearance-bootstrap.ts", import.meta.url)),
+  platform: "browser",
+});
+let appearance;
+try {
+  const { output } = await appearanceBuild.generate({ format: "iife", minify: true, inlineDynamicImports: true });
+  appearance = output.find(file => file.type === "chunk").code;
+} finally {
+  await appearanceBuild.close();
+}
 const clientModule = `
 export const scriptPath = ${JSON.stringify("/" + script.fileName)};
 export const stylePath = ${JSON.stringify("/" + style.fileName)};
 export const javascript = ${JSON.stringify(script.code)};
 export const css = ${JSON.stringify(style.source)};
+export const appearance = ${JSON.stringify(appearance)};
 `;
 
 const root = new URL("./cloudflare-pages-budget/", import.meta.url);

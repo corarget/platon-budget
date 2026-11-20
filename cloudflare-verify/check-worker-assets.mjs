@@ -53,6 +53,10 @@ try {
     assert.equal(home.status, 200);
     const html = await home.text();
     assert.match(html, /<div id="root">/);
+    assert.match(html, /<script src="\.\/assets\/platon-appearance-v1\.js"><\/script>/);
+    const appearance = await mf.dispatchFetch(host + "/assets/platon-appearance-v1.js", { headers });
+    assert.equal(appearance.status, 200);
+    assert.match(await appearance.text(), /platon\.appearance\.v1/);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
     assert.match(html, /name="theme-color" content="#f3f5f9"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
@@ -104,7 +108,9 @@ try {
     const setup = await mf.dispatchFetch(host + "/setup", { headers });
     assert.equal(setup.status, 200);
 
-    assert.match(await (await mf.dispatchFetch(host + "/shopping", { headers })).text(), /Список покупок/);
+    const shoppingHtml = await (await mf.dispatchFetch(host + "/shopping", { headers })).text();
+    assert.match(shoppingHtml, /Список покупок/);
+    assert.match(shoppingHtml, /platon-appearance-v1\.js/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
       method: body === undefined ? "GET" : "POST",
@@ -229,7 +235,7 @@ try {
     assert.equal(shoppingAsset.status,200);
     const module = await shoppingAsset.text();
     assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
-    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v14.css", { headers })).text(), /shopping-product-specs/);
+    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v15.css", { headers })).text(), /shopping-product-specs/);
     assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
     assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);
 

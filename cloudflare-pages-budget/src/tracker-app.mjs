@@ -1,4 +1,4 @@
-import { css, javascript, scriptPath, stylePath } from "virtual:tracker-client";
+import { appearance, css, javascript, scriptPath, stylePath } from "virtual:tracker-client";
 
 export const trackerScripts = {
   original: "/assets/index-TQ9kY0oO.js",
@@ -17,8 +17,9 @@ const scripts = [
 
 export function serveTrackerApp(path, method) {
   const isStyle = stylesheet.includes(path);
-  if (!isStyle && !scripts.includes(path)) return null;
-  return new Response(method === "HEAD" ? null : isStyle ? css : javascript, {
+  const isAppearance = path === "/assets/platon-appearance-v1.js";
+  if (!isStyle && !isAppearance && !scripts.includes(path)) return null;
+  return new Response(method === "HEAD" ? null : isStyle ? css : isAppearance ? appearance : javascript, {
     headers: {
       "Content-Type": isStyle ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8",
       "Cache-Control": "private, no-store",

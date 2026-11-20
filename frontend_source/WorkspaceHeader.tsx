@@ -22,7 +22,7 @@ export default function WorkspaceHeader<T extends string>({
     <RefreshCw size={16} aria-hidden="true"/><span>{syncText}</span>
    </button>}
   </div>
-  {tabs&&<nav className="local-nav" aria-label={'Вкладки '+title}>
+  {tabs&&<nav className={tabs.length>3?'local-nav local-nav-wide':'local-nav'} aria-label={'Вкладки '+title}>
    {tabs.map(({id,label,icon:TabIcon})=><button key={id} type="button" className={active===id?'selected':''}
     aria-pressed={active===id} onClick={()=>onSelect?.(id)}>
     <TabIcon size={17} aria-hidden="true"/><span>{label}</span>

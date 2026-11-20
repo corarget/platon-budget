@@ -16,10 +16,10 @@ body:has(.shopping-page) .ledger-nav svg { fill: none; stroke: currentColor; str
 .shopping-summary .fact { margin-top: 15px; border-color: var(--line); }
 .shopping-list .panel-heading .muted { font-size: 12px; text-align: right; }
 .shopping-clear {
-  min-height: 49px; padding: 9px 16px; color: var(--danger); background: #fce9ed;
-  border: 1px solid #ddacb8; border-radius: var(--control-radius); font-size: 13px; font-weight: 700;
+  min-height: 49px; padding: 9px 16px; color: var(--danger); background: var(--danger-surface);
+  border: 1px solid var(--danger-line); border-radius: var(--control-radius); font-size: 13px; font-weight: 700;
 }
-.shopping-clear:not(:disabled):hover { border-color: var(--danger); background: #f5d5dd; }
+.shopping-clear:not(:disabled):hover { border-color: var(--danger); background: var(--danger-line); }
 .shopping-clear:disabled { color: var(--muted); background: var(--input); border-color: var(--line); }
 .shopping-row { padding: 14px 0 12px; border-top: 1px solid var(--line); }
 .shopping-list #shopping-rows { margin-top: 13px; }

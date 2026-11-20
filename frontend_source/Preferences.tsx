@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Database,Smartphone,Wallet} from 'lucide-react';
+import {Database,Palette,Smartphone,Wallet} from 'lucide-react';
 import WorkspaceHeader from './WorkspaceHeader';
 import {today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
@@ -7,17 +7,18 @@ import QuickDate from './QuickDate';
 import SalarySettings from './SalarySettings';
 import BudgetLimits from './BudgetLimits';
 import ApplePaySettings from './ApplePaySettings';
+import AppearanceSettings from './AppearanceSettings';
 
-type SettingsTab = 'budget' | 'payments' | 'data';
+type SettingsTab = 'budget' | 'payments' | 'data' | 'appearance';
 
 export default function Preferences({data,save,busy,refreshBudget}:{
- data:Data;
+ data:Data|null;
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
  refreshBudget:()=>void;
 }) {
  const [tab,setTab]=useState<SettingsTab>('budget');
- const [openingDate,setOpeningDate]=useState(data.cash?.openingDate||today());
+ const [openingDate,setOpeningDate]=useState(data?.cash?.openingDate||today());
  const [connection,setConnection]=useState('');
  const [connecting,setConnecting]=useState(false);
 
@@ -35,18 +36,20 @@ export default function Preferences({data,save,busy,refreshBudget}:{
    {id:'budget',label:'Бюджет',icon:Wallet},
    {id:'payments',label:'Apple Pay',icon:Smartphone},
    {id:'data',label:'Данные',icon:Database},
+   {id:'appearance',label:'Оформление',icon:Palette},
   ]} active={tab} onSelect={next=>{window.scrollTo(0,0);setTab(next)}}/>
-  <div className="settings-grid" hidden={tab!=='budget'}>
+  {data?<div className="settings-grid" hidden={tab!=='budget'}>
    <SalarySettings data={data} save={save} busy={busy}/>
    <BudgetLimits data={data} save={save} busy={busy}/>
-  </div>
+  </div>:tab==='budget'&&<section className="panel"><p className="empty">Данные бюджета пока недоступны.</p></section>}
   <div className="settings-single" hidden={tab!=='payments'}>
    <ApplePaySettings refreshBudget={refreshBudget}/>
   </div>
+  {tab==='appearance'&&<div className="settings-single"><AppearanceSettings/></div>}
   <div className="settings-single" hidden={tab!=='data'}>
    <section className="panel settings-data">
     <h2>Данные</h2>
-    <details className="settings-disclosure">
+    {data&&<details className="settings-disclosure">
      <summary>Деньги до первой зарплаты</summary>
      <p className="hint">Укажи, если начинал учёт с денег, которые уже были на повседневные траты.</p>
      <form onSubmit={async event=>{
@@ -62,7 +65,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
       </div>
       <button className="secondary" disabled={busy}>Сохранить сумму</button>
      </form>
-    </details>
+    </details>}
     <details className="settings-disclosure">
      <summary>Подключение учёта часов</summary>
      <form onSubmit={async event=>{
@@ -82,7 +85,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
     </details>
     <div className="settings-actions">
      <a href="/devices" className="secondary">Подключить телефон</a>
-     <button type="button" className="secondary" onClick={download}>Скачать копию бюджета</button>
+     <button type="button" className="secondary" disabled={!data} onClick={download}>Скачать копию бюджета</button>
     </div>
     {connection&&<p className="hint" role="status">{connection}</p>}
    </section>
