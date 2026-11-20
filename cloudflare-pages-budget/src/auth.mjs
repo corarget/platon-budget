@@ -25,12 +25,12 @@ export async function authenticated(request, key) {
 export function connectPage() {
   return new Response(`<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#15131a"><title>Доступ · Platon</title>
+<meta name="theme-color" content="#131217"><title>Доступ · Platon</title>
 <style>
-:root{font-family:system-ui,sans-serif;color-scheme:dark;background:#15131a;color:#f5edf3}
+:root{font-family:system-ui,sans-serif;color-scheme:dark;background:radial-gradient(ellipse at 50% 17%,#302234,#131217 64%);color:#f7f2f7}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;box-sizing:border-box}
-main{width:min(100%,380px);box-sizing:border-box;background:#201c28;border:1px solid #493747;border-radius:16px;padding:24px}
-h1{margin:0 0 12px;font-size:24px}p{margin:0;color:#dac7d8;line-height:1.5}
+main{width:min(100%,380px);box-sizing:border-box;background:#1c1a21;border:1px solid #524052;border-radius:22px;padding:32px}
+h1{margin:0 0 12px;font-size:24px}p{margin:0;color:#b8adbe;line-height:1.5}
 </style></head><body><main><h1>Деньги и время</h1>
 <p id="status" role="status">Для первого открытия на этом устройстве используй файл личной ссылки.</p>
 </main><script src="/assets/connect.js" type="module"></script></body></html>`, {

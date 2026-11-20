@@ -1,12 +1,12 @@
 export function setupPage() {
   return new Response(`<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#15131a"><title>Перенос с Somee · Platon</title>
+<meta name="theme-color" content="#131217"><title>Перенос с Somee · Platon</title>
 <style>
-:root{font-family:system-ui,sans-serif;color-scheme:dark;background:#15131a;color:#f5edf3}
+:root{font-family:system-ui,sans-serif;color-scheme:dark;background:#131217;color:#f7f2f7}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;box-sizing:border-box}
-main{width:min(100%,460px);box-sizing:border-box;background:#201c28;border:1px solid #493747;border-radius:16px;padding:24px}
-h1{margin:0 0 12px;font-size:24px}p{color:#dac7d8;line-height:1.5}label{display:grid;gap:8px}
+main{width:min(100%,460px);box-sizing:border-box;background:#1c1a21;border:1px solid #524052;border-radius:16px;padding:24px}
+h1{margin:0 0 12px;font-size:24px}p{color:#b8adbe;line-height:1.5}label{display:grid;gap:8px}
 input,button{box-sizing:border-box;width:100%;border-radius:9px;min-height:46px;font:inherit;padding:10px 12px}
 input{border:1px solid #5a4459;background:#17141d;color:#fff}
 button{margin-top:16px;border:0;background:#fb73ad;color:#24101d;font-weight:700;cursor:pointer}

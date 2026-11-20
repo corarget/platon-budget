@@ -1,4 +1,6 @@
 import {useState} from 'react';
+import {Database,Settings2,Smartphone,Wallet} from 'lucide-react';
+import WorkspaceHeader from './WorkspaceHeader';
 import {today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
 import QuickDate from './QuickDate';
@@ -6,12 +8,15 @@ import SalarySettings from './SalarySettings';
 import BudgetLimits from './BudgetLimits';
 import ApplePaySettings from './ApplePaySettings';
 
+type SettingsTab = 'budget' | 'payments' | 'data';
+
 export default function Preferences({data,save,busy,refreshBudget}:{
  data:Data;
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
  refreshBudget:()=>void;
 }) {
+ const [tab,setTab]=useState<SettingsTab>('budget');
  const [openingDate,setOpeningDate]=useState(data.cash?.openingDate||today());
  const [connection,setConnection]=useState('');
  const [connecting,setConnecting]=useState(false);
@@ -26,14 +31,19 @@ export default function Preferences({data,save,busy,refreshBudget}:{
  }
 
  return <>
-  <header className="page-heading"><h1>Настройки</h1></header>
-  <div className="settings-grid">
+  <WorkspaceHeader<SettingsTab> title="Настройки" icon={Settings2} tabs={[
+   {id:'budget',label:'Бюджет',icon:Wallet},
+   {id:'payments',label:'Apple Pay',icon:Smartphone},
+   {id:'data',label:'Данные',icon:Database},
+  ]} active={tab} onSelect={setTab}/>
+  <div className="settings-grid" hidden={tab!=='budget'}>
    <SalarySettings data={data} save={save} busy={busy}/>
-
    <BudgetLimits data={data} save={save} busy={busy}/>
-
+  </div>
+  <div className="settings-single" hidden={tab!=='payments'}>
    <ApplePaySettings refreshBudget={refreshBudget}/>
-
+  </div>
+  <div className="settings-single" hidden={tab!=='data'}>
    <section className="panel settings-data">
     <h2>Данные</h2>
     <details className="settings-disclosure">

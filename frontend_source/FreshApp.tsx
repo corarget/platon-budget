@@ -1,6 +1,7 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {CalendarRange,Clock3,Wallet,Settings2,ShoppingCart} from 'lucide-react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {CalendarDays,CalendarRange,ChartNoAxesColumnIncreasing,Clock3,List,Wallet,Settings2,ShoppingCart} from 'lucide-react';
 import FreshHours from './FreshHours';import {Data,Tx,budgetMonth,today,money,sum,monthLabel,parseAmount,readPreference,setPreference} from './domain';import {newTransactionId} from './ids';import {categoryColor} from './chart-utils';
 import QuickDate from './QuickDate';
+import WorkspaceHeader from './WorkspaceHeader';
 import {periodBalance,spendingPeriods} from './paycycle';
 import Preferences from './Preferences';
 import ExpenseEdit from './ExpenseEdit';
@@ -50,28 +51,39 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
   </div>
   {edit?.id===t.id&&<ExpenseEdit key={t.id} row={edit} months={data.months} save={addExpense} close={()=>setEdit(null)}/>}
  </div>;
+ function changeView(next:string) {
+  if(next!==view) window.scrollTo(0,0);
+  setEdit(null);
+  setView(next);
+ }
  const week=view==='entry'?expenseWindow(data,today()):null;
  function submit(e:React.FormEvent){e.preventDefault();const n=parseAmount(normalizeExpenseAmount(amount));if(!n){setMessage('Введи сумму больше нуля');return}if(data.cash?.openingBalance&&date<data.cash.openingDate){setMessage('Дата расхода раньше начала учёта.');return}if(!selected){setMessage('Выбери категорию.');return}const row={id:newTransactionId(),date,amount:n,category:selected,note};if(addExpense(row,null)){setAmount('');setCategory('');setNote('');setDate(today());setMessage('');setExpandedTypes(false);setPreference('moneyDraft',{amount:'',date:today(),note:''});if(window.innerWidth>650)amountInput.current?.focus()}}
- return <><div className="page-heading"><h1>Расходы</h1><button className="quiet sync-status" onClick={refresh}>↻ {loading?(stamp?'Данные '+stamp:'Обновляю'):stamp?'Обновлено '+stamp:'Обновить'}</button></div><div className="local-nav">{[['entry','Сегодня'],['history','Все расходы'],['report','Статистика']].map(([id,label])=><button key={id} className={view===id?'selected':''} aria-pressed={view===id} onClick={()=>{setView(id);setEdit(null)}}>{label}</button>)}</div>
+ return <><WorkspaceHeader title="Расходы" icon={Wallet} tabs={[
+  {id:'entry',label:'Сегодня',icon:CalendarDays},
+  {id:'report',label:'Статистика',icon:ChartNoAxesColumnIncreasing},
+  {id:'history',label:'Все расходы',icon:List},
+ ]} active={view} onSelect={changeView} sync={{loading,stamp,refresh}}/>
  {jobs.length>0&&<section className="outbox" aria-label="Отправка бюджета">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div><b>{money(job.entry.amount)} BYN · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется':'Ожидает отправки'}</span></div>{job.status==='failed'&&<button type="button" className="secondary mini" onClick={()=>retry(job.id)}>Повторить</button>}</div>)}</section>}
 
  {week&&<div className="entry-layout money-workspace">
+ <div className="workspace-primary">
+ <section className="panel" id="expense-form"><header className="workspace-form-head"><h2>Записать расход</h2><Wallet size={21} aria-hidden="true"/></header><form onSubmit={submit} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}><fieldset><label>Сумма, BYN<input ref={amountInput} autoComplete="off" className="amount-field" inputMode="numeric" placeholder="0,00" value={amount} onChange={e=>setAmount(e.target.value)} onBlur={e=>setAmount(normalizeExpenseAmount(e.currentTarget.value))} required/></label><QuickDate date={date} onChange={value=>{setDate(value);setMessage('')}}/><div className="type-picker"><span className="field-title">Категория</span><div className="chips">{!visible.length&&<p className="hint">Добавь категорию в настройках для этой даты.</p>}{visible.map(name=><button type="button" key={name} aria-pressed={selected===name} style={{'--task-color':categoryColor(name)} as React.CSSProperties} className={selected===name?'selected':''} onClick={()=>{setCategory(name);setMessage('')}}>{name}</button>)}</div><div className="type-actions">{ranked.length>4&&<button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>setExpandedTypes(v=>!v)}><span>{expandedTypes?'Свернуть':'Все категории ('+ranked.length+')'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<a href="#settings" className="type-add">Категории и лимиты →</a></div></div><details><summary>Добавить примечание</summary><label>Примечание<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label></details><button className="primary wide">＋ Добавить расход</button><p className="hint" role="status">{message}</p></fieldset></form></section>
+ <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>{setMonth(today().slice(0,7));changeView('history')}}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>
+ </div>
+ <aside className="workspace-sidebar" aria-label="Сводка расходов">
  <section className="quick-metrics" aria-label="Краткая сводка расходов">
-  <div className="panel quick-metric"><Wallet size={16} aria-hidden="true"/><h2>Потрачено сегодня</h2><strong>{money(todaySpent)} <small>BYN</small></strong></div>
-  <div className="panel quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>Последние 7 дней</h2><strong>{money(week.total)} <small>BYN</small></strong></div>
+  <div className="quick-metric"><Wallet size={16} aria-hidden="true"/><h2>Потрачено сегодня</h2><strong>{money(todaySpent)} <small>BYN</small></strong></div>
+  <div className="quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>Последние 7 дней</h2><strong>{money(week.total)} <small>BYN</small></strong></div>
  </section>
- <section className="panel" id="expense-form"><header className="workspace-form-head"><h2>Записать расход</h2><Wallet size={21} aria-hidden="true"/></header><form onSubmit={submit} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}><fieldset><label>Сумма, BYN<input ref={amountInput} autoComplete="off" className="amount-field" inputMode="numeric" placeholder="0,00" value={amount} onChange={e=>setAmount(e.target.value)} onBlur={e=>setAmount(normalizeExpenseAmount(e.currentTarget.value))} required/></label><QuickDate date={date} onChange={value=>{setDate(value);setMessage('')}}/><div className="type-picker"><span className="field-title">Категория</span><div className="chips">{!visible.length&&<p className="hint">Добавь категорию в настройках для этой даты.</p>}{visible.map(name=><button type="button" key={name} aria-pressed={selected===name} style={{'--task-color':categoryColor(name)} as React.CSSProperties} className={selected===name?'selected':''} onClick={()=>{setCategory(name);setMessage('')}}>{name}</button>)}</div><div className="type-actions">{ranked.length>4&&<button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>setExpandedTypes(v=>!v)}><span>{expandedTypes?'Свернуть':'Все категории ('+ranked.length+')'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<a href="#settings" className="type-add">Категории и лимиты →</a></div></div><details><summary>Добавить примечание</summary><label>Примечание<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label></details><button className="primary wide">＋ Добавить расход</button><p className="hint" role="status">{message||'Отправка в фоне. Если возникнет ошибка — сообщим и оставим запись для повтора.'}</p></fieldset></form></section>
- <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>{setMonth(today().slice(0,7));setEdit(null);setView('history')}}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>
- <aside className="money-overview"><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);setEdit(null);setView('report')}}/><CashPeriodCard data={data} date={today()}/></aside></div>}
- {view==='history'&&<>
-  <div className="toolbar"><label>Месяц<select value={key} onChange={e=>{setMonth(e.target.value);setEdit(null)}}>
+  <div className="money-overview"><CashPeriodCard data={data} date={today()}/><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);changeView('report')}}/></div>
+ </aside></div>}
+ {view==='history'&&<section className="panel journal-panel">
+  <div className="panel-heading journal-header"><div><h2>Журнал расходов</h2><p className="hint">{money(spent)} BYN за месяц</p></div><label className="journal-month">Месяц<select value={key} onChange={e=>{setMonth(e.target.value);setEdit(null)}}>
    {Object.keys(data.months).sort().reverse().map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}
-  </select></label><b>{money(spent)} BYN</b></div>
-  <section className="panel"><h2>Все расходы</h2>
+  </select></label></div>
    <div className="record-list">{[...tx].reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(t=>renderExpense(t,true))}</div>
    {!tx.length&&<p className="empty">В этом месяце расходов нет.</p>}
-  </section>
- </>}
+ </section>}
  {view==='report'&&(()=>{
   const periods=spendingPeriods(data,today());
   const period=periods.find(item=>item.start===periodStart)||periods[0];
