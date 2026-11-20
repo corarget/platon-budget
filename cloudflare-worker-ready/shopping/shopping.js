@@ -3,7 +3,7 @@ const unitLabels = { pack: "шт./уп.", kg: "кг", l: "л" };
 const icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h3l3 11h10l4-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
 
 function appendNavLink() {
-  const nav = document.querySelector(".fresh-app .app-rail nav");
+  const nav = document.querySelector(".fresh-app .app-switcher, .fresh-app .app-rail nav");
   if (!nav) return false;
   if (nav.querySelector('a[href="/shopping"]')) return true;
   const link = document.createElement("a");

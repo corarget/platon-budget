@@ -1,12 +1,12 @@
-body:has(.shopping-page) .app-rail svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+body:has(.shopping-page) .app-switcher svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .shopping-layout {
-  display: grid; grid-template-columns: minmax(210px,.62fr) minmax(0,1.65fr);
-  grid-template-areas: "cart list"; align-items: start; gap: var(--gap);
+  display: grid; grid-template-columns: minmax(0,1.7fr) minmax(240px,1fr);
+  grid-template-areas: "list cart"; align-items: start; gap: var(--gap);
 }
 .shopping-list-column, .shopping-cart { display: grid; gap: var(--gap); min-width: 0; }
 .shopping-list-column { grid-area: list; }
 .shopping-cart { grid-area: cart; position: sticky; top: 20px; }
-.shopping-add-panel { background: var(--surface); }
+.shopping-add-panel { background: linear-gradient(145deg,#261e2a 0%,var(--panel) 55%); border-color: #614457; }
 .shopping-form, .shopping-edit { display: grid; gap: 10px; align-items: end; }
 .shopping-form { grid-template-columns: minmax(0,1fr) auto; }
 .shopping-form label, .shopping-edit label { margin: 0; }
@@ -17,15 +17,15 @@ body:has(.shopping-page) .app-rail svg { fill: none; stroke: currentColor; strok
   display: block; margin: 13px 0 4px; font-size: clamp(27px,3.4vw,45px);
   font-weight: 760; letter-spacing: -.05em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
-.shopping-summary :is(.muted,.hint,.fact span) { color: var(--on-forest); opacity: .9; }
+.shopping-summary :is(.muted,.hint,.fact span) { color: var(--muted); }
 .shopping-summary #shopping-total-note { font-size: 12px; }
 .shopping-summary .fact { margin-top: 15px; border-color: #ffffff34; }
 .shopping-list .panel-heading .muted { font-size: 12px; text-align: right; }
 .shopping-clear {
-  min-height: 49px; padding: 9px 16px; color: var(--danger); background: #fbebe5;
-  border: 1px solid #d8a69c; border-radius: var(--control-radius); font-size: 13px; font-weight: 700;
+  min-height: 49px; padding: 9px 16px; color: var(--danger); background: #602940;
+  border: 1px solid #96536d; border-radius: var(--control-radius); font-size: 13px; font-weight: 700;
 }
-.shopping-clear:not(:disabled):hover { border-color: var(--danger); background: #f8dcd1; }
+.shopping-clear:not(:disabled):hover { border-color: var(--danger); background: #783450; }
 .shopping-clear:disabled { color: var(--muted); background: var(--input); border-color: var(--line); }
 .shopping-row { padding: 14px 0 12px; border-top: 1px solid var(--line); }
 .shopping-list #shopping-rows { margin-top: 13px; }

@@ -54,7 +54,7 @@ try {
     const html = await home.text();
     assert.match(html, /<div id="root">/);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
-    assert.match(html, /name="theme-color" content="#f5f5ee"/);
+    assert.match(html, /name="theme-color" content="#131217"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
     const [, style] = html.match(/href="\.\/(assets\/index-[\w-]+\.css)"/);
     assert.notEqual(script, "assets/index-TQ9kY0oO.js");
@@ -212,11 +212,11 @@ try {
     const price = (await (await fetchAuth("/api/shopping")).json()).items[0].quote;
     assert.equal(price.snapshot,true);
     assert.equal(price.difference,"2,2% вместо 2%");
-    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v14.js", { headers });
+    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v15.js", { headers });
     assert.equal(shoppingAsset.status,200);
     const module = await shoppingAsset.text();
     assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
-    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v11.css", { headers })).text(), /shopping-product-specs/);
+    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v12.css", { headers })).text(), /shopping-product-specs/);
     assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
     assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);
 
@@ -255,7 +255,7 @@ try {
     const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try {
       const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/shopping-v14\.js/);
+      assert.match(page,/shopping-v15\.js/);
       browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
       let lookupOnline = false;
       let forceLiveRetry = true;

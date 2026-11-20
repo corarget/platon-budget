@@ -35,7 +35,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
    {id:'budget',label:'Бюджет',icon:Wallet},
    {id:'payments',label:'Apple Pay',icon:Smartphone},
    {id:'data',label:'Данные',icon:Database},
-  ]} active={tab} onSelect={setTab}/>
+  ]} active={tab} onSelect={next=>{window.scrollTo(0,0);setTab(next)}}/>
   <div className="settings-grid" hidden={tab!=='budget'}>
    <SalarySettings data={data} save={save} busy={busy}/>
    <BudgetLimits data={data} save={save} busy={busy}/>

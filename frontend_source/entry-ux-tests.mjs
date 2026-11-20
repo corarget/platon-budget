@@ -10,7 +10,7 @@ const h=runner(),domain=h.load('./domain'),date=domain.today(),month=date.slice(
 h.storage.set('platon.hoursSnapshot',JSON.stringify({data,recent:[],connected:true,stamp:'12:00'}));h.storage.set('platon.hoursDraft',JSON.stringify({date,start:'11:00',end:'12:00',category:'Docs'}));
 const Hours=h.load('./FreshHours').default,props={budget:null,active:true,reopen:0};let tree=h.render(Hours,props),nodes=h.walk(tree);assert.ok(nodes.some(n=>n.props?.children==='12:00'||n.type==='section'));assert.equal(nodes.some(n=>typeof n.props?.children==='string'&&n.props.children.includes('Начать с')),false);
 const workspaceHeader=(instance,tree)=>instance.walk(tree).find(n=>n.type===instance.load('./WorkspaceHeader').default);
-assert.deepEqual(Array.from(workspaceHeader(h,tree).props.tabs,tab=>tab.label),['Сегодня','Статистика','Все записи']);
+assert.deepEqual(Array.from(workspaceHeader(h,tree).props.tabs,tab=>tab.label),['Запись','Статистика','Все записи']);
 const getDate=(instance,view)=>instance.walk(view).find(n=>n.type===instance.load('./QuickDate').default);
 assert.equal(getDate(h,tree).props.date,date);
 const startInput=all=>all.find(n=>n.props?.['aria-label']==='Начало работы');
@@ -104,7 +104,7 @@ const dailyBanner=nodes.find(n=>n.props?.className==='quick-metrics');
 const homeMoney=nodes.find(n=>n.props?.className==='entry-layout money-workspace');
 assert.equal(homeMoney.props.children[0].props.className,'workspace-primary');
 assert.ok(m.walk(homeMoney.props.children[1]).includes(dailyBanner));
-assert.deepEqual(Array.from(workspaceHeader(m,tree).props.tabs,tab=>tab.label),['Сегодня','Статистика','Все расходы']);
+assert.deepEqual(Array.from(workspaceHeader(m,tree).props.tabs,tab=>tab.label),['Запись','Статистика','Все расходы']);
 assert.ok(m.walk(dailyBanner).some(n=>n.type==='h2'&&n.props.children==='Последние 7 дней'));
 assert.ok(m.walk(dailyBanner).some(n=>n.type==='h2'&&n.props.children==='Потрачено сегодня'));
 assert.ok(!m.walk(dailyBanner).some(n=>n.props?.className==='task-list'));

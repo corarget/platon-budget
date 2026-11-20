@@ -21,16 +21,18 @@ export default function WorkspaceHeader<T extends string>({
     <div className="page-icon"><Icon size={26} strokeWidth={1.7} aria-hidden="true"/></div>
     <h1>{title}</h1>
    </div>
-   {sync&&<button type="button" className="sync-status" aria-label={'Обновить: '+title}
-    title={syncText} aria-busy={sync.loading} onClick={sync.refresh}>
-    <RefreshCw size={15} aria-hidden="true"/><span>{syncText}</span>
-   </button>}
   </div>
-  {tabs&&<nav className="local-nav" aria-label={'Вкладки: '+title}>
+  {(tabs||sync)&&<div className="workspace-controls">
+   {tabs&&<nav className="local-nav" aria-label={'Вкладки: '+title}>
    {tabs.map(({id,label,icon:TabIcon})=><button key={id} type="button" className={active===id?'selected':''}
     aria-pressed={active===id} onClick={()=>onSelect?.(id)}>
     <TabIcon size={16} aria-hidden="true"/><span>{label}</span>
    </button>)}
   </nav>}
+   {sync&&<button type="button" className="sync-status" aria-label={'Обновить: '+title}
+    title={syncText} aria-busy={sync.loading} onClick={sync.refresh}>
+    <RefreshCw size={17} aria-hidden="true"/>
+   </button>}
+  </div>}
  </header>;
 }
