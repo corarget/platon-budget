@@ -1,6 +1,6 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';
 const cache={};function load(name){if(cache[name])return cache[name];const c={exports:{},require:n=>load(n.replace('./',''))};vm.runInNewContext(ts.transpileModule(fs.readFileSync(name+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,c);cache[name]=c.exports;return c.exports}
-const {payCycle,payoutWindow,recordSalary,spendingPeriods}=load('paycycle');
+const {payCycle,payoutWindow,periodBalance,recordSalary,spendingPeriods}=load('paycycle');
 let data={months:{'2026-11':{salary:1560,payStart:5,payEnd:15,categories:[]}},transactions:[{date:'2026-11-07',amount:100},{date:'2026-12-01',amount:50}],cash:{openingDate:'2026-11-06',openingBalance:1560,incomes:[]}};
 assert.equal(payCycle(data,'2026-11-17').target,'2026-12-15');
 assert.equal(payCycle(data,'2026-12-01').target,'2026-12-15');
@@ -33,4 +33,18 @@ assert.equal(payCycle(first,'2026-11-06').saved,0);
 const deficit={...data,transactions:[...data.transactions,{date:'2026-12-07',amount:2000},{date:'2026-12-08',amount:24}]};
 assert.equal(payCycle(deficit,'2026-12-08').balance,1676);
 assert.equal(payCycle(deficit,'2026-12-08').saved,0);
+const periods=spendingPeriods(data,'2026-12-10');
+assert.deepEqual({...periodBalance(data,periods[1],150)},{available:1560,balance:1410,closed:true,saved:1410});
+assert.deepEqual({...periodBalance(data,periods[0],0)},{available:1700,balance:1700,closed:false,saved:0});
+assert.throws(()=>recordSalary(data,{id:'dec',date:'2026-11-15',amount:200}),/другая выплата/);
+const moved=recordSalary(data,{id:'dec',date:'2027-01-06',amount:1800});
+assert.equal(moved.cash.incomes.find(item=>item.id==='dec').date,'2027-01-06');
+assert.equal(moved.cash.incomes.length,2);
+const {applyExpense}=load('expense-outbox');
+const budget={months:{'2026-11':{salary:900,categories:[{name:'еда',limit:300},{name:'архив',limit:100,archived:true}]}},transactions:[]};
+const entry={id:'coffee',amount:1.5,date:'2026-12-02',category:'еда',note:''};
+const december=applyExpense(budget,{id:entry.id,entry,original:null});
+assert.equal(december.months['2026-12'].categories.length,1);
+assert.equal(december.transactions[0].date,'2026-12-02');
+assert.throws(()=>applyExpense(budget,{id:entry.id,entry:{...entry,category:'архив'},original:null}),/недоступна/);
 console.log('PASS: next-month pay, cross-month period, overdue period, opening balance duplicate, receipt retry, savings, balance reset and first salary.');

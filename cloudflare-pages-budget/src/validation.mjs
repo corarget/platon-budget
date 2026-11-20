@@ -26,7 +26,7 @@ export function validateBudget(value, now = new Date()) {
   const names = new Map();
   for (const [key, month] of monthEntries) {
     if (!validDate(key + "-01") || !isObject(month) || !validMoney(month.salary)
-        || !Array.isArray(month.categories) || month.categories.length < 1 || month.categories.length > 100) {
+        || !Array.isArray(month.categories) || month.categories.length > 100) {
       return "Проверь настройки месяца";
     }
     const start = month.payStart ?? 5;
@@ -38,6 +38,7 @@ export function validateBudget(value, now = new Date()) {
     for (const category of month.categories) {
       if (!isObject(category) || typeof category.name !== "string" || !category.name.trim()
           || category.name.length > 50 || !validMoney(category.limit)
+          || (category.archived !== undefined && typeof category.archived !== "boolean")
           || categories.has(category.name.toLowerCase())) {
         return "Проверь категории и лимиты";
       }

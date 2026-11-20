@@ -145,9 +145,8 @@ export default {
       if (shell.has(path) || privateAsset) {
         if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
         if (privateAsset) {
-          if (path === trackerScripts.replacement || path === trackerScripts.previous) {
-            return await serveTrackerApp(request, env.ASSETS);
-          }
+          const tracker = serveTrackerApp(path, request.method);
+          if (tracker) return tracker;
           const ui = serveUiAsset(path, request.method);
           if (ui) return ui;
         }

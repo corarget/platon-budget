@@ -39,7 +39,7 @@ export function devicesPage() {
   return new Response(`<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#15131a"><title>Подключить телефон · Platon</title>
-<link rel="stylesheet" href="/assets/index-EuoVVAhN.css">
+<link rel="stylesheet" href="/assets/platon-tracker.css">
 <style>
 .device-page{width:min(100% - 28px,520px);margin:clamp(24px,8vh,80px) auto}.device-page h1{margin:0 0 12px;font-size:26px}
 .device-page p{margin:12px 0;color:var(--muted)}.device-page input{width:100%;margin-block:6px;min-height:44px}

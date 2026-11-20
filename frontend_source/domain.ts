@@ -1,9 +1,15 @@
-export type Category={name:string,limit:number};
+export type Category={name:string,limit:number,archived?:boolean};
 export type Month={salary:number,categories:Category[],payStart?:number,payEnd?:number};
 export type Tx={id:string,date:string,amount:number,category:string,note:string};
 export type Income={id:string,month:string,date:string,amount:number,countInBalance?:boolean};
 export type Cash={openingDate:string,openingBalance:number,incomes:Income[]};
 export type Data={months:Record<string,Month>,transactions:Tx[],cash?:Cash|null};
+export function budgetMonth(months:Data['months'],key:string):Month {
+ if(months[key])return months[key];
+ const previous=Object.keys(months).filter(month=>month<key).sort().at(-1);
+ const template=previous?months[previous]:undefined;
+ return template?{...template,categories:template.categories.filter(item=>!item.archived)}:{salary:0,categories:[]};
+}
 export const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date());
 export const money=(value:number)=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
 export const monthLabel=(key:string)=>new Date(key+'-02T12:00').toLocaleDateString('ru-RU',{month:'long',year:'numeric'}).replace(' г.','');

@@ -4,7 +4,7 @@ import ExpenseBars from './ExpenseBars';
 import {categoryColor} from './chart-utils';
 import {calendarWeekStart,cents,money,shiftDate,sum,type Category,type Tx} from './domain';
 
-import type {SpendingPeriod} from './paycycle';
+import type {periodBalance,SpendingPeriod} from './paycycle';
 
 export function expenseCategories(rows:Tx[]) {
  const totals=new Map<string,number>();
@@ -39,11 +39,12 @@ function weekLabel(dates:string[]) {
  return dateRange(dates[0],dates[dates.length-1]);
 }
 
-export default function ExpenseReport({period,periods,rows,limits,onPeriod}:{
+export default function ExpenseReport({period,periods,rows,limits,balance,onPeriod}:{
  period:SpendingPeriod;
  periods:SpendingPeriod[];
  rows:Tx[];
  limits:Category[];
+ balance:ReturnType<typeof periodBalance>;
  onPeriod:(start:string)=>void;
 }) {
  const [day,setDay]=useState<string|null>(null);
@@ -72,7 +73,11 @@ export default function ExpenseReport({period,periods,rows,limits,onPeriod}:{
  const selectedRows=day?byDay.get(day)||[]:[];
  const highestWeek=Math.max(.01,...weeks.map(week=>week.total));
  const highestDay=Math.max(.01,...[...byDay.values()].map(sum));
- const configured=limits.filter(item=>item.limit>0);
+ const configured=limits.filter(item=>!item.archived&&item.limit>0).map(item=>{
+  const amount=allCategories.find(category=>category.name===item.name)?.amount||0;
+  return {...item,amount,remaining:(cents(item.limit)-cents(amount))/100};
+ }).sort((a,b)=>a.remaining-b.remaining);
+ const dayCount=weeks.reduce((total,week)=>total+week.dates.length,0);
  const categories=showAll?allCategories:allCategories.slice(0,5);
 
  function selectCategory(name:string|null){
@@ -83,11 +88,13 @@ export default function ExpenseReport({period,periods,rows,limits,onPeriod}:{
 
  return <div className="expense-report">
   <section className="panel expense-report-heading">
-   <div className="expense-report-total"><h2>{period.kind==='salary'?'Всего за зарплатный период':'Всего за календарный месяц'}</h2><strong>{money(spent)} <small>BYN</small></strong><span className="expense-period-dates">{periodLabel(period)}</span></div>
+   <div className="expense-report-total"><h2>Потрачено за период</h2><strong>{money(spent)} <small>BYN</small></strong><span className="expense-period-dates">{periodLabel(period)}</span></div>
    <div className="expense-report-facts">
     <dl>
-     <div><dt>Записей</dt><dd>{rows.length}</dd></div>
-     {rows.length>0&&<div><dt>Средний чек</dt><dd>{money(spent/rows.length)} <small>BYN</small></dd></div>}
+     {balance&&<div><dt>В начале периода</dt><dd>{money(balance.available)} <small>BYN</small></dd></div>}
+     {balance&&<div><dt>{balance.balance<0?'Перерасход':balance.closed?'Отложено':'Осталось'}</dt>
+      <dd className={balance.balance<0?'cash-deficit':undefined}>{money(Math.abs(balance.closed&&balance.balance>=0?balance.saved:balance.balance))} <small>BYN</small></dd></div>}
+     {!balance&&!!dayCount&&<div><dt>В среднем в день</dt><dd>{money(spent/dayCount)} <small>BYN</small></dd></div>}
     </dl>
     <label>Период<select value={period.start} onChange={e=>onPeriod(e.target.value)}>
      {periods.map(item=><option key={item.start} value={item.start}>{periodLabel(item)}</option>)}
@@ -101,7 +108,7 @@ export default function ExpenseReport({period,periods,rows,limits,onPeriod}:{
     {filter&&<button className="quiet expense-filter" type="button" onClick={()=>selectCategory(null)}
      aria-label={'Сбросить фильтр: '+filter}>{filter} <span aria-hidden="true">×</span></button>}
    </div>
-   <div className="expense-week-picker" role="group" aria-label="Недели месяца">
+   <div className="expense-week-picker" role="group" aria-label="Недели периода">
     {weeks.map(week=><button type="button" className="expense-week-option" key={week.id}
      aria-pressed={activeWeek.id===week.id}
      aria-label={weekLabel(week.dates)+' · '+money(week.total)+' BYN'}
@@ -151,13 +158,16 @@ export default function ExpenseReport({period,periods,rows,limits,onPeriod}:{
    {allCategories.length>5&&<button type="button" className="quiet" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>
     {showAll?'Свернуть':`Ещё ${allCategories.length-5}`}
    </button>}
-   {!!configured.length&&<details className="expense-limits">
-    <summary>Лимиты месяца</summary>
-    {configured.map(({name,limit})=>{
-     const amount=allCategories.find(item=>item.name===name)?.amount||0;
-     return <div className="fact" key={name}><span>{name}</span><b className={amount>limit?'limit-over':undefined}>{money(amount)} / {money(limit)} BYN</b></div>;
-    })}
-   </details>}
+   {!!configured.length&&<section className="expense-limits">
+    <div className="panel-heading"><h3>Лимиты периода</h3><a className="quiet" href="#settings">Настроить</a></div>
+    {period.kind==='salary'&&<p className="hint">Лимиты берутся из месяца начала периода.</p>}
+    {configured.map(({name,limit,amount,remaining})=>
+     <div className="expense-limit-item" key={name}>
+      <div className="panel-heading"><span>{name}</span><b>{money(amount)} / {money(limit)} BYN</b></div>
+      <progress aria-label={name} max={limit} value={Math.min(limit,amount)} className={remaining<0?'limit-over':undefined}/>
+      <small className={remaining<0?'cash-deficit':undefined}>{remaining<0?'Сверх лимита':'Осталось'} {money(Math.abs(remaining))} BYN</small>
+     </div>)}
+   </section>}
   </section>}
  </div>;
 }

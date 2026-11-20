@@ -1,16 +1,16 @@
-import {cashLedger,Data,Income,shiftDate,sum} from './domain';
+import {budgetMonth,cashLedger,cents,Data,Income,shiftDate,sum} from './domain';
 const shift=(month:string,offset:number)=>{const d=new Date(month+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+offset);return d.toISOString().slice(0,7)};
 export const workedMonthForPayDate=(date:string)=>shift(date.slice(0,7),-1);
 export function payoutWindow(data:Data,workedMonth:string){const c=data.months[workedMonth];return {month:shift(workedMonth,1),start:c?.payStart||5,end:c?.payEnd||15}}
 export type SpendingPeriod={start:string,end:string,kind:'salary'|'calendar'};
 export function spendingPeriods(data:Data,asOf:string):SpendingPeriod[] {
  const cash=data.cash;
- if(!cash||cash.openingDate>asOf)return Object.keys(data.months).sort().reverse().map(key=>{
+ if(!cash||cash.openingDate>asOf)return Object.keys(data.months).filter(key=>key<=asOf.slice(0,7)).sort().reverse().map(key=>{
   const last=new Date(key+'-01T12:00:00Z');
   last.setUTCMonth(last.getUTCMonth()+1,0);
   return {start:key+'-01',end:key===asOf.slice(0,7)?asOf:last.toISOString().slice(0,10),kind:'calendar'};
  });
- const dates=[...new Set([cash.openingDate,...cash.incomes.map(item=>item.date)])]
+ const dates=[...new Set([cash.openingDate,...cash.incomes.filter(item=>item.countInBalance!==false).map(item=>item.date)])]
   .filter(date=>date>=cash.openingDate&&date<=asOf).sort().reverse();
  return dates.map((start,index)=>({start,end:index===0?asOf:shiftDate(dates[index-1],-1),kind:'salary'}));
 }
@@ -26,13 +26,25 @@ export function payCycle(data:Data,date:string){
 }
 export function recordSalary(data:Data,income:Income):Data{
  const openingDate=data.transactions.reduce((earliest,item)=>item.date<earliest?item.date:earliest,income.date);
- const cash=data.cash||{openingDate,openingBalance:0,incomes:[]};
+ const current=data.cash;
+ const cash=current?{...current,openingDate:current.openingBalance?current.openingDate:[current.openingDate,openingDate].sort()[0]}:{openingDate,openingBalance:0,incomes:[]};
  if(!Number.isFinite(income.amount)||income.amount<=0)throw Error('Укажи сумму зарплаты больше нуля');
  if(income.date<cash.openingDate)throw Error('Поступление раньше начала учёта');
- const paymentMonth=income.date.slice(0,7),existing=cash.incomes.find(i=>i.date.slice(0,7)===paymentMonth||i.id===income.id);
+ const paymentMonth=income.date.slice(0,7);
+ const byMonth=cash.incomes.find(item=>item.date.slice(0,7)===paymentMonth);
+ const byId=cash.incomes.find(item=>item.id===income.id);
+ if(byId&&byMonth&&byId.id!==byMonth.id)throw Error('За этот месяц уже записана другая выплата.');
+ const existing=byId||byMonth;
  const next={...income,id:existing?.id||income.id,month:paymentMonth,countInBalance:income.date===cash.openingDate&&cash.openingBalance>0?false:income.countInBalance};
- const template=data.months[shift(paymentMonth,-1)]||data.months[Object.keys(data.months).sort().at(-1)!];
- const months=data.months[paymentMonth]?data.months:template?{...data.months,[paymentMonth]:{...template,categories:template.categories.map(c=>({...c}))}}:data.months;
- if(!months[paymentMonth])throw Error('Сначала создай месяц в настройках');
- return {...data,months,cash:{...cash,incomes:[...cash.incomes.filter(i=>i.date.slice(0,7)!==paymentMonth&&i.id!==income.id&&i.id!==next.id),next]}};
+ const months=data.months[paymentMonth]?data.months:{...data.months,[paymentMonth]:budgetMonth(data.months,paymentMonth)};
+ return {...data,months,cash:{...cash,incomes:[...cash.incomes.filter(item=>item.id!==next.id),next]}};
+}
+
+export function periodBalance(data:Data,period:SpendingPeriod,spent:number){
+ if(period.kind!=='salary')return null;
+ const {balance}=cashLedger(data,period.end);
+ if(balance===null)return null;
+ const nextDay=shiftDate(period.end,1);
+ const next=data.cash?.incomes.find(item=>item.date===nextDay&&item.countInBalance!==false);
+ return {available:(cents(balance)+cents(spent))/100,balance,closed:!!next,saved:next?cashLedger(data,nextDay).setAside.get(next.id)||0:0};
 }

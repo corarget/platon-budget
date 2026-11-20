@@ -1,4 +1,4 @@
-import {Data,Tx,Income} from './domain';
+import {budgetMonth,Data,Tx,Income} from './domain';
 import {recordSalary} from './paycycle';
 import {requestJSON} from './hour-outbox';
 export type ExpenseJob={id:string,entry:Tx,original:Tx|null,income?:Income,originalIncome?:Income|null,status:'queued'|'sending'|'failed',error?:string};
@@ -11,8 +11,15 @@ export function applyExpense(data:Data,job:ExpenseJob):Data{
  if(existing&&equal(existing,job.entry))return data;
  if(job.original){if(!existing||!equal(existing,job.original))throw Error('Расход уже изменён или удалён на другом устройстве. Обнови данные перед редактированием.');}
  else if(existing)throw Error('Запись с этим идентификатором уже существует.');
- if(!data.months[job.entry.date.slice(0,7)])throw Error('Месяц расхода отсутствует в настройках.');
- return {...data,transactions:existing?data.transactions.map(t=>t.id===job.id?job.entry:t):[...data.transactions,job.entry]};
+ const key=job.entry.date.slice(0,7),month=budgetMonth(data.months,key);
+ const category=month.categories.find(item=>item.name.toLowerCase()===job.entry.category.toLowerCase());
+ const sameCategory=job.original?.date.slice(0,7)===key&&job.original.category===job.entry.category;
+ if(!category||(category.archived&&!sameCategory))throw Error('Категория больше недоступна. Обнови список категорий.');
+ const months=data.months[key]?data.months:{...data.months,[key]:month};
+ const cash=data.cash&&data.cash.openingDate>job.entry.date&&data.cash.openingBalance===0
+  ?{...data.cash,openingDate:job.entry.date}:data.cash;
+ if(cash&&job.entry.date<cash.openingDate)throw Error('Дата расхода раньше даты начала учёта.');
+ return {...data,months,cash,transactions:existing?data.transactions.map(t=>t.id===job.id?job.entry:t):[...data.transactions,job.entry]};
 }
 export async function syncExpense(job:ExpenseJob):Promise<{data:Data,revision:number}>{
  const deadline=Date.now()+40000,remaining=(max:number)=>{const n=deadline-Date.now();if(n<=0)throw Error('Сервер не ответил вовремя. Расход сохранён для повтора.');return Math.min(n,max)};

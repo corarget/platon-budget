@@ -1,5 +1,5 @@
-import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
+import { validateBudget } from "../cloudflare-pages-budget/src/validation.mjs";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { Window } from "happy-dom";
@@ -55,23 +55,35 @@ try {
     assert.match(html, /<div id="root">/);
     assert.match(html, /hours-progress-v2\.js/);
     assert.match(html, /hours-progress-v2\.css/);
-    assert.match(html, /shopping-v12\.js/);
-    assert.match(html, /index-TQ9kY0oO-tracker-v2\.js/);
-    const trackerPath = host + "/assets/index-TQ9kY0oO-tracker-v2.js";
+    const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
+    const [, style] = html.match(/href="\.\/(assets\/index-[\w-]+\.css)"/);
+    assert.notEqual(script, "assets/index-TQ9kY0oO.js");
+    assert.notEqual(style, "assets/index-EuoVVAhN.css");
+    const trackerPath = host + "/" + script;
     assert.equal((await mf.dispatchFetch(trackerPath)).status,401);
     const frontend = await mf.dispatchFetch(trackerPath,{headers});
     assert.equal(frontend.status,200);
     assert.match(frontend.headers.get("Content-Type"),/^text\/javascript/);
     const client = await frontend.text();
     assert.match(client,/Потрачено сегодня/);
-    assert.match(client,/D\.endAutofilled/);
-    const previousClient = await mf.dispatchFetch(host + "/assets/index-TQ9kY0oO-spend-v1.js",{headers});
-    assert.equal(await previousClient.text(),client);
+    assert.match(client,/endAutofilled/);
+    assert.match(client,/Выбор даты/);
+    assert.match(client,/Подробная статистика/);
     assert.doesNotMatch(client,/Сегодня по категориям/);
-    const formatter=client.slice(0,client.indexOf("\n"));
-    assert.equal(runInNewContext(formatter+'normalizeExpenseAmount("144")'),"1,44");
-    assert.match(client,/let n=le\(normalizeExpenseAmount\(y\)\)/);
-    assert.match(client,/let s=le\(normalizeExpenseAmount\(i\)\)/);
+    for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
+      const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});
+      assert.equal(await previousClient.text(),client);
+    }
+    const css = await mf.dispatchFetch(host + "/" + style,{headers});
+    assert.match(css.headers.get("Content-Type"),/^text\/css/);
+    assert.match(await css.text(),/\.date-popover/);
+    const withArchived = {revision:0,data:{months:{
+      "2026-10":{salary:1000,categories:[{name:"Старые покупки",limit:50,archived:true}]},
+      "2026-11":{salary:1000,categories:[]},
+    },transactions:[{id:"past-transaction",date:"2026-10-08",category:"Старые покупки",amount:25}]}};
+    assert.equal(validateBudget(withArchived),null);
+    withArchived.data.months["2026-10"].categories[0].archived="yes";
+    assert.match(validateBudget(withArchived),/лимиты/);
     const chartResponse = await mf.dispatchFetch(host + "/assets/hours-progress-v2.js", { headers });
     assert.match(chartResponse.headers.get("Content-Type"), /^text\/javascript/);
     assert.match(await chartResponse.text(), /На сегодняшний день/);

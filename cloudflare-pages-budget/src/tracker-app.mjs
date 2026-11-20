@@ -1,41 +1,28 @@
-import { normalizeExpenseAmount } from "../../frontend_source/expense-amount.ts";
-import { trackerReplacements } from "./tracker-patch.generated.mjs";
+import { css, javascript, scriptPath, stylePath } from "virtual:tracker-client";
 
 export const trackerScripts = {
   original: "/assets/index-TQ9kY0oO.js",
-  replacement: "/assets/index-TQ9kY0oO-tracker-v2.js",
-  previous: "/assets/index-TQ9kY0oO-spend-v1.js",
+  replacement: scriptPath,
+  styleOriginal: "/assets/index-EuoVVAhN.css",
+  style: stylePath,
 };
 
-export function patchTrackerApp(source) {
-  let updated = source;
-  for (const [before, after] of trackerReplacements) {
-    const index = updated.indexOf(before);
-    if (index === -1 || index !== updated.lastIndexOf(before)) {
-      throw new Error("Unexpected tracker asset while applying the tracker changes.");
-    }
-    updated = updated.slice(0, index) + after + updated.slice(index + before.length);
-  }
+const stylesheet = [stylePath, "/assets/platon-tracker.css", trackerScripts.styleOriginal];
+const scripts = [
+  scriptPath,
+  trackerScripts.original,
+  "/assets/index-TQ9kY0oO-tracker-v2.js",
+  "/assets/index-TQ9kY0oO-spend-v1.js",
+];
 
-  return "const normalizeExpenseAmount = (" + normalizeExpenseAmount.toString() + ");\n" + updated;
-}
-
-export async function serveTrackerApp(request, assets) {
-  const response = await assets.fetch(new Request(new URL(trackerScripts.original, request.url), {
-    method: request.method,
-  }));
-  const headers = {
-    "Content-Type": "text/javascript; charset=utf-8",
-    "Cache-Control": "private, no-store",
-    "X-Content-Type-Options": "nosniff",
-  };
-  if (!response.ok || request.method === "HEAD") return new Response(null, { status: response.status, headers });
-
-  const source = await response.text();
-  try {
-    return new Response(patchTrackerApp(source), { headers });
-  } catch (error) {
-    console.error(error.message);
-    return new Response(source, { headers });
-  }
+export function serveTrackerApp(path, method) {
+  const isStyle = stylesheet.includes(path);
+  if (!isStyle && !scripts.includes(path)) return null;
+  return new Response(method === "HEAD" ? null : isStyle ? css : javascript, {
+    headers: {
+      "Content-Type": isStyle ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
