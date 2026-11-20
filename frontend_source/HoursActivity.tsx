@@ -20,8 +20,8 @@ function axisLabel(minutes:number) {
 export default function HoursActivity({month,days,selected,onSelect}:{
  month:string;
  days:HoursDay[];
- selected:number;
- onSelect:(day:number)=>void;
+ selected:number|null;
+ onSelect:(day:number|null)=>void;
 }) {
  const now=today();
  const last=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).getUTCDate();
@@ -30,8 +30,9 @@ export default function HoursActivity({month,days,selected,onSelect}:{
  const [weekEnd,setWeekEnd]=useState(visibleEnd);
  const chart=useRef<HTMLDivElement>(null);
  const dates=new Map(days.map(item=>[item.day,item.minutes]));
- const anchor=Math.min(visibleEnd,Math.max(7,selected));
- const adjustedWeekEnd=selected<weekEnd-6||selected>weekEnd?anchor:Math.min(weekEnd,visibleEnd);
+ const anchor=Math.min(visibleEnd,Math.max(7,selected??visibleEnd));
+ const adjustedWeekEnd=selected!==null&&(selected<weekEnd-6||selected>weekEnd)?anchor:Math.min(weekEnd,visibleEnd);
+ const [preview,setPreview]=useState<number|null>(null);
  const end=range==='week'?adjustedWeekEnd:visibleEnd;
  const start=range==='week'?Math.max(1,end-6):1;
  const points=Array.from({length:end-start+1},(_,index)=>{
@@ -39,6 +40,7 @@ export default function HoursActivity({month,days,selected,onSelect}:{
   const weekday=new Date(date+'T12:00:00Z').getUTCDay();
   return {day,date,weekday,minutes:dates.get(day)||0};
  });
+ const current=points.find(point=>point.day===(preview??selected));
  const {top,ticks}=activityScale(Math.max(0,...points.map(item=>item.minutes)));
  const working=points.filter(item=>item.minutes>0);
  const average=working.length?Math.round(working.reduce((sum,item)=>sum+item.minutes,0)/working.length):0;
@@ -48,7 +50,7 @@ export default function HoursActivity({month,days,selected,onSelect}:{
  },[range,adjustedWeekEnd,weekEnd]);
 
  useEffect(()=>{
-  const viewport=chart.current,active=viewport?.querySelector<HTMLElement>('[aria-pressed="true"]');
+  const viewport=chart.current,active=viewport?.querySelector<HTMLElement>('.activity-day[tabindex="0"]');
   if(!viewport||!active||viewport.scrollWidth<=viewport.clientWidth)return;
   if(active.offsetLeft<viewport.scrollLeft||active.offsetLeft+active.offsetWidth>viewport.scrollLeft+viewport.clientWidth){
    viewport.scrollLeft=active.offsetLeft-(viewport.clientWidth-active.offsetWidth)/2;
@@ -63,7 +65,7 @@ export default function HoursActivity({month,days,selected,onSelect}:{
   chart.current?.querySelector<HTMLButtonElement>('[data-day="'+target+'"]')?.focus();
  }
 
- return <section className="panel activity-card" aria-labelledby="activity-title">
+ return <section className="activity-card" aria-labelledby="activity-title">
   <header className="activity-head">
    <div><h2 id="activity-title">Часы по дням</h2><p className="muted">{dayLabel(calendarDate(month,start))} – {dayLabel(calendarDate(month,end))}</p></div>
    <div className="activity-range" role="group" aria-label="Период графика">
@@ -71,6 +73,9 @@ export default function HoursActivity({month,days,selected,onSelect}:{
     <button type="button" aria-pressed={range==='week'} onClick={()=>{setWeekEnd(visibleEnd);setRange('week')}}>7 дней</button>
    </div>
   </header>
+  <div className="chart-readout">
+   {current?<><span>{dayLabel(current.date)}</span><b>{formatHours(current.minutes)}</b></>:<span>Выбери день на графике</span>}
+  </div>
   <div className="activity-frame">
    <div className="activity-scale" aria-hidden="true">{ticks.map(value=>
     <span key={value} style={{bottom:value/top*100+'%'}}>{axisLabel(value)}</span>
@@ -85,10 +90,12 @@ export default function HoursActivity({month,days,selected,onSelect}:{
       const active=selected===day;
       const label=range==='week'||index===0||index===points.length-1||weekday===1;
       return <button className={'activity-day'+(weekday===0||weekday===6?' is-weekend':'')} type="button" key={day}
-       data-day={day} aria-pressed={active} tabIndex={active?0:-1} aria-controls="hours-day-detail"
+       data-day={day} aria-pressed={active} tabIndex={active||(selected===null&&day===end)?0:-1} aria-controls="hours-day-detail"
        aria-label={dayLabel(date)+', '+formatHours(minutes)}
        title={dayLabel(date)+' · '+formatHours(minutes)}
-       onClick={()=>onSelect(day)} onKeyDown={event=>navigate(event,day)}>
+       onPointerEnter={event=>{if(event.pointerType!=='touch')setPreview(day)}} onPointerLeave={()=>setPreview(null)}
+       onFocus={()=>setPreview(day)} onBlur={()=>setPreview(null)}
+       onClick={()=>onSelect(active?null:day)} onKeyDown={event=>navigate(event,day)}>
        <span className="activity-column" aria-hidden="true"><span className="activity-bar" style={{'--bar-size':minutes/top*100+'%'} as CSSProperties} data-empty={minutes===0}/></span>
        <span className="activity-label" aria-hidden="true">{label||active?day:''}</span>
       </button>;

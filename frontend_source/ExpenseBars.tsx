@@ -28,6 +28,7 @@ export default function ExpenseBars({days,label,weekly=false,calendarWeek=false,
     {days.map((day,index)=>{
      const active=visible?.date===day.date;
      return <button key={day.date} type="button" className={'expense-bar'+(active?' is-current':'')}
+      title={dayLabel(day.date)+' · '+money(day.amount)+' BYN'}
       aria-label={dayLabel(day.date)+' · '+money(day.amount)+' BYN'} aria-pressed={selected===day.date}
       onPointerEnter={event=>{if(event.pointerType!=='touch')setHover(day.date)}} onPointerLeave={()=>setHover(null)}
       onFocus={()=>setFocus(day.date)} onBlur={()=>setFocus(null)}

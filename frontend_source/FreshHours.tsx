@@ -1,6 +1,6 @@
 import {ArrowUpRight, CalendarRange, Clock3} from 'lucide-react';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import DayCalendar,{calendarDate,dayLabel} from './DayCalendar';
+import {calendarDate,dayLabel} from './DayCalendar';
 import QuickDate from './QuickDate';
 import HoursActivity,{formatHours as dur,type HoursDay} from './HoursActivity';
 import {payoutWindow} from './paycycle';
@@ -20,8 +20,6 @@ export function minutesThisWeek(months:HM[],date:string) {
   return key>=start&&key<=date?minutes+day.minutes:minutes;
  },0),0);
 }
-const shortTime=(n:number)=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
-export function TaskRows({rows,total}:{rows:Cat[],total:number}){return <div className="task-list">{[...rows].sort((a,b)=>b.minutes-a.minutes).map(c=><div key={c.name}><div><span><i style={{background:categoryColor(c.name)}}/>{c.name}</span><b>{dur(c.minutes)}</b></div><div className="track"><i style={{width:c.minutes/Math.max(1,total)*100+'%',background:categoryColor(c.name)}}/></div></div>)}</div>}
 export default function FreshHours({budget,active,reopen}:{budget:Data|null,active:boolean,reopen:number}){
  const [snapshot]=useState<any>(()=>readPreference('hoursSnapshot',null)),[jobs,setJobs]=useState<HourJob[]>(restoreJobs);const jobsRef=useRef(jobs),refreshGate=useRef(false),generation=useRef(0);
  const updateJobs=(fn:(items:HourJob[])=>HourJob[])=>{const next=fn(jobsRef.current);persistJobs(next);jobsRef.current=next;setJobs(next)};
@@ -175,54 +173,42 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   <div className="record-list">{rows.map((r,i)=>renderRow(r,i,true))}</div>{!rows.length&&<p className="empty">Нет записей за выбранный месяц.</p>}
  </section>}
  {view==='report'&&month&&(()=>{
-  const todayKey=today();
-  const selectedDay=day??(selected===todayKey.slice(0,7)?Number(todayKey.slice(-2)):Math.max(1,...month.days.map(item=>item.day)));
-  const stats=month.days.find(item=>item.day===selectedDay);
-  const date=calendarDate(selected,selectedDay);
-  return <div className="hours-insight">
-   <section className="hours-report-summary" aria-label="Сводка за месяц">
-    <div className="report-main-metric">
-     <span>Всего за месяц</span>
-     <strong>{dur(month.minutes)}</strong>
-    </div>
-    <dl>
-     <div><dt>Рабочих дней</dt><dd>{month.activeDays}</dd></div>
-     <div><dt>Среднее за рабочий день</dt><dd>{dur(Math.round(month.minutes/Math.max(1,month.activeDays)))}</dd></div>
-     <div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*3} €</dd></div>
-    </dl>
+  const stats=day===null?null:month.days.find(item=>item.day===day);
+  const date=day===null?null:calendarDate(selected,day);
+  const categories=date?stats?.categories||[]:month.categories;
+  const total=date?stats?.minutes||0:month.minutes;
+  return <div className="hours-insight report-page">
+   <div className="report-toolbar">
     <label>Месяц<select aria-label="Месяц статистики" value={selected} onChange={e=>{setSelected(e.target.value);setDay(null)}}>
      {[...months].sort((a,b)=>b.key.localeCompare(a.key)).map(m=><option key={m.key} value={m.key}>{monthLabel(m.key)}</option>)}
     </select></label>
-   </section>
-   <div className="hours-insight-grid">
-    <HoursActivity key={selected} month={selected} days={month.days} selected={selectedDay} onSelect={setDay}/>
-    <section className="panel day-insight" id="hours-day-detail" aria-label="Работа за выбранный день">
-     <div className="panel-heading"><h2>Разбивка дня</h2><CalendarRange size={19} aria-hidden="true"/></div>
-     <div aria-live="polite">
-      <span className="day-insight-date">{date===todayKey?'Сегодня · ':''}{dayLabel(date)}</span>
-      <strong className="day-insight-value">{dur(stats?.minutes||0)}</strong>
-      {stats?.categories?.length?<TaskRows rows={stats.categories} total={stats.minutes}/>:<p className="hint">{stats?.minutes?'Детализация по задачам недоступна.':'За этот день записей нет.'}</p>}
-     </div>
-    </section>
-    <section className="panel month-tasks">
-     <h2>Задачи за месяц</h2>
-     {month.categories.length?<TaskRows rows={month.categories} total={month.minutes}/>:<p className="hint">За этот месяц нет записей.</p>}
-    </section>
-    <section className="panel month-extras">
-     <h2>Ожидаемая выплата</h2>
-     <p>{payout.start}–{payout.end} · {monthLabel(payout.month)}</p>
-     <details>
-      <summary>Календарь месяца</summary>
-      <DayCalendar id="hours-calendar-detail" month={selected} selected={selectedDay} onSelect={setDay}
-       maxDay={selected===todayKey.slice(0,7)?Number(todayKey.slice(-2)):undefined}
-       dayValue={dayNumber=>{
-        const minutes=month.days.find(item=>item.day===dayNumber)?.minutes||0;
-        return minutes?{compact:shortTime(minutes),full:dur(minutes)}:null;
-       }}
-       detail={null}/>
-     </details>
-    </section>
+    <small>Выплата {payout.start}–{payout.end} · {monthLabel(payout.month)}</small>
    </div>
+   <section className="panel report-board" aria-label="Сводка за месяц">
+    <dl className="report-metrics">
+     <div><dt>Всего за месяц</dt><dd>{dur(month.minutes)}</dd></div>
+     <div><dt>Рабочих дней</dt><dd>{month.activeDays}</dd></div>
+     <div><dt>В среднем за рабочий день</dt><dd>{dur(Math.round(month.minutes/Math.max(1,month.activeDays)))}</dd></div>
+     <div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*3} €</dd></div>
+    </dl>
+    <HoursActivity key={selected} month={selected} days={month.days} selected={day} onSelect={setDay}/>
+   </section>
+   <section className="panel report-breakdown" id="hours-day-detail" aria-label="Работа за выбранный день">
+    <div className="report-section-head">
+     <div aria-live="polite"><h2>{date?'Разбивка за '+dayLabel(date):'Разбивка за месяц'}</h2><p className="hint">Всего {dur(total)}</p></div>
+     {date&&<button type="button" className="secondary mini" onClick={()=>setDay(null)}>Весь месяц</button>}
+    </div>
+    {categories.length>0?<table className="report-table">
+     <thead><tr><th scope="col">Задача</th><th scope="col">Доля времени</th><th scope="col">Время</th></tr></thead>
+     <tbody>{[...categories].sort((a,b)=>b.minutes-a.minutes).map(item=>{
+      const share=Math.round(item.minutes/Math.max(1,total)*100);
+      return <tr key={item.name}><th scope="row">{item.name}</th>
+       <td><div className="report-share"><progress max={100} value={share} aria-label={'Доля '+item.name}/><span>{share}%</span></div></td>
+       <td>{dur(item.minutes)}</td>
+      </tr>;
+     })}</tbody>
+    </table>:<p className="report-empty">{total?'Детализация по задачам недоступна.':date?'За этот день записей нет.':'За этот месяц нет записей.'}</p>}
+   </section>
   </div>;
  })()}
  {view==='report'&&!month&&<section className="panel"><p className="empty">{loading?'Загружаю статистику…':'За этот месяц нет данных.'}</p></section>}

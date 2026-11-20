@@ -54,7 +54,7 @@ try {
     const html = await home.text();
     assert.match(html, /<div id="root">/);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
-    assert.match(html, /name="theme-color" content="#f7f4ef"/);
+    assert.match(html, /name="theme-color" content="#13171f"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
     const [, style] = html.match(/href="\.\/(assets\/index-[\w-]+\.css)"/);
     assert.notEqual(script, "assets/index-TQ9kY0oO.js");
@@ -70,7 +70,8 @@ try {
     assert.match(client,/Выбор даты/);
     assert.match(client,/Подробная статистика/);
     assert.match(client,/Часы по дням/);
-    assert.match(client,/Работа за выбранный день/);
+    assert.match(client,/Разбивка за месяц/);
+    assert.match(client,/Расходы по категориям/);
     assert.doesNotMatch(client,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});

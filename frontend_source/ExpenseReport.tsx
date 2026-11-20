@@ -49,6 +49,7 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
 }) {
  const [day,setDay]=useState<string|null>(null);
  const [pickedWeek,setPickedWeek]=useState<string|null>(null);
+ const [range,setRange]=useState<'period'|'week'>(()=>window.matchMedia?.('(max-width: 650px)')?.matches?'week':'period');
  const [category,setCategory]=useState<string|null>(null);
  const [showAll,setShowAll]=useState(false);
  const rhythm=useRef<HTMLElement>(null);
@@ -69,9 +70,9 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
  }));
  const activeWeek=weeks.find(week=>week.id===pickedWeek)||
   weeks.find(week=>week.dates.includes(latest))||weeks.at(-1)!;
- const days=activeWeek.dates.map(date=>({date,amount:sum(byDay.get(date)||[])}));
+ const visibleDates=range==='week'?activeWeek?.dates||[]:weeks.flatMap(week=>week.dates);
+ const days=visibleDates.map(date=>({date,amount:sum(byDay.get(date)||[])}));
  const selectedRows=day?byDay.get(day)||[]:[];
- const highestWeek=Math.max(.01,...weeks.map(week=>week.total));
  const highestDay=Math.max(.01,...[...byDay.values()].map(sum));
  const configured=limits.filter(item=>!item.archived&&item.limit>0).map(item=>{
   const amount=allCategories.find(category=>category.name===item.name)?.amount||0;
@@ -86,78 +87,64 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
   if(name)rhythm.current?.scrollIntoView({block:'nearest'});
  }
 
- return <div className="expense-report">
-  <section className="panel expense-report-heading">
-   <div className="expense-report-total"><h2>Потрачено за период</h2><strong>{money(spent)} <small>BYN</small></strong><span className="expense-period-dates">{periodLabel(period)}</span></div>
-   <div className="expense-report-facts">
-    <dl>
-     {balance&&<div><dt>В начале периода</dt><dd>{money(balance.available)} <small>BYN</small></dd></div>}
-     {balance&&<div><dt>{balance.balance<0?'Перерасход':balance.closed?'Отложено':'Осталось'}</dt>
-      <dd className={balance.balance<0?'cash-deficit':undefined}>{money(Math.abs(balance.closed&&balance.balance>=0?balance.saved:balance.balance))} <small>BYN</small></dd></div>}
-     {!balance&&!!dayCount&&<div><dt>В среднем в день</dt><dd>{money(spent/dayCount)} <small>BYN</small></dd></div>}
-    </dl>
-    <label>Период<select value={period.start} onChange={e=>onPeriod(e.target.value)}>
-     {periods.map(item=><option key={item.start} value={item.start}>{periodLabel(item)}</option>)}
-    </select></label>
-   </div>
+ return <div className="report-page expense-report">
+  <div className="report-toolbar">
+   <label>Период<select value={period.start} onChange={e=>onPeriod(e.target.value)}>
+    {periods.map(item=><option key={item.start} value={item.start}>{periodLabel(item)}</option>)}
+   </select></label>
+  </div>
+  <section className="panel report-board expense-report-heading">
+   <dl className="report-metrics">
+    <div><dt>Потрачено за период</dt><dd>{money(spent)} <small>BYN</small></dd></div>
+    {balance&&<div><dt>В начале периода</dt><dd>{money(balance.available)} <small>BYN</small></dd></div>}
+    {balance&&<div><dt>{balance.balance<0?'Перерасход':balance.closed?'Отложено':'Осталось'}</dt>
+     <dd className={balance.balance<0?'cash-deficit':undefined}>{money(Math.abs(balance.closed&&balance.balance>=0?balance.saved:balance.balance))} <small>BYN</small></dd></div>}
+    {!balance&&!!dayCount&&<div><dt>В среднем в день</dt><dd>{money(spent/dayCount)} <small>BYN</small></dd></div>}
+   </dl>
+   {rows.length>0?<section className="expense-report-main activity-card" ref={rhythm}>
+    <header className="activity-head">
+     <div><h2>Расходы по дням</h2>{filter&&<button className="quiet expense-filter" type="button" onClick={()=>selectCategory(null)}
+      aria-label={'Сбросить фильтр: '+filter}>{filter} <span aria-hidden="true">×</span></button>}</div>
+     <div className="activity-range" role="group" aria-label="Период графика">
+      <button type="button" aria-pressed={range==='period'} onClick={()=>setRange('period')}>Весь период</button>
+      <button type="button" aria-pressed={range==='week'} onClick={()=>{setRange('week');if(day&&!activeWeek?.dates.includes(day))setDay(null)}}>Неделя</button>
+     </div>
+    </header>
+    {range==='week'&&activeWeek&&<label className="report-week">Неделя<select value={activeWeek.id} onChange={e=>{setPickedWeek(e.target.value);setDay(null)}}>
+     {weeks.map(week=><option value={week.id} key={week.id}>{weekLabel(week.dates)}</option>)}
+    </select></label>}
+    <ExpenseBars key={filter||'all'} days={days} ceiling={highestDay}
+     label={filter?'Расходы по дням · '+filter:'Расходы по дням'} selected={day} onSelect={setDay}/>
+   </section>:<p className="report-empty">За этот период расходов пока нет.</p>}
   </section>
 
-  {rows.length>0?<section className="panel expense-report-main" ref={rhythm}>
-   <div className="expense-chart-heading">
-    <h2>По неделям</h2>
-    {filter&&<button className="quiet expense-filter" type="button" onClick={()=>selectCategory(null)}
-     aria-label={'Сбросить фильтр: '+filter}>{filter} <span aria-hidden="true">×</span></button>}
+  {(categories.length>0||configured.length>0)&&<section className="panel report-breakdown expense-report-categories">
+   <div className="report-section-head">
+    <div aria-live="polite"><h2>{day?'Расходы за '+dayLabel(day):'Расходы по категориям'}</h2>
+     {day&&<p className="hint">Всего <b>{money(sum(selectedRows))} BYN</b></p>}</div>
+    {day&&<button className="secondary mini" type="button" onClick={()=>setDay(null)}>К категориям</button>}
    </div>
-   <div className="expense-week-picker" role="group" aria-label="Недели периода">
-    {weeks.map(week=><button type="button" className="expense-week-option" key={week.id}
-     aria-pressed={activeWeek.id===week.id}
-     aria-label={weekLabel(week.dates)+' · '+money(week.total)+' BYN'}
-     title={money(week.total)+' BYN'}
-     onClick={()=>{setPickedWeek(week.id);setDay(null)}}>
-     <span className="expense-week-option-track" aria-hidden="true"><i style={{height:week.total/highestWeek*100+'%'}}/></span>
-     <span>{Number(week.id.slice(-2))}{week.dates.length>1?'–'+Number(week.dates.at(-1)!.slice(-2)):''}</span>
-    </button>)}
-   </div>
-
-   <div className="expense-week-focus">
-    <div className="panel-heading"><h3>{weekLabel(activeWeek.dates)}</h3><b>{money(activeWeek.total)} BYN</b></div>
-    <ExpenseBars key={activeWeek.id+'-'+(filter||'')} calendarWeek days={days} ceiling={highestDay}
-     label={filter?'Расходы по дням · '+filter:'Расходы по дням'} selected={day} onSelect={setDay}/>
-    {day&&<section className="expense-selected-day" aria-label={dayLabel(day)}>
-     <div className="panel-heading"><h3>{dayLabel(day)}</h3><b>{money(sum(selectedRows))} BYN</b></div>
-     {selectedRows.length?<ul className="expense-day-list">
-      {[...selectedRows].reverse().map(row=><li key={row.id}>
-       <span><i style={{background:categoryColor(row.category)}}/>{row.category}
-        {row.note&&<small>{row.note}</small>}
-       </span><b>{money(row.amount)} BYN</b>
-      </li>)}
-     </ul>:<p className="hint">{filter?'В этой категории за день трат не было.':'В этот день трат не было.'}</p>}
-    </section>}
-   </div>
-  </section>:<section className="panel"><p className="empty">За этот период расходов пока нет.</p></section>}
-
-  {(categories.length>0||configured.length>0)&&<section className="panel expense-report-categories">
-   <h2>Куда ушли деньги</h2>
-   {!!categories.length&&<>
-    <div className="expense-category-mix" aria-hidden="true">
-     {categories.map(({name,amount})=><i key={name} className={filter===name?'selected':''}
-      style={{flexGrow:amount,backgroundColor:categoryColor(name)}}/>)}
-     {!showAll&&allCategories.length>categories.length&&<i className="expense-category-rest"
-      style={{flexGrow:sum(allCategories.slice(categories.length))}}/>}
-    </div>
-    <div className="expense-category-chart" role="group" aria-label="Фильтр по категориям">
-     {categories.map(({name,amount})=>
-      <button type="button" className="expense-category-bar" key={name} aria-pressed={filter===name}
+   {day?<section className="expense-selected-day" aria-label={dayLabel(day)}>
+    {selectedRows.length?<table className="report-table">
+     <thead><tr><th scope="col">Категория</th><th scope="col">Примечание</th><th scope="col">Сумма</th></tr></thead>
+     <tbody>{[...selectedRows].reverse().map(row=><tr key={row.id}><th scope="row">{row.category}</th><td>{row.note||'—'}</td><td>{money(row.amount)} BYN</td></tr>)}</tbody>
+    </table>:<p className="report-empty">{filter?'В этой категории за день трат не было.':'В этот день трат не было.'}</p>}
+   </section>:<>
+    {!!categories.length&&<div className="report-category-list" role="group" aria-label="Фильтр по категориям">
+     {categories.map(({name,amount})=>{
+      const share=Math.round(amount/Math.max(.01,spent)*100);
+      return <button type="button" className="expense-category-bar" key={name} aria-pressed={filter===name}
        onClick={()=>selectCategory(filter===name?null:name)}
        style={{'--category-color':categoryColor(name)} as CSSProperties}>
-       <span><i/>{name}</span>
-       <span className="expense-category-amount"><b>{money(amount)} BYN</b><small>{Math.round(amount/Math.max(.01,spent)*100)}%</small></span>
-      </button>)}
-    </div>
+       <span><i/>{name}</span><span className="report-share"><progress max={100} value={share} aria-label={'Доля '+name}/><span>{share}%</span></span>
+       <b>{money(amount)} BYN</b>
+      </button>;
+     })}
+    </div>}
+    {allCategories.length>5&&<button type="button" className="quiet" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>
+     {showAll?'Свернуть':`Ещё ${allCategories.length-5}`}
+    </button>}
    </>}
-   {allCategories.length>5&&<button type="button" className="quiet" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>
-    {showAll?'Свернуть':`Ещё ${allCategories.length-5}`}
-   </button>}
    {!!configured.length&&<section className="expense-limits">
     <div className="panel-heading"><h3>Лимиты периода</h3><a className="quiet" href="#settings">Настроить</a></div>
     {period.kind==='salary'&&<p className="hint">Лимиты берутся из месяца начала периода.</p>}
