@@ -2,8 +2,9 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {Calendar
 import FreshHours from './FreshHours';
 import TrackerShell from './TrackerShell';
 import Overview,{type HoursOverview} from './Overview';
+import ExtendedWorkspace from './ExtendedWorkspace';
 import EntryScreen,{EntryComposer} from './EntryScreen';
-import {Data,Tx,budgetMonth,today,money,sum,parseAmount,readPreference,setPreference} from './domain';import {newTransactionId} from './ids';import {categoryColor} from './chart-utils';
+import {Data,Tx,budgetMonth,today,money,currencyLabel,sum,parseAmount,readPreference,setPreference} from './domain';import {newTransactionId} from './ids';import {categoryColor} from './chart-utils';
 import QuickDate from './QuickDate';
 import ExpenseHistory from './ExpenseHistory';
 import {emptyFilter,type ExpenseFilter} from './finance';
@@ -18,7 +19,7 @@ import {expenseWindow} from './expense-window';
 import {requestJSON} from './hour-outbox';import {ExpenseJob,expenseJobs,persistExpenses,syncExpense} from './expense-outbox';import {rankTaskTypes} from './chart-utils';
 function pageFromHash() {
  const hash=location.hash.slice(1).split('/')[0];
- return hash==='hours'||hash==='money'||hash==='settings'?hash:'overview';
+ return ['hours','money','settings','analytics','planning'].includes(hash)?hash:'overview';
 }
 export default function FreshApp(){
  const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[reopen,setReopen]=useState(0),[page,setPage]=useState(pageFromHash),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[budgetLoading,setBudgetLoading]=useState(true),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs);
@@ -44,7 +45,24 @@ export default function FreshApp(){
   window.scrollTo(0,0);
   if(page===section)setReopen(value=>value+1);
  }
- return <TrackerShell page={page} onNavigate={reopenSection}>{error&&<div className="notice danger" role="alert">{error}<button className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{page==='overview'&&<Overview budget={data} hours={hoursOverview} shoppingCount={shoppingCount} addExpense={addExpense} pending={new Set(jobs.map(job=>job.id))} onHistory={()=>{location.hash="money/history"}}/>}<div hidden={page!=='hours'}><FreshHours budget={data} active={page==='hours'} reopen={reopen} onOverview={setHoursOverview}/></div><div hidden={page!=='money'}>{data?<Money data={data} active={page==='money'} reopen={reopen} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/>:<section className="panel"><p>{budgetLoading?'Получаю бюджет…':'Не удалось загрузить бюджет.'}</p><button className="secondary" onClick={load}>Повторить</button></section>}</div>{page==='settings'&&<Preferences data={data} save={save} busy={busy} refreshBudget={load}/>}</TrackerShell>
+ useEffect(()=>{
+  if(!data)return;
+  const layout=readPreference<{notifications?:boolean}>('dashboardLayout',{});
+  if(!layout.notifications||!('Notification' in window)||Notification.permission!=='granted')return;
+  const month=today().slice(0,7),config=budgetMonth(data.months,month);
+  for(const category of config.categories.filter(item=>!item.archived&&item.limit>0)){
+   const spent=sum(data.transactions.filter(row=>row.date.startsWith(month)&&row.category===category.name));
+   const level=spent>=category.limit?100:spent>=category.limit*.9?90:0;
+   if(!level)continue;
+   const notice='limitNotice:'+month+':'+category.name+':'+level;
+   if(readPreference(notice,false))continue;
+   new Notification(level===100?'Лимит превышен':'Почти достигнут лимит',{
+    body:category.name+' · '+money(spent)+' / '+money(category.limit)+' '+currencyLabel()
+   });
+   setPreference(notice,true);
+  }
+ },[data]);
+ return <TrackerShell page={page} onNavigate={reopenSection}>{error&&<div className="notice danger" role="alert">{error}<button className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{page==='overview'&&<Overview budget={data} hours={hoursOverview} shoppingCount={shoppingCount} addExpense={addExpense} pending={new Set(jobs.map(job=>job.id))} onHistory={()=>{location.hash="money/history"}}/>}{(page==='analytics'||page==='planning')&&data&&<ExtendedWorkspace page={page} data={data} hours={hoursOverview} save={save} busy={busy} addExpense={addExpense}/ >}{(page==='analytics'||page==='planning')&&!data&&<section className="panel"><p className="empty">{budgetLoading?'Загружаю данные…':'Не удалось загрузить бюджет.'}</p></section>}<div hidden={page!=='hours'}><FreshHours budget={data} active={page==='hours'} reopen={reopen} onOverview={setHoursOverview}/></div><div hidden={page!=='money'}>{data?<Money data={data} active={page==='money'} reopen={reopen} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/>:<section className="panel"><p>{budgetLoading?'Получаю бюджет…':'Не удалось загрузить бюджет.'}</p><button className="secondary" onClick={load}>Повторить</button></section>}</div>{page==='settings'&&<Preferences data={data} save={save} busy={busy} refreshBudget={load}/>}</TrackerShell>
 }
 function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading,refresh}:{data:Data,active:boolean,reopen:number,save:(d:Data)=>Promise<boolean>,busy:boolean,addExpense:(row:Tx,original:Tx|null)=>boolean,jobs:ExpenseJob[],retry:(id:string)=>void,stamp:string,loading:boolean,refresh:()=>void}){
  const [savedDraft]=useState(()=>readPreference('moneyDraft',{amount:readPreference('newExpenseAmount',''),date:today(),note:''}));const amountInput=useRef<HTMLInputElement>(null);
@@ -61,9 +79,9 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  const renderExpense=(t:Tx, history=false)=><div key={t.id} className="record-group">
   <div className="record-line expense-line">
    <div className="record-summary"><b className="category-tag" style={{'--task-color':categoryColor(t.category)} as React.CSSProperties}>{t.category}</b>{t.note&&<small>{t.note}</small>}</div>
-   <b>{money(t.amount)} BYN</b>
+   <b>{money(t.amount)} {currencyLabel()}</b>
    <button type="button" className="secondary mini" aria-expanded={edit?.id===t.id} disabled={jobs.some(j=>j.id===t.id)} onClick={()=>setEdit(edit?.id===t.id?null:t)}>Изменить</button>
-   {history&&<button type="button" className="quiet" aria-label="Удалить расход" disabled={busy} onClick={()=>{if(confirm('Удалить расход '+money(t.amount)+' BYN?'))save({...data,transactions:data.transactions.filter(x=>x.id!==t.id)})}}>×</button>}
+   {history&&<button type="button" className="quiet" aria-label="Удалить расход" disabled={busy} onClick={()=>{if(confirm('Удалить расход '+money(t.amount)+' '+currencyLabel()+'?'))save({...data,transactions:data.transactions.filter(x=>x.id!==t.id),changeLog:[...(data.changeLog||[]),{id:newTransactionId(),at:new Date().toISOString(),entity:'expense',action:'delete',details:'Удалён расход '+money(t.amount)+' '+currencyLabel(),before:t}].slice(-300)})}}>×</button>}
   </div>
   {edit?.id===t.id&&<ExpenseEdit key={t.id} row={edit} months={data.months} save={addExpense} close={()=>setEdit(null)}/>}
  </div>;
@@ -76,7 +94,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  }
  const week=view==='entry'?expenseWindow(data,today()):null;
  function submit(e:React.FormEvent){e.preventDefault();const n=parseAmount(normalizeExpenseAmount(amount));if(!n){setMessage('Введи сумму больше нуля');return}if(data.cash?.openingBalance&&date<data.cash.openingDate){setMessage('Дата расхода раньше начала учёта.');return}if(!selected){setMessage('Выбери категорию.');return}const row={id:newTransactionId(),date,amount:n,category:selected,note};if(addExpense(row,null)){setAmount('');setCategory('');setNote('');setDate(today());setMessage('');setExpandedTypes(false);setPreference('moneyDraft',{amount:'',date:today(),note:''});if(window.innerWidth>650)amountInput.current?.focus()}}
- const outbox=jobs.length>0&&<section className="outbox" aria-label="Отправка бюджета">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div><b>{money(job.entry.amount)} BYN · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется':'Ожидает отправки'}</span></div>{job.status==='failed'&&<button type="button" className="secondary mini" onClick={()=>retry(job.id)}>Повторить</button>}</div>)}</section>;
+ const outbox=jobs.length>0&&<section className="outbox" aria-label="Отправка бюджета">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div><b>{money(job.entry.amount)} {currencyLabel()} · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется':'Ожидает отправки'}</span></div>{job.status==='failed'&&<button type="button" className="secondary mini" onClick={()=>retry(job.id)}>Повторить</button>}</div>)}</section>;
  return <><WorkspaceHeader title="Расходы" tabs={[
   {id:'entry',label:'Запись',icon:SquarePen},
   {id:'report',label:'Статистика',icon:ChartNoAxesColumnIncreasing},
@@ -85,12 +103,12 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  {view!=='entry'&&outbox}
 
  {week&&<EntryScreen type="money"
- composer={<EntryComposer id="expense-form" title="Записать расход" icon={Wallet}><form onSubmit={submit} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}><fieldset><label>Сумма, BYN<input ref={amountInput} autoComplete="off" className="amount-field" inputMode="decimal" placeholder="0,00" value={amount} onChange={e=>setAmount(e.target.value)} onBlur={e=>setAmount(normalizeExpenseAmount(e.currentTarget.value))} required/></label><QuickDate date={date} onChange={value=>{setDate(value);setMessage('')}}/><div className="type-picker"><span className="field-title">Категория</span><div className="chips">{!visible.length&&<p className="hint">Добавь категорию в настройках для этой даты.</p>}{visible.map(name=><button type="button" key={name} aria-pressed={selected===name} style={{'--task-color':categoryColor(name)} as React.CSSProperties} className={selected===name?'selected':''} onClick={()=>{setCategory(name);setMessage('')}}>{name}</button>)}</div><div className="type-actions">{ranked.length>4&&<button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>setExpandedTypes(v=>!v)}><span>{expandedTypes?'Свернуть':'Все категории ('+ranked.length+')'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<a href="#settings" className="type-add">Категории и лимиты →</a></div></div><details><summary>Добавить примечание</summary><label>Примечание<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label></details><button className="primary wide">＋ Добавить расход</button><p className="hint" role="status">{message}</p></fieldset></form></EntryComposer>}
+ composer={<EntryComposer id="expense-form" title="Записать расход" icon={Wallet}><form onSubmit={submit} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}><fieldset><label>Сумма, {currencyLabel()}<input ref={amountInput} autoComplete="off" className="amount-field" inputMode="decimal" placeholder="0,00" value={amount} onChange={e=>setAmount(e.target.value)} onBlur={e=>setAmount(normalizeExpenseAmount(e.currentTarget.value))} required/></label><QuickDate date={date} onChange={value=>{setDate(value);setMessage('')}}/><div className="type-picker"><span className="field-title">Категория</span><div className="chips">{!visible.length&&<p className="hint">Добавь категорию в настройках для этой даты.</p>}{visible.map(name=><button type="button" key={name} aria-pressed={selected===name} style={{'--task-color':categoryColor(name)} as React.CSSProperties} className={selected===name?'selected':''} onClick={()=>{setCategory(name);setMessage('')}}>{name}</button>)}</div><div className="type-actions">{ranked.length>4&&<button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>setExpandedTypes(v=>!v)}><span>{expandedTypes?'Свернуть':'Все категории ('+ranked.length+')'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<a href="#settings" className="type-add">Категории и лимиты →</a></div></div><details><summary>Добавить примечание</summary><label>Примечание<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label></details><button className="primary wide">＋ Добавить расход</button><p className="hint" role="status">{message}</p></fieldset></form></EntryComposer>}
  queue={outbox}
- journal={<section className="entry-journal"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>changeView('history')}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>}
+ journal={<section className="entry-journal"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} {currencyLabel()}</p></div><button className="quiet" onClick={()=>changeView('history')}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>}
  summary={<aside className="entry-summary" aria-label="Сводка расходов">
  <section className="quick-metrics" aria-label="Краткая сводка расходов">
-  <div className="quick-metric"><Wallet size={16} aria-hidden="true"/><h2>Потрачено сегодня</h2><strong>{money(todaySpent)} <small>BYN</small></strong></div>
+  <div className="quick-metric"><Wallet size={16} aria-hidden="true"/><h2>Потрачено сегодня</h2><strong>{money(todaySpent)} <small>{currencyLabel()}</small></strong></div>
   <div className="quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>Последние 7 дней</h2><strong>{money(week.total)} <small>BYN</small></strong></div>
  </section>
   <div className="money-overview"><CashPeriodCard data={data} date={today()}/><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);changeView('report')}}/></div>

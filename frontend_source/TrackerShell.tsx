@@ -1,8 +1,10 @@
 import type {ReactNode} from 'react';
-import {Clock3, LayoutDashboard, Settings2, ShoppingCart, Wallet} from 'lucide-react';
+import {ChartNoAxesCombined,Clock3,LayoutDashboard,Settings2,ShoppingCart,Target,Wallet} from 'lucide-react';
 
 const sections = [
  {id:'overview', title:'Обзор', href:'#overview', Icon:LayoutDashboard},
+ {id:'analytics', title:'Аналитика', href:'#analytics', Icon:ChartNoAxesCombined},
+ {id:'planning', title:'План', href:'#planning', Icon:Target},
  {id:'hours', title:'Время', href:'#hours', Icon:Clock3},
  {id:'money', title:'Деньги', href:'#money', Icon:Wallet},
  {id:'shopping', title:'Покупки', href:'/shopping', Icon:ShoppingCart},

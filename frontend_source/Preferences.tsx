@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Database,Palette,Smartphone,Wallet} from 'lucide-react';
+import {Database,Palette,SlidersHorizontal,Smartphone,Wallet} from 'lucide-react';
 import WorkspaceHeader from './WorkspaceHeader';
 import {today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
@@ -9,8 +9,9 @@ import BudgetLimits from './BudgetLimits';
 import ApplePaySettings from './ApplePaySettings';
 import AppearanceSettings from './AppearanceSettings';
 import FinanceSettings from './FinanceSettings';
+import DashboardSettings from './DashboardSettings';
 
-type SettingsTab = 'budget' | 'payments' | 'data' | 'appearance';
+type SettingsTab = 'budget' | 'payments' | 'data' | 'appearance' | 'personalization';
 
 export default function Preferences({data,save,busy,refreshBudget}:{
  data:Data|null;
@@ -38,6 +39,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
    {id:'payments',label:'Apple Pay',icon:Smartphone},
    {id:'data',label:'Данные',icon:Database},
    {id:'appearance',label:'Оформление',icon:Palette},
+   {id:'personalization',label:'Персонализация',icon:SlidersHorizontal},
   ]} active={tab} onSelect={next=>{window.scrollTo(0,0);setTab(next)}}/>
   {data?<div className="settings-grid" hidden={tab!=='budget'}>
    <SalarySettings data={data} save={save} busy={busy}/>
@@ -48,6 +50,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
    <ApplePaySettings refreshBudget={refreshBudget}/>
   </div>
   {tab==='appearance'&&<div className="settings-single"><AppearanceSettings/></div>}
+  {tab==='personalization'&&<div className="settings-single"><DashboardSettings/></div>}
   <div className="settings-single" hidden={tab!=='data'}>
    <section className="panel settings-data">
     <h2>Данные</h2>

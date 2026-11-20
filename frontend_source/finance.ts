@@ -13,6 +13,29 @@ function monthBefore(date:string) {
 function monthEnd(date:string) {
  return shiftDate(shiftDate(date.slice(0,7)+'-01',32).slice(0,7)+'-01',-1);
 }
+function nextMonth(month:string) {
+ return shiftDate(month+'-01',32).slice(0,7);
+}
+function recurringDate(month:string,day:number) {
+ const last=Number(monthEnd(month+'-01').slice(-2));
+ return month+'-'+String(Math.min(last,Math.max(1,day))).padStart(2,'0');
+}
+export function upcomingRecurring(data:Data,date:string,payDate:string) {
+ const result:{item:NonNullable<Data['recurring']>[number],due:string}[]=[];
+ for(const item of data.recurring||[]) {
+  if(!item.active)continue;
+  let month=date.slice(0,7);
+  for(let index=0;index<3;index++) {
+   const due=recurringDate(month,item.day);
+   const paid=(item.paidMonths||[]).includes(month);
+   if(!paid&&due<=payDate&&(due>=date||month===date.slice(0,7))) {
+    result.push({item,due:due<date?date:due});
+   }
+   month=nextMonth(month);
+  }
+ }
+ return result.sort((a,b)=>a.due.localeCompare(b.due));
+}
 
 export function expenseOverview(data:Data,date:string) {
  const month=date.slice(0,7), start=month+'-01', previous=monthBefore(date);
@@ -52,7 +75,9 @@ export function financeOverview(data:Data,date:string) {
  const todaySpent=sum(data.transactions.filter(row=>row.date===date));
  const balance=cycle.balance;
  const reserve=data.finance?.reserve??0;
- const bills=data.finance?.bills??0;
+ const recurringItems=upcomingRecurring(data,date,payDate);
+ const recurringDue=sum(recurringItems.map(row=>({amount:row.item.amount})));
+ const bills=(data.finance?.bills??0)+recurringDue;
  const available=balance===null?null:(cents(balance)-cents(reserve)-cents(bills))/100;
  const safeToday=available===null||overdue?null:Math.max(0,Math.floor((cents(available)+cents(todaySpent))/days)-cents(todaySpent))/100;
  const recentStart=shiftDate(date,-7);
@@ -60,7 +85,7 @@ export function financeOverview(data:Data,date:string) {
  const dailyHistory=sum(data.transactions.filter(row=>row.date>=recentStart&&row.date<date))/7;
  const expectedSpending=dailyHistory*(days-1)+Math.max(0,dailyHistory-todaySpent);
  const paceForecast=available===null||overdue||!hasHistory?null:(cents(available)-cents(expectedSpending))/100;
- return {balance,bills,reserve,available,safeToday,payDate,overdue,days,paceForecast,
+ return {balance,bills,reserve,recurringDue,recurringItems,available,safeToday,payDate,overdue,days,paceForecast,
   income:sum(incomes.filter(row=>row.date.startsWith(month)&&row.date<=date))};
 }
 

@@ -4,7 +4,12 @@ export type Tx={id:string,date:string,amount:number,category:string,note:string}
 export type Income={id:string,month:string,date:string,amount:number,countInBalance?:boolean};
 export type Cash={openingDate:string,openingBalance:number,incomes:Income[]};
 export type FinancePlan={reserve:number,bills:number,payDate?:string};
-export type Data={months:Record<string,Month>,transactions:Tx[],cash?:Cash|null,finance?:FinancePlan};
+export type SavingsGoal={id:string,name:string,target:number,saved:number,deadline:string};
+export type VirtualEnvelope={id:string,name:string,month:string,amount:number,category:string};
+export type RecurringExpense={id:string,name:string,amount:number,category:string,day:number,active:boolean,paidMonths:string[]};
+export type ChangeLogEntry={id:string,at:string,entity:string,action:string,details:string,before?:unknown,after?:unknown};
+export type DisplayPreferences={currency:'BYN'|'EUR'|'USD'|'RUB',rate:number,separator:'comma'|'dot',decimals:0|2};
+export type Data={months:Record<string,Month>,transactions:Tx[],cash?:Cash|null,finance?:FinancePlan,goals?:SavingsGoal[],envelopes?:VirtualEnvelope[],recurring?:RecurringExpense[],changeLog?:ChangeLogEntry[]};
 export function budgetMonth(months:Data['months'],key:string):Month {
  if(months[key])return months[key];
  const previous=Object.keys(months).filter(month=>month<key).sort().at(-1);
@@ -12,7 +17,23 @@ export function budgetMonth(months:Data['months'],key:string):Month {
  return template?{...template,categories:template.categories.filter(item=>!item.archived)}:{salary:0,categories:[]};
 }
 export const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date());
-export const money=(value:number)=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+export function getDisplayPreferences():DisplayPreferences {
+ const saved=readPreference<Partial<DisplayPreferences>>('displayPreferences',{});
+ return {
+  currency:['BYN','EUR','USD','RUB'].includes(saved.currency||'')?saved.currency as DisplayPreferences['currency']:'BYN',
+  rate:typeof saved.rate==='number'&&Number.isFinite(saved.rate)&&saved.rate>0?saved.rate:1,
+  separator:saved.separator==='dot'?'dot':'comma',
+  decimals:saved.decimals===0?0:2,
+ };
+}
+export const currencyLabel=()=>getDisplayPreferences().currency;
+export const money=(value:number)=>{
+ const settings=getDisplayPreferences();
+ const converted=value*(settings.currency==='BYN'?1:settings.rate);
+ return new Intl.NumberFormat(settings.separator==='dot'?'en-US':'ru-RU',{
+  minimumFractionDigits:settings.decimals,maximumFractionDigits:settings.decimals,
+ }).format(converted);
+};
 export const monthLabel=(key:string)=>new Date(key+'-02T12:00').toLocaleDateString('ru-RU',{month:'long',year:'numeric'}).replace(' г.','');
 export const cents=(n:number)=>Math.round(n*100);
 export const sum=(rows:{amount:number}[])=>rows.reduce((s,r)=>s+cents(r.amount),0)/100;
