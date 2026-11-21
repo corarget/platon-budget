@@ -17,7 +17,7 @@ export function CashPeriodCard({data,date,layoutTarget,widgetControls}:{data:Dat
    <LayoutItems group="moneyPeriod" items={{spent:<strong>{money(spent)} <small>{currencyLabel()}</small></strong>}}/>
    <p className="hint">{monthLabel(month)} · по {dayLabel(date)}</p>
    <p className="hint">Запиши выплату, чтобы видеть баланс зарплатного периода.</p>
-  <a className="secondary wide stats-link" href="#settings">Учёт зарплаты <ArrowUpRight size={17} aria-hidden="true"/></a>
+  <a className="secondary wide stats-link" href="#settings/budget">Учёт зарплаты <ArrowUpRight size={17} aria-hidden="true"/></a>
   </section>;
  }
  return <section className={'panel cash-period'+(widgetControls?' has-widget-controls':'')} {...layoutTarget}>{widgetControls}
@@ -28,7 +28,7 @@ export function CashPeriodCard({data,date,layoutTarget,widgetControls}:{data:Dat
    balance:<dl className="cash-facts"><div><dt>{cycle.balance<0?'Перерасход':'Осталось на траты'}</dt><dd className={cycle.balance<0?'cash-deficit':undefined}>{money(Math.abs(cycle.balance))} {currencyLabel()}</dd></div></dl>,
    saved:<dl className="cash-facts"><div><dt>Отложено всего</dt><dd>{money(cycle.saved)} {currencyLabel()}</dd></div></dl>,
   }}/>
-  <a className="secondary wide stats-link" href="#settings">Учёт зарплаты <ArrowUpRight size={17} aria-hidden="true"/></a>
+  <a className="secondary wide stats-link" href="#settings/budget">Учёт зарплаты <ArrowUpRight size={17} aria-hidden="true"/></a>
  </section>;
 }
 

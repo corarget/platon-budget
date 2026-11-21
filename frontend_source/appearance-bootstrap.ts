@@ -1,5 +1,5 @@
 import {startAppearance} from './appearance';
-import {canHide,getLayout,layoutGroups,readLayouts,saveLayouts,subscribeLayouts,type Group} from './personalization';
+import {canHide,getLayout,layoutGroups,readLayouts,saveLayouts,splitMobileNavigation,subscribeLayouts,type Group} from './personalization';
 
 startAppearance();
 
@@ -38,8 +38,8 @@ function startShoppingLayout(){
    }
    if(group==='navigation'){
     const visible=order.filter(id=>!hidden.includes(id));
-    const primary=visible.filter(id=>id!=='settings').slice(0,4);
-    const secondary=visible.filter(id=>!primary.includes(id));
+    const {primary,secondary}=splitMobileNavigation(visible);
+    if(mobileMenu)mobileMenu.hidden=secondary.length===0;
     document.querySelector<HTMLElement>('.ledger-nav')?.style.setProperty('--nav-items',String(visible.length));
     mobileMenu?.classList.toggle('is-active',secondary.includes('shopping'));
     for(const id of order){
@@ -47,7 +47,8 @@ function startShoppingLayout(){
      if(!link)continue;
      link.classList.toggle('is-active',id==='shopping');
      link.classList.toggle('mobile-more-link',secondary.includes(id));
-     if(primary.includes(id))mobileMenu?.before(link);
+     if(id==='settings')mobileMenu?.after(link);
+     else if(primary.includes(id))mobileMenu?.before(link);
      else if(secondary.includes(id))moreGrid?.append(link);
      else link.remove();
     }

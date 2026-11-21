@@ -6,6 +6,7 @@ import {startAppearance} from './appearance';
 import './ledger.css';
 import './redesign.css';
 import './stat-designer.css';
+import './settings.css';
 startAppearance();
 registerApp();
 createRoot(document.getElementById('root')!).render(<App/>);

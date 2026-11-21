@@ -1,29 +1,22 @@
 import {useEffect,useId,useState} from 'react';
-import {Check,ChevronDown,Monitor,Moon,RotateCcw,Sun} from 'lucide-react';
-import {accents,appearanceKey,defaultAppearance,isColor,readAppearance,saveAppearance,type Appearance} from './appearance';
+import {Check,ChevronDown,Monitor,Moon,Plus,RotateCcw,Sun,Wallet} from 'lucide-react';
+import {
+ accents,appearanceKey,defaultAppearance,isColor,maxFontSize,minFontSize,readAppearance,saveAppearance,type Appearance,
+} from './appearance';
+import {currencyLabel,money} from './domain';
 
 const themes=[
  {id:'light',label:'Светлая',Icon:Sun},
  {id:'dark',label:'Тёмная',Icon:Moon},
- {id:'system',label:'Как в системе',Icon:Monitor},
-] as const;
-const cornerChoices=[
- {id:'square',label:'Минимум'},
- {id:'soft',label:'Мягкие'},
- {id:'rounded',label:'Круглые'},
-] as const;
-const densityChoices=[
- {id:'compact',label:'Компактно'},
- {id:'comfortable',label:'Обычно'},
- {id:'spacious',label:'Свободно'},
+ {id:'system',label:'Системная',Icon:Monitor},
 ] as const;
 
-export default function AppearanceSettings({embedded=false}:{embedded?:boolean}){
+export default function AppearanceSettings(){
  const colorId=useId();
  const [settings,setSettings]=useState(readAppearance);
  const [code,setCode]=useState(()=>settings.custom);
  const [storageError,setStorageError]=useState(false);
- const [colorError,setColorError]=useState(false);
+ const [resetBackup,setResetBackup]=useState<Appearance|null>(null);
 
  useEffect(()=>{
   const refresh=(event:Event)=>{
@@ -40,66 +33,85 @@ export default function AppearanceSettings({embedded=false}:{embedded?:boolean})
   };
  },[]);
 
- function update(next:Appearance){
+ function apply(next:Appearance){
   setSettings(next);
-  setStorageError(!saveAppearance(next));
- }
- function editColor(value:string){
-  setCode(value);
-  setColorError(false);
-  if(isColor(value))update({...settings,accent:'custom',custom:value.toLowerCase()});
+  const saved=saveAppearance(next);
+  setStorageError(!saved);
+  return saved;
  }
  function option<K extends keyof Appearance>(key:K,value:Appearance[K]){
-  update({...settings,[key]:value});
+  setResetBackup(null);
+  apply({...settings,[key]:value});
+ }
+ function changeColor(value:string){
+  setCode(value);
+  if(isColor(value)){
+   setResetBackup(null);
+   apply({...settings,accent:'custom',custom:value.toLowerCase()});
+  }
+ }
+ function changeSize(size:number){
+  setResetBackup(null);
+  apply({...settings,fontSize:size,textSize:size>=16?'large':'normal'});
  }
 
- return <section className={'appearance-editor'+(embedded?' embedded':' panel')} aria-label="Оформление">
-  {!embedded&&<h2>Оформление</h2>}
-  <fieldset className="appearance-section">
+ return <section className="appearance-page" aria-label="Внешний вид">
+  <figure className="appearance-live">
+   <figcaption>Предпросмотр</figcaption>
+   <div className="appearance-live-card">
+    <span className="appearance-live-icon"><Wallet size={19} aria-hidden="true"/></span>
+    <div><b>Расходы за неделю</b><strong>{money(128.5)} {currencyLabel()}</strong></div>
+    <span className="appearance-live-button"><Plus size={16} aria-hidden="true"/> Расход</span>
+   </div>
+  </figure>
+
+  <fieldset className="appearance-card">
    <legend>Тема</legend>
    <div className="theme-preview-grid">
-    {themes.map(({id,label,Icon})=><button type="button" className="theme-preview-choice" key={id} aria-pressed={settings.mode===id}
+    {themes.map(({id,label,Icon})=><button key={id} type="button" className="theme-preview-choice" aria-pressed={settings.mode===id}
      onClick={()=>option('mode',id)}>
      <span className={'theme-preview theme-preview-'+id} aria-hidden="true"><i/><i/><i/></span>
-     <span className="theme-preview-name"><Icon size={16} aria-hidden="true"/>{label}</span>
+     <span className="theme-preview-name"><Icon size={15} aria-hidden="true"/>{label}</span>
     </button>)}
    </div>
   </fieldset>
-  <fieldset className="appearance-section">
+
+  <fieldset className="appearance-card">
    <legend>Акцентный цвет</legend>
    <div className="appearance-palette">
-    {accents.map(({id,title,color})=><button type="button" key={id} className="appearance-color" title={title} aria-label={title} aria-pressed={settings.accent===id}
-     onClick={()=>{setColorError(false);option('accent',id)}}><i style={{background:color}}/>{settings.accent===id&&<Check size={14} aria-hidden="true"/>}</button>)}
+    {accents.map(({id,title,color})=><button type="button" key={id} className="appearance-color" title={title}
+     aria-label={title} aria-pressed={settings.accent===id} onClick={()=>option('accent',id)}>
+     <i style={{background:color}}/>{settings.accent===id&&<Check size={14} aria-hidden="true"/>}
+    </button>)}
     <label className="appearance-color color-input" title="Свой цвет" data-active={settings.accent==='custom'||undefined}>
-     <input type="color" value={settings.custom} aria-label="Выбрать свой акцентный цвет" onChange={event=>editColor(event.target.value)}/>
+     <input type="color" value={settings.custom} aria-label="Свой акцентный цвет" onChange={event=>changeColor(event.target.value)}/>
     </label>
    </div>
-   <details className="appearance-custom-code">
-    <summary>Ввести код цвета</summary>
-    <label htmlFor={colorId}>Цвет в формате HEX</label>
-    <input id={colorId} value={code} autoComplete="off" spellCheck={false} maxLength={7} placeholder="#ed632b"
-     aria-invalid={colorError||undefined} aria-describedby={colorError?colorId+'-error':undefined}
-     onChange={event=>editColor(event.target.value.trim())} onBlur={()=>setColorError(!isColor(code))}/>
-    {colorError&&<p className="hint" id={colorId+'-error'}>Пример кода цвета — #ed632b.</p>}
-   </details>
   </fieldset>
-  <fieldset className="appearance-section">
-   <legend>Скругление</legend>
-   <div className="appearance-corners">
-    {cornerChoices.map(({id,label})=><button type="button" aria-pressed={settings.corners===id} key={id} onClick={()=>option('corners',id)}>
-     <i data-corner={id} aria-hidden="true"/>{label}
-    </button>)}
+
+  <fieldset className="appearance-card">
+   <legend>Размер текста</legend>
+   <div className="appearance-size-control">
+    <button type="button" className="quiet" disabled={settings.fontSize===minFontSize} aria-label="Уменьшить текст" onClick={()=>changeSize(settings.fontSize-1)}>А</button>
+    <input type="range" min={minFontSize} max={maxFontSize} step={1} value={settings.fontSize}
+     aria-label="Размер текста" aria-valuetext={settings.fontSize+' пикселей'} onChange={event=>changeSize(Number(event.target.value))}/>
+    <button type="button" className="quiet" disabled={settings.fontSize===maxFontSize} aria-label="Увеличить текст" onClick={()=>changeSize(settings.fontSize+1)}>А</button>
    </div>
   </fieldset>
-  <fieldset className="appearance-section">
-   <legend>Плотность</legend>
-   <div className="appearance-segments">
-    {densityChoices.map(({id,label})=><button type="button" key={id} aria-pressed={settings.density===id} onClick={()=>option('density',id)}>{label}</button>)}
-   </div>
-  </fieldset>
-  <details className="appearance-advanced">
-   <summary>Дополнительные параметры <ChevronDown size={17} aria-hidden="true"/></summary>
-   <div className="appearance-option-grid">
+
+  <details className="appearance-more">
+   <summary>Дополнительные настройки <ChevronDown size={17} aria-hidden="true"/></summary>
+   <div className="appearance-rows">
+    <label>Плотность карточек
+     <select value={settings.density} onChange={event=>option('density',event.target.value as Appearance['density'])}>
+      <option value="compact">Компактно</option><option value="comfortable">Обычно</option><option value="spacious">Свободно</option>
+     </select>
+    </label>
+    <label>Скругление
+     <select value={settings.corners} onChange={event=>option('corners',event.target.value as Appearance['corners'])}>
+      <option value="square">Минимальное</option><option value="soft">Мягкое</option><option value="rounded">Выраженное</option>
+     </select>
+    </label>
     <label>Боковое меню
      <select value={settings.navigation} onChange={event=>option('navigation',event.target.value as Appearance['navigation'])}>
       <option value="full">С названиями</option><option value="compact">Только значки</option>
@@ -108,11 +120,6 @@ export default function AppearanceSettings({embedded=false}:{embedded?:boolean})
     <label>Шрифт
      <select value={settings.font} onChange={event=>option('font',event.target.value as Appearance['font'])}>
       <option value="system">Системный</option><option value="serif">С засечками</option><option value="mono">Моноширинный</option>
-     </select>
-    </label>
-    <label>Размер текста
-     <select value={settings.textSize} onChange={event=>option('textSize',event.target.value as Appearance['textSize'])}>
-      <option value="normal">Обычный</option><option value="large">Крупный</option>
      </select>
     </label>
     <label>Ширина страницы
@@ -125,11 +132,16 @@ export default function AppearanceSettings({embedded=false}:{embedded?:boolean})
       <option value="full">Обычные</option><option value="reduced">Минимальные</option>
      </select>
     </label>
+    <label htmlFor={colorId}>Код акцентного цвета
+     <input id={colorId} value={code} autoComplete="off" spellCheck={false} maxLength={7} placeholder="#ed632b"
+      aria-invalid={code.length===7&&!isColor(code)||undefined} onChange={event=>changeColor(event.target.value.trim())}/>
+    </label>
    </div>
+   <button type="button" className="quiet appearance-reset" onClick={()=>{
+    if(resetBackup){if(apply(resetBackup))setResetBackup(null);return}
+    if(apply(defaultAppearance))setResetBackup(settings);
+   }}><RotateCcw size={15} aria-hidden="true"/>{resetBackup?'Отменить сброс':'Сбросить внешний вид'}</button>
   </details>
-  <button type="button" className="quiet appearance-reset" onClick={()=>{update(defaultAppearance);setCode(defaultAppearance.custom);setColorError(false)}}>
-   <RotateCcw size={15} aria-hidden="true"/> Сбросить оформление
-  </button>
-  {storageError&&<p className="hint" role="alert">Браузер не разрешил сохранить оформление.</p>}
+  {storageError&&<p className="hint" role="alert">Настройки не удалось сохранить в этом браузере.</p>}
  </section>;
 }
