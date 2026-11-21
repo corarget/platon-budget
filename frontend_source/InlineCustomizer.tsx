@@ -36,14 +36,14 @@ export default function InlineCustomizer({page,editing,onEditingChange}:Props){
 
  function restore(group:Group,id:string){
   const layout=getLayout(group);
-  saveLayouts({...readLayouts(),[group]:{...layout,hidden:layout.hidden.filter(item=>item!==id)}});
+  setMessage(saveLayouts({...readLayouts(),[group]:{...layout,hidden:layout.hidden.filter(item=>item!==id)}})?'':'Не удалось сохранить настройки экрана.');
  }
  function resetScreen(){
   if(!window.confirm('Сбросить расположение и видимость блоков этого экрана?'))return;
   const next=readLayouts();
   for(const [group] of screen.groups)next[group]=defaultLayout(group);
-  saveLayouts(next);
-  setPanel(null);
+  if(saveLayouts(next))setPanel(null);
+  else setMessage('Не удалось сохранить настройки экрана.');
  }
  function updateAppearance(next:Appearance){
   setAppearance(next);
@@ -63,7 +63,7 @@ export default function InlineCustomizer({page,editing,onEditingChange}:Props){
   <div className="inline-customizer-topline">
    <div className="inline-customizer-caption">
     <span className="inline-customizer-dot"/>
-    <span>{editing?'Редактирование экрана':'Рабочее пространство'}</span>
+    <span>{editing?'Редактирование экрана':'Персонализация'}</span>
    </div>
    {!editing
     ?<button type="button" className="inline-edit-launch" onClick={()=>onEditingChange(true)}>
@@ -80,7 +80,7 @@ export default function InlineCustomizer({page,editing,onEditingChange}:Props){
       <button type="button" className="inline-done" onClick={()=>{setPanel(null);onEditingChange(false)}}><Check size={15}/> Готово</button>
      </div>}
   </div>
-  {editing&&<p className="inline-customizer-hint">Нажми на любую карточку или показатель, чтобы заменить его. В настройках поля можно изменить порядок, ширину или скрыть его.</p>}
+  {editing&&<p className="inline-customizer-hint">Нажми на карточку или показатель, чтобы открыть варианты замены и расположения.</p>}
   {editing&&panel==='hidden'&&<div className="inline-customizer-panel">
    <div className="inline-customizer-panel-heading"><strong>Скрытые элементы</strong><button type="button" aria-label="Закрыть" onClick={()=>setPanel(null)}><X size={16}/></button></div>
    {hidden.length
@@ -95,6 +95,7 @@ export default function InlineCustomizer({page,editing,onEditingChange}:Props){
    <div className="inline-appearance-row">
     <span>Тема</span><div className="inline-segments">
      {modes.map(({id,label,Icon})=><button type="button" key={id} aria-pressed={appearance.mode===id} onClick={()=>updateAppearance({...appearance,mode:id})}><Icon size={14}/>{label}</button>)}
+     <button type="button" aria-pressed={appearance.mode==='dark'&&appearance.accent==='rose'} onClick={()=>updateAppearance({...appearance,mode:'dark',accent:'rose'})}>Сливовая</button>
     </div>
    </div>
    <div className="inline-appearance-row">
@@ -122,7 +123,7 @@ export default function InlineCustomizer({page,editing,onEditingChange}:Props){
    {choice('font',['system','serif','mono'],['Системный','С засечками','Моно'])}
    {choice('motion',['full','reduced'],['Полная','Сниженная'])}
    {choice('navigation',['full','compact'],['Полная','Компактная'])}
-   {message&&<p className="inline-customizer-message" role="status">{message}</p>}
   </div>}
+  {message&&<p className="inline-customizer-message" role="status">{message}</p>}
  </section>;
 }

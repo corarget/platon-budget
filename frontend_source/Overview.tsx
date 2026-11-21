@@ -5,7 +5,7 @@ import {expenseOverview,financeOverview} from './finance';
 import {dayLabel} from './DayCalendar';
 import {formatHours} from './HoursActivity';
 import ExpenseEdit from './ExpenseEdit';
-import {LayoutItems} from './LayoutItems';
+import {LayoutItems,type LayoutTarget} from './LayoutItems';
 import {useInlineLayout} from './inline-layout';
 import {visibleItems} from './personalization';
 import {workedMonthForPayDate} from './paycycle';
@@ -17,8 +17,8 @@ const fullDate = new Intl.DateTimeFormat('ru-RU',{
 });
 const byn=(amount:number|null)=>amount===null?'—':money(amount)+' '+currencyLabel();
 
-function Figure({label,children}:{label:string;children:ReactNode}) {
- return <div><dt>{label}</dt><dd>{children}</dd></div>;
+function Figure({label,children,layoutTarget}:{label:string;children:ReactNode;layoutTarget?:LayoutTarget}) {
+ return <div {...layoutTarget}><dt>{label}</dt><dd>{children}</dd></div>;
 }
 
 function Change({current,previous}:{current:number;previous:number|null}) {
@@ -37,6 +37,7 @@ export default function Overview({budget,hours,shoppingCount,addExpense,pending,
 }) {
  const {editing:layoutEditing}=useInlineLayout();
  const [purchase,setPurchase]=useState('');
+ const [breakdownExpanded,setBreakdownExpanded]=useState(false);
  const [editing,setEditing]=useState<string|null>(null);
  const date=today();
  const report=budget?expenseOverview(budget,date):null;
@@ -66,7 +67,9 @@ export default function Overview({budget,hours,shoppingCount,addExpense,pending,
       finance&&<p>Следующая выплата · {dayLabel(finance.payDate)} · {finance.days} дн. в расчёте</p>,
      available:<dl className="finance-single"><Figure label="Остаток до выплаты">{byn(finance?.available??null)}</Figure></dl>,
      forecast:<dl className="finance-single"><Figure label="Прогноз при текущем темпе">{byn(finance?.paceForecast??null)}</Figure></dl>,
-     details:<details className="finance-details" open={layoutEditing}>
+     details:<details className="finance-details" open={layoutEditing||breakdownExpanded} onToggle={event=>{
+      if(!layoutEditing)setBreakdownExpanded(event.currentTarget.open);
+     }}>
       <summary>Из чего складывается лимит</summary>
       <dl><LayoutItems group="overviewBreakdown" items={{
        balance:<Figure label="Баланс по учёту">{byn(finance?.balance??null)}</Figure>,
