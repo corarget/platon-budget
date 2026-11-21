@@ -12,10 +12,17 @@ export type Appearance = {
  mode:ThemeMode;
  accent:typeof accents[number]['id'] | 'custom';
  custom:string;
+ density:'compact'|'comfortable'|'spacious';
+ corners:'square'|'soft'|'rounded';
+ navigation:'full'|'compact';
+ motion:'full'|'reduced';
 };
 
 export const appearanceKey = 'platon.appearance.v1';
-export const defaultAppearance:Appearance = {mode:'light',accent:'blue',custom:accents[0].color};
+export const defaultAppearance:Appearance = {
+ mode:'light',accent:'blue',custom:accents[0].color,
+ density:'comfortable',corners:'soft',navigation:'full',motion:'full',
+};
 
 export function isColor(value:unknown):value is string {
  return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
@@ -27,7 +34,13 @@ export function readAppearance():Appearance {
   const mode = saved?.mode==='dark' || saved?.mode==='system' ? saved.mode : 'light';
   const preset=accents.find(item=>item.id===saved?.accent);
   const custom=isColor(saved?.custom)?saved.custom.toLowerCase():defaultAppearance.custom;
-  return {mode,accent:saved?.accent==='custom'&&isColor(saved.custom)?'custom':preset?.id??'blue',custom};
+  return {
+   mode,accent:saved?.accent==='custom'&&isColor(saved.custom)?'custom':preset?.id??'blue',custom,
+   density:['compact','comfortable','spacious'].includes(saved?.density)?saved.density:'comfortable',
+   corners:['square','soft','rounded'].includes(saved?.corners)?saved.corners:'soft',
+   navigation:saved?.navigation==='compact'?'compact':'full',
+   motion:saved?.motion==='reduced'?'reduced':'full',
+  };
  } catch {
   return defaultAppearance;
  }
@@ -71,10 +84,18 @@ function applyAppearance(settings:Appearance) {
  const choice=settings.accent==='custom'?settings.custom:accents.find(item=>item.id===settings.accent)?.color??defaultAppearance.custom;
  const ink=contrast(choice,'#ffffff')>=contrast(choice,'#000000')?'#ffffff':'#000000';
  root.dataset.theme=dark?'dark':'light';
+ root.dataset.density=settings.density;
+ root.dataset.corners=settings.corners;
+ root.dataset.navigation=settings.navigation;
+ root.dataset.motion=settings.motion;
  root.style.setProperty('--action',choice);
  root.style.setProperty('--action-ink',ink);
  root.style.setProperty('--action-hover',mix(choice,ink==='#ffffff'?'#000000':'#ffffff',.14));
  root.style.setProperty('--accent',readableAccent(choice,dark?'#232e40':'#e7edf8',dark));
+ root.style.setProperty('--gap',settings.density==='compact'?'12px':settings.density==='spacious'?'clamp(20px,2.6vw,30px)':'clamp(15px,2vw,26px)');
+ root.style.setProperty('--card-pad',settings.density==='compact'?'14px':settings.density==='spacious'?'clamp(22px,3vw,32px)':'clamp(17px,2.5vw,28px)');
+ root.style.setProperty('--radius',settings.corners==='square'?'6px':settings.corners==='rounded'?'22px':'14px');
+ root.style.setProperty('--control-radius',settings.corners==='square'?'5px':settings.corners==='rounded'?'14px':'8px');
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#121722':'#f3f5f9');
 }
 
