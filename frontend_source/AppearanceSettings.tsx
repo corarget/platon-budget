@@ -36,7 +36,7 @@ export default function AppearanceSettings(){
   setColorError(false);
   if(isColor(value))update({...settings,accent:'custom',custom:value.toLowerCase()});
  }
- function updateOption<K extends 'density'|'corners'|'navigation'|'motion'>(key:K,value:Appearance[K]){
+ function updateOption<K extends 'density'|'corners'|'navigation'|'motion'|'font'|'textSize'|'width'>(key:K,value:Appearance[K]){
   update({...settings,[key]:value});
  }
 
@@ -94,6 +94,21 @@ export default function AppearanceSettings(){
       <option value="full">С названиями</option><option value="compact">Только значки</option>
      </select>
      <small>На широком экране</small>
+    </label>
+    <label>Шрифт
+     <select value={settings.font} onChange={event=>updateOption('font',event.target.value as Appearance['font'])}>
+      <option value="system">Системный</option><option value="serif">С засечками</option><option value="mono">Моноширинный</option>
+     </select>
+    </label>
+    <label>Размер текста
+     <select value={settings.textSize} onChange={event=>updateOption('textSize',event.target.value as Appearance['textSize'])}>
+      <option value="normal">Обычный</option><option value="large">Крупный</option>
+     </select>
+    </label>
+    <label>Ширина страницы
+     <select value={settings.width} onChange={event=>updateOption('width',event.target.value as Appearance['width'])}>
+      <option value="standard">Обычная</option><option value="narrow">Узкая</option><option value="wide">Широкая</option>
+     </select>
     </label>
     <label>Анимации
      <select value={settings.motion} onChange={event=>updateOption('motion',event.target.value as Appearance['motion'])}>

@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {Database,Palette,SlidersHorizontal,Smartphone,Wallet} from 'lucide-react';
 import {today,type Data,readPreference,setPreference} from './domain';
 import {requestJSON} from './hour-outbox';
@@ -9,6 +9,8 @@ import ApplePaySettings from './ApplePaySettings';
 import AppearanceSettings from './AppearanceSettings';
 import FinanceSettings from './FinanceSettings';
 import DashboardSettings from './DashboardSettings';
+import {LayoutItems} from './LayoutItems';
+import {layoutScreens,visibleItems,type LayoutScreen} from './personalization';
 
 type SettingsTab='budget'|'payments'|'data'|'appearance'|'personalization';
 const sections=[
@@ -16,8 +18,13 @@ const sections=[
  {id:'payments',label:'Apple Pay',description:'Импорт покупок с телефона',Icon:Smartphone},
  {id:'data',label:'Данные',description:'Подключения и резервные копии',Icon:Database},
  {id:'appearance',label:'Оформление',description:'Тема, цвета и интерфейс',Icon:Palette},
- {id:'personalization',label:'Персонализация',description:'Главная страница и формат',Icon:SlidersHorizontal},
+ {id:'personalization',label:'Персонализация',description:'Меню, экраны, показатели и формат',Icon:SlidersHorizontal},
 ] as const;
+
+function requestedScreen():LayoutScreen|undefined {
+ const [,tab,id]=location.hash.split('/');
+ if(tab==='personalization')return layoutScreens.find(screen=>screen.id===id)?.id??'overview';
+}
 
 export default function Preferences({data,save,busy,refreshBudget}:{
  data:Data|null;
@@ -25,15 +32,31 @@ export default function Preferences({data,save,busy,refreshBudget}:{
  busy:boolean;
  refreshBudget:()=>void;
 }) {
+ const [screen,setScreen]=useState(requestedScreen);
  const [tab,setTab]=useState<SettingsTab>(()=>{
   const saved=readPreference<string>('settingsTab','budget');
-  return sections.some(section=>section.id===saved)?saved as SettingsTab:'budget';
+  const available=visibleItems('settings');
+  return screen?'personalization':(available.includes(saved)?saved:available[0]) as SettingsTab;
  });
  const [openingDate,setOpeningDate]=useState(data?.cash?.openingDate||today());
  const [connection,setConnection]=useState('');
  const [connecting,setConnecting]=useState(false);
 
+ useEffect(()=>{
+  const match=()=>{
+   const next=requestedScreen();
+   setScreen(next);
+   if(next)setTab('personalization');
+  };
+  window.addEventListener('hashchange',match);
+  return ()=>window.removeEventListener('hashchange',match);
+ },[]);
+ const tabs=visibleItems('settings');
+ const activeTab=tabs.includes(tab)?tab:tabs[0];
+
  function selectTab(next:SettingsTab){
+  if(requestedScreen())history.replaceState(null,'','#settings');
+  setScreen(undefined);
   setTab(next);
   setPreference('settingsTab',next);
   window.scrollTo(0,0);
@@ -54,21 +77,23 @@ export default function Preferences({data,save,busy,refreshBudget}:{
   </header>
   <div className="settings-layout">
    <nav className="settings-nav" aria-label="Разделы настроек">
-    {sections.map(({id,label,description,Icon})=><button type="button" key={id}
-     aria-current={tab===id?'page':undefined} onClick={()=>selectTab(id)}>
+    {tabs.map(id=>sections.find(item=>item.id===id)!).map(({id,label,description,Icon})=><button type="button" key={id}
+     aria-current={activeTab===id?'page':undefined} onClick={()=>selectTab(id)}>
      <Icon size={19} aria-hidden="true"/><span><strong>{label}</strong><small>{description}</small></span>
     </button>)}
    </nav>
    <div className="settings-content">
-    {tab==='budget'&&(data?<div className="settings-grid">
-     <SalarySettings data={data} save={save} busy={busy}/>
-     <FinanceSettings data={data} save={save} busy={busy}/>
-     <BudgetLimits data={data} save={save} busy={busy}/>
+    {activeTab==='budget'&&(data?<div className="settings-grid">
+     <LayoutItems group="budgetSettings" items={{
+      salary:<SalarySettings data={data} save={save} busy={busy}/>,
+      finance:<FinanceSettings data={data} save={save} busy={busy}/>,
+      limits:<BudgetLimits data={data} save={save} busy={busy}/>,
+     }}/>
     </div>:<section className="panel"><p className="empty">Данные бюджета пока недоступны.</p></section>)}
-    {tab==='payments'&&<div className="settings-single"><ApplePaySettings refreshBudget={refreshBudget}/></div>}
-    {tab==='appearance'&&<div className="settings-single"><AppearanceSettings/></div>}
-    {tab==='personalization'&&<div className="settings-single"><DashboardSettings/></div>}
-    {tab==='data'&&<div className="settings-single">
+    {activeTab==='payments'&&<div className="settings-single"><ApplePaySettings refreshBudget={refreshBudget}/></div>}
+    {activeTab==='appearance'&&<div className="settings-single"><AppearanceSettings/></div>}
+    {activeTab==='personalization'&&<div className="settings-single"><DashboardSettings key={screen??'default'} initialScreen={screen}/></div>}
+    {activeTab==='data'&&<div className="settings-single">
      <section className="panel settings-data">
       <h2>Данные</h2>
       {data&&<details className="settings-disclosure">

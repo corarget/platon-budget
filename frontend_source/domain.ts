@@ -18,7 +18,7 @@ export function budgetMonth(months:Data['months'],key:string):Month {
 }
 export const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date());
 export function getDisplayPreferences():DisplayPreferences {
- const saved=readPreference<Partial<DisplayPreferences>>('displayPreferences',{});
+ const saved=readPreference<Partial<DisplayPreferences>>('displayPreferences',{})??{};
  return {
   currency:['BYN','EUR','USD','RUB'].includes(saved.currency||'')?saved.currency as DisplayPreferences['currency']:'BYN',
   rate:typeof saved.rate==='number'&&Number.isFinite(saved.rate)&&saved.rate>0?saved.rate:1,

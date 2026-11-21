@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Plus, RotateCcw, Trash2} from 'lucide-react';
-import {budgetMonth, money, monthLabel, today, type Category, type Data} from './domain';
+import {budgetMonth, money,currencyLabel, monthLabel, today, type Category, type Data} from './domain';
 import {categoryColor} from './chart-utils';
 
 type Draft = {id:number, original:string|null, name:string, limit:string, archived:boolean};
@@ -107,7 +107,7 @@ function LimitEditor({data,save,busy,month}:SettingsProps&{month:string}) {
    {archived.length>0&&<details className="settings-disclosure limit-archive">
     <summary>Архив · {archived.length}</summary>
     <p className="hint">Расходы остаются в истории. Эти категории скрыты при вводе.</p>
-    {archived.map(row=><div className="fact" key={row.id}><span>{row.name}{Number(row.limit)>0&&' · '+money(Number(row.limit))+' BYN'}</span>
+    {archived.map(row=><div className="fact" key={row.id}><span>{row.name}{Number(row.limit)>0&&' · '+money(Number(row.limit))+' '+currencyLabel()}</span>
      <button type="button" className="quiet" aria-label={'Вернуть '+row.name} onClick={()=>update(row.id,{archived:false})}><RotateCcw size={15}/> Вернуть</button></div>)}
    </details>}
    <div className="settings-actions">

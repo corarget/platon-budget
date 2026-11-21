@@ -1,8 +1,9 @@
+import {LayoutItems} from './LayoutItems';
 import {useState} from 'react';
 import {ArrowUpRight, Wallet} from 'lucide-react';
 import ExpenseBars from './ExpenseBars';
 import {dayLabel} from './DayCalendar';
-import {money,monthLabel,sum,type Data} from './domain';
+import {currencyLabel,money,monthLabel,sum,type Data} from './domain';
 import type {expenseWindow} from './expense-window';
 import {payCycle} from './paycycle';
 
@@ -13,7 +14,7 @@ export function CashPeriodCard({data,date}:{data:Data,date:string}) {
   const spent=sum(data.transactions.filter(row=>row.date.startsWith(month)&&row.date<=date));
   return <section className="panel cash-period">
    <div className="panel-heading"><h2>Потрачено за месяц</h2><Wallet size={20} aria-hidden="true"/></div>
-   <strong>{money(spent)} <small>BYN</small></strong>
+   <LayoutItems group="moneyPeriod" items={{spent:<strong>{money(spent)} <small>{currencyLabel()}</small></strong>}}/>
    <p className="hint">{monthLabel(month)} · по {dayLabel(date)}</p>
    <p className="hint">Запиши выплату, чтобы видеть баланс зарплатного периода.</p>
   <a className="secondary wide stats-link" href="#settings">Учёт зарплаты <ArrowUpRight size={17} aria-hidden="true"/></a>
@@ -21,12 +22,12 @@ export function CashPeriodCard({data,date}:{data:Data,date:string}) {
  }
  return <section className="panel cash-period">
   <div className="panel-heading"><h2>Потрачено за период</h2><Wallet size={20} aria-hidden="true"/></div>
-  <strong>{money(cycle.spent)} <small>BYN</small></strong>
   {cycle.start&&<p className="hint">Период с {dayLabel(cycle.start)} по {dayLabel(date)}</p>}
-  <dl className="cash-facts">
-   <div><dt>{cycle.balance<0?'Перерасход':'Осталось на траты'}</dt><dd className={cycle.balance<0?'cash-deficit':undefined}>{money(Math.abs(cycle.balance))} BYN</dd></div>
-   <div><dt>Отложено всего</dt><dd>{money(cycle.saved)} BYN</dd></div>
-  </dl>
+  <LayoutItems group="moneyPeriod" items={{
+   spent:<strong>{money(cycle.spent)} <small>{currencyLabel()}</small></strong>,
+   balance:<dl className="cash-facts"><div><dt>{cycle.balance<0?'Перерасход':'Осталось на траты'}</dt><dd className={cycle.balance<0?'cash-deficit':undefined}>{money(Math.abs(cycle.balance))} {currencyLabel()}</dd></div></dl>,
+   saved:<dl className="cash-facts"><div><dt>Отложено всего</dt><dd>{money(cycle.saved)} {currencyLabel()}</dd></div></dl>,
+  }}/>
   <a className="secondary wide stats-link" href="#settings">Учёт зарплаты <ArrowUpRight size={17} aria-hidden="true"/></a>
  </section>;
 }

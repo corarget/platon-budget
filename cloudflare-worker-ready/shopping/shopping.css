@@ -84,3 +84,18 @@ body:has(.shopping-page) .ledger-nav svg { fill: none; stroke: currentColor; str
  .shopping-editor-dialog { width: 100%; max-width: none; max-height: calc(100dvh - 12px); margin: auto 0 0; align-self: end; border-bottom: 0; border-radius: 18px 18px 0 0; }
  .shopping-editor-dialog .shopping-edit { grid-template-columns: minmax(0,1fr); }
 }
+
+.shopping-layout:has(.shopping-summary[hidden]) { grid-template-columns: minmax(0,1fr); }
+.shopping-layout:has(.shopping-summary[hidden]) .shopping-cart { order: 1; position: static; }
+.shopping-layout:has(.shopping-summary[hidden]) #shopping-clear { justify-self: end; }
+@media (min-width: 761px) {
+ .shopping-layout:has(.shopping-cart:first-child .shopping-summary:not([hidden])) { grid-template-columns: minmax(230px,1fr) minmax(0,1.55fr); }
+}
+@media (max-width: 470px) {
+ .shopping-page .shopping-form { grid-template-columns: minmax(0,1fr); }
+ .shopping-layout #shopping-clear { min-height: 44px; }
+ .shopping-editor-dialog { max-height: calc(100dvh - 8px); }
+ .shopping-editor-shell { padding-bottom: max(var(--card-pad),env(safe-area-inset-bottom)); }
+ .shopping-editor-dialog .shopping-edit-buttons { display: grid; grid-template-columns: minmax(0,1fr); }
+ .shopping-editor-dialog .shopping-edit-buttons button { min-width: 0; width: 100%; }
+}

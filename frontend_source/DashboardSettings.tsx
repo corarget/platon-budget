@@ -1,46 +1,33 @@
-import {useState,type DragEvent} from 'react';
-import {ArrowDown,ArrowUp,GripVertical} from 'lucide-react';
+import {useState} from 'react';
+import LayoutSettings from './LayoutSettings';
+import {layoutGroups,readChoice,type LayoutScreen} from './personalization';
 import {getDisplayPreferences,setPreference,readPreference,type DisplayPreferences} from './domain';
 
-const widgets=[
- {id:'safe',label:'Безопасно доступно сегодня',group:'Верхний блок'},
- {id:'week',label:'Расходы за 7 дней',group:'Верхний блок'},
- {id:'recent',label:'Последние расходы',group:'Нижний блок'},
- {id:'work',label:'Работа и доход',group:'Нижний блок'},
- {id:'simulator',label:'Симулятор покупки',group:'Нижний блок'},
- {id:'shopping',label:'Список покупок',group:'Нижний блок'},
-];
-const defaults={order:widgets.map(item=>item.id),hidden:[] as string[],compact:false,notifications:false};
-type Layout=typeof defaults;
-type StartPage='overview'|'analytics'|'planning'|'hours'|'money';
-const startPages:{id:StartPage,label:string}[]=[
- {id:'overview',label:'Обзор'},{id:'analytics',label:'Аналитика'},{id:'planning',label:'Планирование'},
- {id:'hours',label:'Время'},{id:'money',label:'Деньги'},
-];
-function loadLayout():Layout{
- const saved=readPreference<Partial<Layout>>('dashboardLayout',{});
- const order=Array.isArray(saved.order)?saved.order.filter(id=>widgets.some(item=>item.id===id)):[];
- for(const item of widgets)if(!order.includes(item.id))order.push(item.id);
- return {order,hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>widgets.some(item=>item.id===id)):[],compact:!!saved.compact,notifications:!!saved.notifications};
-}
+type Behavior={compact?:boolean;notifications?:boolean};
+type StartPage='overview'|'analytics'|'planning'|'hours'|'money'|'shopping';
+const startPages=layoutGroups.navigation.filter(([id])=>id!=='settings');
+const defaultViews=[
+ {key:'moneyStartView',label:'Вкладка в расходах',options:[['entry','Запись'],['report','Статистика'],['history','Все расходы']]},
+ {key:'hoursStartView',label:'Вкладка в рабочем времени',options:[['today','Запись'],['report','Статистика'],['journal','Все записи']]},
+ {key:'analyticsPeriod',label:'Период аналитики',options:[['month','Этот месяц'],['week','7 дней'],['previous','Прошлый месяц']]},
+ {key:'hoursReportDisplay',label:'Вид статистики часов',options:[['calendar','Календарь'],['trend','График']]},
+ {key:'expenseReportRange',label:'График расходов',options:[['auto','По размеру экрана'],['period','Весь период'],['week','Неделя']]},
+] as const;
 function loadStartPage():StartPage{
  const saved=readPreference<string>('startPage','overview');
- return startPages.some(item=>item.id===saved)?saved as StartPage:'overview';
+ return startPages.some(([id])=>id===saved)?saved as StartPage:'overview';
 }
-export default function DashboardSettings(){
- const [layout,setLayout]=useState(loadLayout),[display,setDisplay]=useState(getDisplayPreferences),
-  [startPage,setStartPage]=useState(loadStartPage),[message,setMessage]=useState(''),[dragging,setDragging]=useState('');
- function saveLayout(next:Layout){setLayout(next);setPreference('dashboardLayout',next)}
- function move(id:string,direction:number){
-  const index=layout.order.indexOf(id),target=index+direction;
-  if(target<0||target>=layout.order.length||widgets.find(item=>item.id===layout.order[index])?.group!==widgets.find(item=>item.id===layout.order[target])?.group)return;
-  const order=[...layout.order];[order[index],order[target]]=[order[target],order[index]];saveLayout({...layout,order});
- }
- function drop(event:DragEvent<HTMLDivElement>,target:string){
-  event.preventDefault();const source=event.dataTransfer.getData('text/plain');
-  if(!source||source===target||widgets.find(item=>item.id===source)?.group!==widgets.find(item=>item.id===target)?.group)return;
-  const order=[...layout.order],from=order.indexOf(source),to=order.indexOf(target);
-  order.splice(from,1);order.splice(to,0,source);saveLayout({...layout,order});setDragging('');
+export default function DashboardSettings({initialScreen}:{initialScreen?:LayoutScreen}){
+ const [layout,setLayout]=useState(()=>readPreference<Behavior>('dashboardLayout',{})??{});
+ const [display,setDisplay]=useState(getDisplayPreferences);
+ const [startPage,setStartPage]=useState(loadStartPage);
+ const [message,setMessage]=useState('');
+ const [views,setViews]=useState(()=>Object.fromEntries(defaultViews.map(({key,options})=>[
+  key,readChoice<string>(key,options.map(option=>option[0]),options[0][0]),
+ ])));
+ function saveBehavior(next:Behavior){
+  setLayout(next);
+  setPreference('dashboardLayout',{...readPreference('dashboardLayout',{}),...next});
  }
  function saveDisplay(next:DisplayPreferences){setDisplay(next);setPreference('displayPreferences',next)}
  async function toggleNotifications(enabled:boolean){
@@ -48,23 +35,30 @@ export default function DashboardSettings(){
    if(!('Notification' in window)){setMessage('Браузер не поддерживает уведомления.');return}
    if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'){setMessage('Разрешение на уведомления не выдано.');return}
   }
-  saveLayout({...layout,notifications:enabled});setMessage(enabled?'Уведомления о лимитах включены.':'Уведомления выключены.');
+  saveBehavior({...layout,notifications:enabled});setMessage(enabled?'Уведомления о лимитах включены.':'Уведомления выключены.');
  }
  function changeStartPage(value:StartPage){setStartPage(value);setPreference('startPage',value)}
  return <div className="extended-workspace">
+  <LayoutSettings initialScreen={initialScreen}/>
   <section className="extended-card"><h2>Поведение приложения</h2>
    <p className="hint">Выбери, с какого раздела удобнее начинать работу. Изменение применяется при следующем открытии сайта.</p>
    <div className="extended-form"><label>Страница при открытии
     <select value={startPage} onChange={event=>changeStartPage(event.target.value as StartPage)}>
-     {startPages.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+     {startPages.map(([id,label])=><option key={id} value={id}>{label}</option>)}
     </select>
-   </label></div>
+   </label>
+    {defaultViews.map(({key,label,options})=><label key={key}>{label}
+     <select value={views[key]} onChange={event=>{
+      const value=event.target.value;
+      setViews({...views,[key]:value});
+      setPreference(key,value);
+     }}>{options.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select>
+    </label>)}
+   </div>
   </section>
-  <section className="extended-card"><h2>Карточки главной страницы</h2><p className="hint">Перетаскивай карточки или меняй порядок стрелками. Скрытые карточки не удаляются — их можно вернуть.</p>
-   {['Верхний блок','Нижний блок'].map(group=><div className="dashboard-setting-group" key={group}><h3>{group}</h3><div className="dashboard-widget-list">{layout.order.filter(id=>widgets.find(item=>item.id===id)?.group===group).map(id=>{const item=widgets.find(row=>row.id===id)!;return <div key={id} className={'dashboard-widget'+(dragging===id?' dragging':'')} draggable onDragStart={event=>{event.dataTransfer.setData('text/plain',id);setDragging(id)}} onDragOver={event=>event.preventDefault()} onDrop={event=>drop(event,id)} onDragEnd={()=>setDragging('')}><label><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event=>saveLayout({...layout,hidden:event.target.checked?layout.hidden.filter(value=>value!==id):[...layout.hidden,id]})}/>{item.label}</label><small><GripVertical size={13}/> Перетащить</small><span><button type="button" aria-label="Переместить выше" onClick={()=>move(id,-1)}><ArrowUp size={14}/></button> <button type="button" aria-label="Переместить ниже" onClick={()=>move(id,1)}><ArrowDown size={14}/></button></span></div>})}</div></div>)}
-   <label className="extended-row"><span>Компактный режим</span><input type="checkbox" checked={layout.compact} onChange={event=>saveLayout({...layout,compact:event.target.checked})}/></label>
-   <label className="extended-row"><span>Уведомлять при достижении 90% лимита и при перерасходе</span><input type="checkbox" checked={layout.notifications} onChange={event=>toggleNotifications(event.target.checked)}/></label>
-   <button type="button" className="quiet" onClick={()=>saveLayout(defaults)}>Сбросить расположение</button>
+  <section className="extended-card"><h2>Обзор и уведомления</h2>
+   <label className="extended-row"><span>Компактные карточки на обзоре</span><input type="checkbox" checked={!!layout.compact} onChange={event=>saveBehavior({...layout,compact:event.target.checked})}/></label>
+   <label className="extended-row"><span>Уведомлять при достижении 90% лимита и при перерасходе</span><input type="checkbox" checked={!!layout.notifications} onChange={event=>toggleNotifications(event.target.checked)}/></label>
   </section>
   <section className="extended-card"><h2>Валюта и формат чисел</h2><p className="hint">Все суммы хранятся в BYN. Для другой валюты укажи курс: сколько единиц выбранной валюты соответствует 1 BYN.</p>
    <div className="extended-form">
