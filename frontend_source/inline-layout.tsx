@@ -1,7 +1,7 @@
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
 import {ArrowDown,ArrowUp,Check,ChevronRight,EyeOff,X} from 'lucide-react';
 import {
- canHide,canMoveItem,getLayout,layoutGroups,readLayouts,saveLayouts,subscribeLayouts,visibleItems,
+ canHide,canMoveItem,getLayout,layoutGroups,layoutScreens,readLayouts,saveLayouts,subscribeLayouts,visibleItems,
  type CardSize,type Group,type Layout,
 } from './personalization';
 
@@ -16,7 +16,7 @@ const sizeChoices:{id:CardSize;label:string}[]=[
  {id:'two-thirds',label:'2/3'},{id:'full',label:'На всю ширину'},
 ];
 
-function groupLabel(group:Group){return layoutGroups[group].map(([,label])=>label).join(' · ')}
+function groupLabel(group:Group){return layoutScreens.flatMap(screen=>screen.groups).find(([id])=>id===group)?.[1]??'Настройка поля'}
 
 export function InlineLayoutProvider({editing,children}:{editing:boolean;children:ReactNode}){
  const [picker,setPicker]=useState<PickerState|null>(null);
