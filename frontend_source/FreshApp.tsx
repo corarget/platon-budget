@@ -79,7 +79,14 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  const [expandedTypes,setExpandedTypes]=useState(false),[view,setView]=useState('entry'),[historyFilter,setHistoryFilter]=useState<ExpenseFilter>(emptyFilter),[amount,setAmount]=useState(()=>parseAmount(savedDraft.amount)?.toFixed(2).replace('.', ',')??savedDraft.amount),[category,setCategory]=useState(''),[date,setDate]=useState(savedDraft.amount?savedDraft.date:today()),[note,setNote]=useState(savedDraft.note),[edit,setEdit]=useState<Tx|null>(null),[message,setMessage]=useState(''),[periodStart,setPeriodStart]=useState<string|null>(null);
  useLayoutEffect(()=>{
   if(!active)return;
-  const initialView=()=>{setView(location.hash==='#money/history'?'history':readChoice('moneyStartView',['entry','report','history'],'entry'));setHistoryFilter(emptyFilter);setEdit(null)};
+  const initialView=()=>{
+   const [,requested]=location.hash.split('/');
+   const next=requested==='entry'||requested==='report'||requested==='history'
+    ?requested:readChoice('moneyStartView',['entry','report','history'],'entry');
+   setView(next);
+   setHistoryFilter(emptyFilter);
+   setEdit(null);
+  };
   initialView();
   window.addEventListener('hashchange',initialView);
   return ()=>window.removeEventListener('hashchange',initialView);
