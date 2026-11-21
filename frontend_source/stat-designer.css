@@ -1,0 +1,92 @@
+.design-dialog.metrics-dialog {width:min(980px,calc(100% - 32px));max-height:90dvh}
+.layout-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.layout-filters label,.stat-inspector-fields label {display:grid;gap:6px;min-width:0;color:var(--muted);font-size:13px;font-weight:650}
+.layout-filters label :is(input,select),.stat-inspector-fields label :is(input,select) {margin-top:0;color:var(--ink)}
+.layout-results + .layout-results {margin-top:16px}
+.layout-results h3 {margin:0 0 7px}
+.widget-visibility small {display:block;margin-top:3px;color:var(--muted);font-size:11px;font-weight:500}
+
+.saved-stats {margin-bottom:var(--gap)}
+.saved-stats-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.saved-stats-heading h2 {font-size:16px;letter-spacing:-.025em}
+.saved-stats-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.saved-stats-grid>[data-width="full"] {grid-column:1/-1}
+.stat-tile {
+ min-width:0;padding:var(--card-pad);border:1px solid var(--line);border-radius:var(--radius);
+ background:var(--panel);color:var(--ink);
+}
+.stat-tile-heading {display:flex;align-items:center;gap:8px;min-width:0}
+.stat-tile-heading h3 {flex:1;min-width:0;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.stat-tile-icon {display:grid;place-items:center;width:33px;height:33px;flex:none;border-radius:var(--control-radius);background:var(--accent-soft);color:var(--accent)}
+.stat-tile-edit {min-height:38px;flex:none;padding-inline:6px}
+.stat-amount {margin-top:9px;font-size:clamp(25px,4vw,37px);font-weight:750;letter-spacing:-.055em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.13}
+.stat-range {margin-top:5px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.stat-comparison {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;color:var(--muted);font-size:12px}
+.stat-comparison strong {color:var(--ink);font-variant-numeric:tabular-nums}
+.stat-figure {margin:14px 0 0}
+.stat-bars {display:flex;align-items:flex-end;gap:3px;height:76px;padding:0 0 3px;border-bottom:1px solid var(--line)}
+.stat-bars>span {flex:1;max-width:40px;border-radius:4px 4px 1px 1px;background:var(--action)}
+.stat-figure figcaption {display:flex;justify-content:space-between;margin-top:4px;color:var(--muted);font-size:11px}
+
+.stat-mode,.stat-filters {display:flex;flex-wrap:wrap;gap:5px}
+.stat-mode {margin-bottom:14px}
+.stat-mode button,.stat-filters button {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 9px;
+ border:1px solid var(--line);border-radius:var(--control-radius);background:var(--surface);color:var(--ink);font-size:12px;font-weight:680;
+}
+.stat-mode button {min-height:41px;padding-inline:12px}
+.stat-mode button span {color:var(--muted);font-variant-numeric:tabular-nums}
+.stat-mode button[aria-pressed="true"],.stat-filters button[aria-pressed="true"] {background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+.stat-status {
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;padding:9px 11px;
+ border:1px solid var(--line);border-radius:var(--control-radius);background:var(--surface);color:var(--ink);font-size:13px;
+}
+.stat-studio {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:16px}
+.stat-library {min-width:0}
+.stat-search {position:relative;display:flex;align-items:center;width:100%;color:var(--muted)}
+.stat-search svg {position:absolute;left:11px;pointer-events:none}
+.stat-search input {width:100%;padding-inline-start:35px}
+.stat-filters {margin:10px 0}
+.stat-list {display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.stat-list-button {
+ display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:57px;padding:7px 9px;
+ border:1px solid var(--line);border-radius:var(--control-radius);background:var(--panel);color:var(--ink);
+ font-size:14px;font-weight:650;text-align:left;
+}
+.stat-list-button:hover,.stat-list-button[aria-pressed="true"] {border-color:var(--accent-line);background:var(--accent-soft)}
+.stat-list-button>span:not(.stat-tile-icon) {flex:1;min-width:0;overflow-wrap:anywhere}
+.stat-list-button small {display:block;margin-top:3px;color:var(--muted);font-size:11px;font-weight:500;line-height:1.35}
+.stat-list-button>svg {color:var(--muted)}
+.stat-saved-row {display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--surface)}
+.stat-saved-row .stat-list-button {border-color:transparent}
+.stat-inspector {min-width:0;padding:13px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.stat-inspector h3 {font-size:14px;margin-bottom:8px}
+.stat-inspector .stat-tile h3,.stat-awaiting h3 {margin-bottom:0}
+.stat-inspector .stat-tile {padding:12px}
+.stat-awaiting {display:grid;justify-items:center;align-content:center;gap:9px;min-height:210px;padding:15px;text-align:center}
+.stat-awaiting svg {color:var(--accent)}
+.stat-awaiting p,.stat-empty {color:var(--muted);font-size:13px;line-height:1.5}
+.stat-empty {padding:12px 5px}
+.stat-inspector-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat-title-field {grid-column:1/-1}
+.stat-compare-toggle {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font-size:13px;font-weight:630}
+.stat-compare-toggle small {display:block;margin-top:2px;color:var(--muted);font-size:11px;font-weight:480}
+.stat-compare-toggle input {width:19px;height:19px;min-height:0;flex:none;margin:0;accent-color:var(--action)}
+.stat-form-actions {display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.stat-form-actions .stat-remove {color:var(--danger)}
+.stat-inspector .stat-back {display:none}
+
+@media(max-width:760px){
+ .design-dialog.metrics-dialog {width:100%;max-height:92dvh}
+ .saved-stats-grid,.stat-studio {grid-template-columns:minmax(0,1fr)}
+ .stat-studio:not([data-editing]) .stat-inspector,.stat-studio[data-editing] .stat-library {display:none}
+ .stat-mode button,.stat-filters button {min-height:42px}
+ .stat-inspector .stat-back {display:inline-flex;margin:0 0 5px -6px}
+ .stat-inspector {padding:11px}
+ .stat-list-button {min-height:58px}
+ .design-dialog.metrics-dialog .customize-close {flex:none}
+}
+@media(max-width:380px){
+ .stat-inspector-fields,.layout-filters {grid-template-columns:minmax(0,1fr)}
+ .design-dialog .customize-tabs button {font-size:11px}
+}
