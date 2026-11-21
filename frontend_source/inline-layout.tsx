@@ -1,8 +1,8 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
-import {ArrowDown,ArrowUp,ChevronRight,EyeOff,X} from 'lucide-react';
+import {ArrowDown,ArrowUp,ChevronDown,ChevronRight,EyeOff,X} from 'lucide-react';
 import {
  canHide,canMoveItem,getLayout,layoutEntries,layoutScreens,moveWidget,readLayouts,saveLayouts,subscribeLayouts,
- type CardSize,type Group,type Layout,
+ type CardSize, type Group, type Layout,
 } from './personalization';
 
 type PickerState={group:Group;id:string;available:string[]};
@@ -14,13 +14,15 @@ type InlineLayoutContextValue={
  hiddenTitle:string;
 };
 const InlineLayoutContext=createContext<InlineLayoutContextValue>({editing:false,openPicker:()=>{},hideWidget:()=>{},undo:()=>{},hiddenTitle:''});
-const sizeChoices:{id:CardSize;label:string}[]=[
- {id:'auto',label:'По умолчанию'},{id:'half',label:'Половина'},{id:'full',label:'На всю ширину'},
+const sizeChoices:{id:CardSize;label:string;description:string}[]=[
+ {id:'auto',label:'Авто',description:'Подстроить под экран'},
+ {id:'half',label:'Половина',description:'Две карточки в строке'},
+ {id:'full',label:'На всю ширину',description:'Одна большая карточка'},
 ];
 
 function groupLabel(group:Group){
  return layoutScreens.flatMap<readonly [Group,string]>(screen=>screen.groups)
-  .find(([id])=>id===group)?.[1]??'Настройка поля';
+  .find(([id])=>id===group)?.[1]??'Блок на экране';
 }
 
 export function InlineLayoutProvider({editing,children}:{editing:boolean;children:ReactNode}){
@@ -46,7 +48,7 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
   const next=readLayouts();
   next[group]=layout;
   const saved=saveLayouts(next);
-  setMessage(saved?'':'Не удалось сохранить настройки экрана.');
+  setMessage(saved?'':'Не удалось сохранить изменения. Попробуй ещё раз.');
   return saved;
  }
  function replace(nextId:string){
@@ -60,7 +62,6 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
   const hidden=new Set(layout.hidden);
   const sizes={...(layout.sizes||{})};
   if(hidden.has(nextId)&&!canHide(group,id))return;
-  if(!canMoveItem(group,id)||!canMoveItem(group,nextId))return;
   [order[from],order[to]]=[order[to],order[from]];
   if(hidden.delete(nextId))hidden.add(id);
   const currentSize=sizes[id],nextSize=sizes[nextId];
@@ -83,7 +84,7 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
    setLastHidden({group,id,title:layoutEntries(group).find(([key])=>key===id)?.[1]??id});
    setPicker(null);
   }else if(!picker){
-   window.dispatchEvent(new CustomEvent('platon-save-error',{detail:'Виджет не удалось убрать.'}));
+   window.dispatchEvent(new CustomEvent('platon-save-error',{detail:'Не получилось убрать блок.'}));
   }
  }
  function undo(){
@@ -118,34 +119,47 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
     const {left,right,top,bottom}=event.currentTarget.getBoundingClientRect();
     if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)setPicker(null);
    }}}>
+   <div className="inline-picker-handle"/>
+   <header className="inline-picker-heading">
+    <div><span>{groupLabel(picker.group)}</span><h2 id="inline-picker-title">{label}</h2></div>
+    <button type="button" className="inline-picker-close" aria-label="Закрыть" autoFocus onClick={()=>setPicker(null)}><X size={18}/></button>
+   </header>
 
-    <div className="inline-picker-handle"/>
-    <header className="inline-picker-heading">
-     <div><span>{groupLabel(picker.group)}</span><h2 id="inline-picker-title">{label}</h2></div>
-     <button type="button" className="inline-picker-close" aria-label="Закрыть" autoFocus onClick={()=>setPicker(null)}><X size={18}/></button>
-    </header>
-    {!!options.length&&<details className="widget-replacements"><summary>Заменить виджет</summary><div className="inline-picker-options">
+   <section className="inline-picker-section">
+    <div className="inline-picker-section-heading"><div><h3>Положение</h3><p>{position>=0?'Блок '+(position+1)+' из '+movable.length:'Этот блок закреплён на своём месте'}</p></div></div>
+    <div className="inline-picker-position">
+     <button type="button" disabled={position<=0} onClick={()=>move(-1)}><ArrowUp size={17}/> Переместить выше</button>
+     <button type="button" disabled={position<0||position>=movable.length-1} onClick={()=>move(1)}><ArrowDown size={17}/> Переместить ниже</button>
+    </div>
+   </section>
+
+   {['overview','analytics'].includes(picker.group)&&<section className="inline-picker-section">
+    <div className="inline-picker-section-heading"><div><h3>Размер карточки</h3><p>На компьютере. На телефоне карточки подстраиваются автоматически.</p></div></div>
+    <div className="inline-picker-size">
+     {sizeChoices.map(choice=><button type="button" key={choice.id} aria-pressed={currentSize===choice.id} onClick={()=>setSize(choice.id)}>
+      <strong>{choice.label}</strong><small>{choice.description}</small>
+     </button>)}
+    </div>
+   </section>}
+
+   {!!options.length&&<details className="inline-picker-advanced">
+    <summary><span><strong>Заменить этот блок</strong><small>Поменять его местами с другим блоком</small></span><ChevronDown size={17}/></summary>
+    <div className="inline-picker-options">
      {options.map(id=>{
       const optionLabel=groupItems.find(([key])=>key===id)?.[1]??id;
       const isHidden=layout.hidden.includes(id);
       return <button type="button" key={id} className="inline-picker-option" onClick={()=>replace(id)}>
-       <span><b>{optionLabel}</b><small>{isHidden?'Скрыто · заменить текущее поле':'Поменять местами с этим полем'}</small></span>
+       <span><b>{optionLabel}</b><small>{isHidden?'Скрытый блок':'Поменять местами'}</small></span>
        <ChevronRight size={17} aria-hidden="true"/>
       </button>;
      })}
-    </div></details>}
-    {['overview','analytics'].includes(picker.group)&&<div className="inline-picker-size">
-     <span>Ширина на компьютере</span>
-     <div>{sizeChoices.map(choice=><button type="button" key={choice.id} aria-pressed={currentSize===choice.id} onClick={()=>setSize(choice.id)}>{choice.label}</button>)}</div>
-    </div>}
-    {message&&<p className="inline-picker-error" role="alert">{message}</p>}
-    <footer className="inline-picker-footer">
-     <div className="inline-picker-position">
-      <button type="button" disabled={position<=0} onClick={()=>move(-1)}><ArrowUp size={15}/> Выше</button>
-      <button type="button" disabled={position<0||position>=movable.length-1} onClick={()=>move(1)}><ArrowDown size={15}/> Ниже</button>
-     </div>
-     <button type="button" className="inline-picker-hide" disabled={!canHide(picker.group,picker.id)} onClick={()=>hideWidget(picker.group,picker.id)}><EyeOff size={15}/> Убрать с экрана</button>
-    </footer>
+    </div>
+   </details>}
+   {message&&<p className="inline-picker-error" role="alert">{message}</p>}
+   <footer className="inline-picker-footer">
+    <button type="button" className="inline-picker-hide" disabled={!canHide(picker.group,picker.id)}
+     onClick={()=>hideWidget(picker.group,picker.id)}><EyeOff size={16}/> Убрать блок с экрана</button>
+   </footer>
   </dialog>}
  </InlineLayoutContext.Provider>;
 }

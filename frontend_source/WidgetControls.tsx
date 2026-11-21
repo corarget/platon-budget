@@ -2,7 +2,7 @@ import {useRef,type PointerEvent} from 'react';
 import {GripVertical,Minus} from 'lucide-react';
 import {canHide,canMoveItem,getLayout,moveWidget,readLayouts,saveLayouts,type Group} from './personalization';
 
-export function WidgetControls({group,id,title,available,open,hide}:{
+export function WidgetControls({group,id,title,available,open,hide}:{ 
  group:Group;id:string;title:string;available:string[];open:()=>void;hide:()=>void;
 }){
  const drag=useRef<{pointer:number;x:number;y:number;source:HTMLElement;target?:HTMLElement;moved:boolean}|null>(null);
@@ -54,19 +54,22 @@ export function WidgetControls({group,id,title,available,open,hide}:{
    const layouts=readLayouts(),layout=getLayout(group,layouts);
    const next=moveWidget(group,layout,available,id,target);
    if(next!==layout&&!saveLayouts({...layouts,[group]:next})){
-    window.dispatchEvent(new CustomEvent('platon-save-error',{detail:'Порядок виджетов не сохранился.'}));
+    window.dispatchEvent(new CustomEvent('platon-save-error',{detail:'Порядок блоков не сохранился.'}));
    }
   }
  }
 
  return <div className="widget-controls" data-widget-controls>
-  {canHide(group,id)&&<button type="button" className="widget-control widget-dismiss" aria-label={'Убрать «'+title+'»'}
-   title="Убрать с экрана" onClick={hide}><Minus size={17} aria-hidden="true"/></button>}
-  {canMoveItem(group,id)&&<button type="button" className="widget-control widget-grab" aria-label={'Переместить «'+title+'»'}
-   title="Перетащи виджет или нажми, чтобы переместить" onPointerDown={start} onPointerMove={track} onPointerUp={finish}
+  {canHide(group,id)&&<button type="button" className="widget-control widget-dismiss"
+   aria-label={'Убрать «'+title+'» с экрана'} title="Убрать блок с экрана" onClick={hide}>
+   <Minus size={16} aria-hidden="true"/><span>Убрать</span>
+  </button>}
+  {canMoveItem(group,id)&&<button type="button" className="widget-control widget-grab"
+   aria-label={'Переместить «'+title+'»'} title="Перетащи, чтобы изменить порядок, или нажми для точной настройки"
+   onPointerDown={start} onPointerMove={track} onPointerUp={finish}
    onPointerCancel={()=>{suppressClick.current=!!drag.current?.moved;clear()}} onLostPointerCapture={clear}
    onClick={event=>{if(event.detail&&suppressClick.current){event.preventDefault();suppressClick.current=false;return}open()}}>
-   <GripVertical size={17} aria-hidden="true"/>
+   <GripVertical size={16} aria-hidden="true"/><span>Переместить</span>
   </button>}
  </div>;
 }

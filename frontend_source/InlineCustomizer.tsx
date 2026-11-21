@@ -18,7 +18,7 @@ type DesignContext={
 const ScreenCustomization=createContext<DesignContext|null>(null);
 type Sheet={page:string;id?:string};
 
-export function CustomizeScreenButton({label='Настроить'}:{label?:string}={}){
+export function CustomizeScreenButton({label='Настроить экран'}:{label?:string}={}){
  const editor=useContext(ScreenCustomization);
  if(!editor||editor.editing)return null;
  return <button type="button" className="customize-launch secondary" onClick={editor.begin}>
@@ -31,14 +31,18 @@ export function WidgetToolbar(){
  const {hiddenTitle,undo}=useInlineLayout();
  if(!editor?.editing)return null;
  return <div className="widget-toolbar">
+  <div className="widget-toolbar-copy">
+   <span className="widget-toolbar-kicker">РЕЖИМ РЕДАКТИРОВАНИЯ</span>
+   <strong>Настрой этот экран</strong>
+   <p>Нажми на карточку, чтобы изменить её. Перетаскивай «Переместить», чтобы поменять порядок.</p>
+  </div>
   <div className="widget-toolbar-actions">
-   <button type="button" className="secondary" onClick={editor.add}><Plus size={17} aria-hidden="true"/> Виджет</button>
-   <button type="button" className="quiet" onClick={editor.appearance}>Внешний вид</button>
+   <button type="button" className="secondary" onClick={editor.add}><Plus size={17} aria-hidden="true"/> Добавить блок</button>
+   <button type="button" className="quiet" onClick={editor.appearance}>Оформление</button>
    <button type="button" className="primary widget-done" onClick={editor.finish}><Check size={16} aria-hidden="true"/> Готово</button>
   </div>
-  {hiddenTitle?<div className="widget-undo" role="status"><span>Убран «{hiddenTitle}»</span>
-   <button type="button" className="quiet" onClick={undo}><RotateCcw size={15} aria-hidden="true"/> Вернуть</button></div>:
-   <p>Перетащи за ручку или нажми на виджет.</p>}
+  {hiddenTitle&&<div className="widget-undo" role="status"><span>Скрыт блок «{hiddenTitle}»</span>
+   <button type="button" className="quiet" onClick={undo}><RotateCcw size={15} aria-hidden="true"/> Вернуть</button></div>}
  </div>;
 }
 
@@ -93,14 +97,14 @@ export default function InlineCustomizer({page,editing,onEditingChange,children,
  function restore(group:Group,id:string){
   const current=readLayouts(),layout=getLayout(group,current);
   if(saveLayouts({...current,[group]:{...layout,hidden:layout.hidden.filter(item=>item!==id)}}))setSheet(null);
-  else setError('Виджет не удалось вернуть. Попробуй ещё раз.');
+  else setError('Не получилось вернуть блок. Попробуй ещё раз.');
  }
  function saveCard(card:StatCard){
   if(!statScreen)return;
   const current=readStatLayouts()[statScreen]??[];
   const next=current.some(item=>item.id===card.id)?current.map(item=>item.id===card.id?card:item):[...current,card];
   if(writeStatCards(statScreen,next))setSheet(null);
-  else setError('Виджет не сохранился. Попробуй ещё раз.');
+  else setError('Не получилось сохранить блок. Попробуй ещё раз.');
  }
  const initial=sheet?.id?cards.find(card=>card.id===sheet.id):undefined;
  return <ScreenCustomization.Provider value={{
@@ -116,11 +120,13 @@ export default function InlineCustomizer({page,editing,onEditingChange,children,
     if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)setSheet(null);
    }}>
    <header className="customize-heading">
-    <h2 id="widget-sheet-title">{initial?'Настроить виджет':'Добавить виджет'}</h2>
+    <div><span className="customize-kicker">{initial?'ИЗМЕНЕНИЕ БЛОКА':'НАСТРОЙКА ЭКРАНА'}</span>
+     <h2 id="widget-sheet-title">{initial?'Настроить блок':'Добавить блок'}</h2></div>
     <button type="button" className="quiet customize-close" autoFocus aria-label="Закрыть" onClick={()=>setSheet(null)}><X size={21}/></button>
    </header>
    <div className="customize-content">
-    <StatDesigner source={statSource} initial={initial} catalogEnabled={!!statScreen} hidden={hidden} onRestore={restore} onSave={saveCard}/>
+    <StatDesigner key={sheet?.id??'new-widget'} source={statSource} initial={initial} catalogEnabled={!!statScreen}
+     hidden={hidden} onRestore={restore} onSave={saveCard}/>
     {error&&<p className="customize-error" role="alert">{error}</p>}
    </div>
   </dialog>}
