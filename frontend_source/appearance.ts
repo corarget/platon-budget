@@ -16,12 +16,15 @@ export type Appearance = {
  corners:'square'|'soft'|'rounded';
  navigation:'full'|'compact';
  motion:'full'|'reduced';
+ font:'system'|'serif'|'mono';
+ textSize:'normal'|'large';
+ width:'standard'|'narrow'|'wide';
 };
 
 export const appearanceKey = 'platon.appearance.v1';
 export const defaultAppearance:Appearance = {
  mode:'light',accent:'blue',custom:accents[0].color,
- density:'comfortable',corners:'soft',navigation:'full',motion:'full',
+ density:'comfortable',corners:'soft',navigation:'full',motion:'full',font:'system',textSize:'normal',width:'standard',
 };
 
 export function isColor(value:unknown):value is string {
@@ -40,6 +43,9 @@ export function readAppearance():Appearance {
    corners:['square','soft','rounded'].includes(saved?.corners)?saved.corners:'soft',
    navigation:saved?.navigation==='compact'?'compact':'full',
    motion:saved?.motion==='reduced'?'reduced':'full',
+   font:saved?.font==='serif'||saved?.font==='mono'?saved.font:'system',
+   textSize:saved?.textSize==='large'?'large':'normal',
+   width:saved?.width==='narrow'||saved?.width==='wide'?saved.width:'standard',
   };
  } catch {
   return defaultAppearance;
@@ -88,6 +94,9 @@ function applyAppearance(settings:Appearance) {
  root.dataset.corners=settings.corners;
  root.dataset.navigation=settings.navigation;
  root.dataset.motion=settings.motion;
+ root.dataset.font=settings.font;
+ root.dataset.textSize=settings.textSize;
+ root.dataset.contentWidth=settings.width;
  root.style.setProperty('--action',choice);
  root.style.setProperty('--action-ink',ink);
  root.style.setProperty('--action-hover',mix(choice,ink==='#ffffff'?'#000000':'#ffffff',.14));

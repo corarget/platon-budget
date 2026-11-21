@@ -1,3 +1,4 @@
+import {LayoutItems} from './LayoutItems';
 import {useMemo,useState,type ReactNode} from 'react';
 import {dayLabel} from './DayCalendar';
 import {groupByDay,money,currencyLabel,sum,today,type Tx} from './domain';
@@ -39,7 +40,7 @@ export default function ExpenseHistory({transactions,initialFilter,renderExpense
  }
  return <section className="panel journal-panel finance-journal">
   <div className="panel-heading journal-header">
-   <div><h2>Журнал расходов</h2><p className="hint" role="status">{results.length} записей · {money(total)} {currencyLabel()}</p></div>
+   <div><h2>Журнал расходов</h2><p className="hint layout-inline-facts" role="status"><LayoutItems group="moneyHistory" items={{count:<span>{results.length} записей</span>,total:<span>{money(total)} {currencyLabel()}</span>}}/></p></div>
    <div className="history-filters">
     <label>Поиск<input type="search" placeholder="Категория, примечание или дата" value={filter.query}
      onChange={e=>apply({...filter,query:e.target.value})}/></label>
@@ -52,8 +53,8 @@ export default function ExpenseHistory({transactions,initialFilter,renderExpense
      <label>По дату<input type="date" value={filter.to} onChange={e=>apply({...filter,to:e.target.value})}/></label>
     </div>
     <div className="history-pair">
-     <label>От, {currencyLabel()}<input type="number" min="0" step=".01" value={filter.min} onChange={e=>apply({...filter,min:e.target.value})}/></label>
-     <label>До, {currencyLabel()}<input type="number" min="0" step=".01" value={filter.max} onChange={e=>apply({...filter,max:e.target.value})}/></label>
+     <label>От, BYN<input type="number" min="0" step=".01" value={filter.min} onChange={e=>apply({...filter,min:e.target.value})}/></label>
+     <label>До, BYN<input type="number" min="0" step=".01" value={filter.max} onChange={e=>apply({...filter,max:e.target.value})}/></label>
     </div>
     <div className="history-actions">
      <button type="button" className="secondary mini" onClick={()=>apply(emptyFilter)}>Сбросить</button>
@@ -63,7 +64,7 @@ export default function ExpenseHistory({transactions,initialFilter,renderExpense
   </div>
   <div className="journal-days">{groupByDay(results.slice(0,limit)).map(([day,items])=>
    <section className="journal-day" key={day}>
-    <header><h3>{dayLabel(day)} {day.slice(0,4)}</h3><b>{money(sum(items))} {currencyLabel()}</b></header>
+    <header><h3>{dayLabel(day)} {day.slice(0,4)}</h3><LayoutItems group="moneyHistory" items={{dayTotal:<b>{money(sum(items))} {currencyLabel()}</b>}}/></header>
     <div className="record-list">{items.map(item=>renderExpense(item,true))}</div>
    </section>)}
    {results.length>limit&&<button type="button" className="secondary" onClick={()=>setLimit(value=>value+pageSize)}>Показать ещё</button>}

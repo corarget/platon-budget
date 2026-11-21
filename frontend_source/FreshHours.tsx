@@ -1,3 +1,5 @@
+import {hasVisibleItems,readChoice,visibleItems} from './personalization';
+import {LayoutItems} from './LayoutItems';
 import {SquarePen,ChartNoAxesColumnIncreasing,List,ArrowUpRight, CalendarRange, Clock3} from 'lucide-react';
 import WorkspaceHeader from './WorkspaceHeader';
 import EntryScreen,{EntryComposer} from './EntryScreen';
@@ -29,8 +31,8 @@ export default function FreshHours({budget,active,reopen,onOverview}:{budget:Dat
  const [expandedTypes,setExpandedTypes]=useState(false),[addingType,setAddingType]=useState(false),[newType,setNewType]=useState(''),[typeBusy,setTypeBusy]=useState(false),[pending,setPending]=useState<Row|null>(()=>readPreference('hoursPending',null));
  const [data,setData]=useState<any>(snapshot?.data||null),[recent,setRecent]=useState<Row[]>(snapshot?.recent||[]),[view,setView]=useState('today'),[selected,setSelected]=useState(()=>readPreference('hoursMonth',today().slice(0,7))),[day,setDay]=useState<number|null>(null),[draft,setDraft]=useState<HourDraft>(initialHourDraft),[editing,setEditing]=useState<Row|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[note,setNote]=useState(''),[stamp,setStamp]=useState(snapshot?.stamp||''),[source,setSource]=useState(''),[connected,setConnected]=useState(!!snapshot?.connected),[offline,setOffline]=useState(!navigator.onLine);const lock=useRef(false), beforeEdit=useRef<HourDraft|null>(null),draftDay=useRef(today());
  const [editedRowKey,setEditedRowKey]=useState('');
- const [reportDisplay,setReportDisplay]=useState<'calendar'|'trend'>('calendar');
- useLayoutEffect(()=>{if(active){changeView('today');setDay(null)}},[active,reopen]);
+ const [reportDisplay,setReportDisplay]=useState<'calendar'|'trend'>(()=>readChoice('hoursReportDisplay',['calendar','trend'] as const,'calendar'));
+ useLayoutEffect(()=>{if(active){setReportDisplay(readChoice('hoursReportDisplay',['calendar','trend'] as const,'calendar'));changeView(readChoice('hoursStartView',['today','report','journal'],'today'));setDay(null)}},[active,reopen]);
  useEffect(()=>{setPreference('hoursMonth',selected);setDay(null)},[selected]);
  const adopt=(r:any,response:Response)=>{setConnected(!!r.connected||!!r.saved);setOffline(response.headers.get('X-Platon-Offline')==='1');if(r.data?.schemaVersion===1){const stamp=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Minsk'});setData(r.data);setRecent(r.recent||[]);
  const rows:Row[]=Array.isArray(r.data.entries)?r.data.entries:r.recent||[];
@@ -172,24 +174,22 @@ export default function FreshHours({budget,active,reopen,onOverview}:{budget:Dat
  {view==='today'&&<EntryScreen type="hours"
  composer={<EntryComposer id="hour-form" title={editing?'Изменить запись':'Записать время'} icon={Clock3}>{!editing&&unfinishedRow&&<div className="pending-session"><div><b>Не завершено: {unfinishedRow.start}</b><span>{unfinishedRow.date} · {unfinishedRow.category}</span></div><button type="button" className="secondary mini" onClick={()=>{const row=editable(unfinishedRow);if(row)editRow(row,'pending')}}>Завершить</button></div>}{editing&&!editing.end&&<div className="pending-session"><div><b>Начало уже в таблице: {editing.start}</b><span>Укажи конец — обновим эту же строку</span></div></div>}{!editing&&pending&&!all.some(row=>sameStart(pending,row))&&<div className="pending-session"><div><b>Начато в {pending.start}</b><span>{pending.date===today()?'Сегодня':new Date(pending.date+'T12:00').toLocaleDateString('ru-RU')} · допиши конец, когда закончишь</span></div><button className="quiet" type="button" onClick={()=>{setPending(null);setPreference('hoursPending',null);setDraft(d=>({...d,start:'',end:'',requestId:undefined,endAutofilled:false}));setNote('Начатая запись отменена')}}>Отменить начало</button></div>}{hourForm}</EntryComposer>}
  queue={outbox}
- journal={<section className="entry-journal"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{todayRows.length} записей · {data?dur(td?.minutes||0):'…'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section>}
- summary={<aside className="entry-summary" aria-label="Сводка времени">
-  <section className="quick-metrics" aria-label="Краткая сводка времени">
-   <div className="quick-metric"><Clock3 size={16} aria-hidden="true"/><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>
-   <div className="quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>За неделю</h2><strong>{data?formatHourClock(minutesThisWeek(months,today())):'—'}</strong></div>
-  </section>
-  <div className="time-overview">
-  <section className="hours-month-card">
+ journal={<LayoutItems group="hoursEntry" items={{journal:<section className="entry-journal"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{todayRows.length} записей · {data?dur(td?.minutes||0):'…'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section>}}/>}
+ summary={hasVisibleItems('hoursEntry','journal')&&<aside className="entry-summary personalized-entry-summary" aria-label="Сводка времени">
+  <LayoutItems group="hoursEntry" items={{
+   today:<div className="quick-metric"><Clock3 size={16} aria-hidden="true"/><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>,
+   week:<div className="quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>За неделю</h2><strong>{data?formatHourClock(minutesThisWeek(months,today())):'—'}</strong></div>,
+   month:  <section className="hours-month-card">
    <div className="panel-heading"><h2>За месяц</h2><span>{monthLabel(today().slice(0,7))}</span></div>
-   <strong className="hours-month-number">{data?dur(current?.minutes||0):'—'}</strong>
-   <dl className="hours-overview-totals">
-    <div><dt>Оценка заработка</dt><dd>{data?Math.round((current?.minutes||0)/60)*3+' €':'—'}</dd></div>
-    <div><dt>Рабочих дней</dt><dd>{data?current?.activeDays||0:'—'}</dd></div>
-    <div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round((current?.minutes||0)/Math.max(current?.activeDays||0,1))):'—'}</dd></div>
-   </dl>
+   <LayoutItems group="hoursMonth" items={{
+    total:<strong className="hours-month-number">{data?dur(current?.minutes||0):'—'}</strong>,
+    earnings:<dl className="hours-overview-totals"><div><dt>Оценка заработка</dt><dd>{data?Math.round((current?.minutes||0)/60)*3+' €':'—'}</dd></div></dl>,
+    days:<dl className="hours-overview-totals"><div><dt>Рабочих дней</dt><dd>{data?current?.activeDays||0:'—'}</dd></div></dl>,
+    average:<dl className="hours-overview-totals"><div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round((current?.minutes||0)/Math.max(current?.activeDays||0,1))):'—'}</dd></div></dl>,
+   }}/>
    <button type="button" className="stats-link" onClick={()=>{setSelected(today().slice(0,7));changeView('report')}}>Подробная статистика <ArrowUpRight size={18} aria-hidden="true"/></button>
-  </section>
-  </div>
+  </section>,
+  }}/>
  </aside>}/>}
  {view==='journal'&&<section className="panel journal-panel">
   <div className="panel-heading journal-header"><h2>Журнал времени</h2>
@@ -211,24 +211,26 @@ export default function FreshHours({budget,active,reopen,onOverview}:{budget:Dat
   const total=date?stats?.minutes||0:month.minutes;
   const minByDay=new Map(month.days.map(item=>[item.day,item.minutes]));
   const now=today();
-  return <div className="hours-insight report-page">
-   <aside className="report-sidebar" aria-label="Период и итоги">
+  const breakdown=visibleItems('hoursBreakdown');
+  const showBreakdown=visibleItems('hoursReport').includes('breakdown');
+  return <>
    <div className="report-toolbar">
     <label>Месяц<select aria-label="Месяц статистики" value={selected} onChange={e=>{setSelected(e.target.value);setDay(null)}}>
      {[...months].sort((a,b)=>b.key.localeCompare(a.key)).map(m=><option key={m.key} value={m.key}>{monthLabel(m.key)}</option>)}
     </select></label>
     <small>Выплата {payout.start}–{payout.end} · {monthLabel(payout.month)}</small>
    </div>
-   <section className="panel report-board" aria-label="Сводка за месяц">
-    <dl className="report-metrics">
-     <div><dt>Всего за месяц</dt><dd>{dur(month.minutes)}</dd></div>
-     <div><dt>Рабочих дней</dt><dd>{month.activeDays}</dd></div>
-     <div><dt>В среднем за рабочий день</dt><dd>{dur(Math.round(month.minutes/Math.max(1,month.activeDays)))}</dd></div>
-     <div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*3} €</dd></div>
-    </dl>
-   </section>
-   </aside>
-   <section className="panel hours-display">
+   <div className="hours-insight report-page personalized-grid">
+   <LayoutItems group="hoursReport" items={{
+    summary:hasVisibleItems('hoursFigures')&&<section className="panel report-board" aria-label="Сводка за месяц">
+     <dl className="report-metrics"><LayoutItems group="hoursFigures" items={{
+      total:<div><dt>Всего за месяц</dt><dd>{dur(month.minutes)}</dd></div>,
+      days:<div><dt>Рабочих дней</dt><dd>{month.activeDays}</dd></div>,
+      average:<div><dt>В среднем за рабочий день</dt><dd>{dur(Math.round(month.minutes/Math.max(1,month.activeDays)))}</dd></div>,
+      earnings:<div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*3} €</dd></div>,
+     }}/></dl>
+    </section>,
+     chart:<section className="panel hours-display">
     <div className="panel-heading hours-display-toolbar">
      <h2>{reportDisplay==='calendar'?'Календарь часов':'График часов'}</h2>
      <div className="activity-range" role="group" aria-label="Вид статистики часов">
@@ -236,30 +238,30 @@ export default function FreshHours({budget,active,reopen,onOverview}:{budget:Dat
       <button type="button" aria-pressed={reportDisplay==='trend'} onClick={()=>setReportDisplay('trend')}>График</button>
      </div>
     </div>
-    {reportDisplay==='calendar'?<DayCalendar id="hours-day-detail" month={selected} selected={day} onSelect={setDay}
+    {reportDisplay==='calendar'?<DayCalendar id={showBreakdown?"hours-day-detail":undefined} month={selected} selected={day} onSelect={setDay}
      maxDay={selected===now.slice(0,7)?Number(now.slice(-2)):undefined} detail={null}
      dayValue={number=>{
       const minutes=minByDay.get(number)||0;
       return minutes?{compact:formatHourClock(minutes),full:dur(minutes)}:null;
      }}/>:<HoursActivity key={selected} month={selected} days={month.days} selected={day} onSelect={setDay}/>}
-   </section>
-   <section className="panel report-breakdown" id="hours-day-detail" aria-label="Работа за выбранный день">
+   </section>,
+     breakdown:<section className="panel report-breakdown" id="hours-day-detail" aria-label="Работа за выбранный день">
     <div className="report-section-head">
-     <div aria-live="polite"><h2>{date?'Разбивка за '+dayLabel(date):'Разбивка за месяц'}</h2><p className="hint">Всего {dur(total)}</p></div>
+     <div aria-live="polite"><h2>{date?'Разбивка за '+dayLabel(date):'Разбивка за месяц'}</h2>{breakdown.includes('total')&&<p className="hint">Всего {dur(total)}</p>}</div>
      {date&&<button type="button" className="secondary mini" onClick={()=>setDay(null)}>Весь месяц</button>}
     </div>
     {categories.length>0?<table className="report-table">
-     <thead><tr><th scope="col">Задача</th><th scope="col">Доля времени</th><th scope="col">Время</th></tr></thead>
+     <thead><tr><th scope="col">Задача</th><LayoutItems group="hoursBreakdown" items={{share:<th scope="col">Доля времени</th>,time:<th scope="col">Время</th>}}/></tr></thead>
      <tbody>{[...categories].sort((a,b)=>b.minutes-a.minutes).map(item=>{
       const share=Math.round(item.minutes/Math.max(1,total)*100);
       return <tr key={item.name}><th scope="row">{item.name}</th>
-       <td><div className="report-share"><progress max={100} value={share} aria-label={'Доля '+item.name}/><span>{share}%</span></div></td>
-       <td>{dur(item.minutes)}</td>
+       <LayoutItems group="hoursBreakdown" items={{share:<td><div className="report-share"><progress max={100} value={share} aria-label={'Доля '+item.name}/><span>{share}%</span></div></td>,time:<td>{dur(item.minutes)}</td>}}/>
       </tr>;
      })}</tbody>
     </table>:<p className="report-empty">{total?'Детализация по задачам недоступна.':date?'За этот день записей нет.':'За этот месяц нет записей.'}</p>}
-   </section>
-  </div>;
+   </section>,
+    }}/>
+  </div></>;
  })()}
  {view==='report'&&!month&&<section className="panel"><p className="empty">{loading?'Загружаю статистику…':'За этот месяц нет данных.'}</p></section>}
  {!connected&&!loading&&<section className="panel"><h2>Подключение таблицы</h2><form onSubmit={async e=>{e.preventDefault();try{const {result:r,response}=await requestJSON('./hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:source})},30000);adopt(r,response)}catch(e:any){setError(e.message)}}}><label>Адрес Apps Script<input type="url" required value={source} onChange={e=>setSource(e.target.value)}/></label><button className="primary">Подключить</button></form></section>}</>;

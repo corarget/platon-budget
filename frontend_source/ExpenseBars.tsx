@@ -1,6 +1,6 @@
 import {useState,type CSSProperties} from 'react';
 import {dayLabel} from './DayCalendar';
-import {money} from './domain';
+import {money,currencyLabel} from './domain';
 
 export type ExpenseDay={date:string,amount:number};
 
@@ -20,7 +20,7 @@ export default function ExpenseBars({days,label,weekly=false,calendarWeek=false,
  return <div className={'expense-bars'+(weekly?' expense-bars-week':calendarWeek?' expense-bars-calendar':'')}>
   <div className="expense-bar-readout">
    {visible
-    ? <><span>{dayLabel(visible.date)}</span><strong>{money(visible.amount)} <small>BYN</small></strong></>
+    ? <><span>{dayLabel(visible.date)}</span><strong>{money(visible.amount)} <small>{currencyLabel()}</small></strong></>
     : <span className="muted">Выбери день, чтобы увидеть сумму</span>}
   </div>
   <div className="expense-bars-scroll">
@@ -28,8 +28,8 @@ export default function ExpenseBars({days,label,weekly=false,calendarWeek=false,
     {days.map((day,index)=>{
      const active=visible?.date===day.date;
      return <button key={day.date} type="button" className={'expense-bar'+(active?' is-current':'')}
-      title={dayLabel(day.date)+' · '+money(day.amount)+' BYN'}
-      aria-label={dayLabel(day.date)+' · '+money(day.amount)+' BYN'} aria-pressed={selected===day.date}
+      title={dayLabel(day.date)+' · '+money(day.amount)+' '+currencyLabel()}
+      aria-label={dayLabel(day.date)+' · '+money(day.amount)+' '+currencyLabel()} aria-pressed={selected===day.date}
       onPointerEnter={event=>{if(event.pointerType!=='touch')setHover(day.date)}} onPointerLeave={()=>setHover(null)}
       onFocus={()=>setFocus(day.date)} onBlur={()=>setFocus(null)}
       onClick={()=>onSelect(selected===day.date?null:day.date)}>

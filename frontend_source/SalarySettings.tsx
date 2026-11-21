@@ -2,7 +2,7 @@ import {useRef,useState} from 'react';
 import {CalendarDays, Pencil, Plus, Trash2} from 'lucide-react';
 import QuickDate from './QuickDate';
 import {dayLabel} from './DayCalendar';
-import {budgetMonth,cashLedger,money,monthLabel,parseAmount,today,type Data,type Income} from './domain';
+import {budgetMonth,cashLedger,money,currencyLabel,monthLabel,parseAmount,today,type Data,type Income} from './domain';
 import {newTransactionId} from './ids';
 import {payCycle,recordSalary,workedMonthForPayDate} from './paycycle';
 
@@ -48,7 +48,7 @@ export default function SalarySettings({data,save,busy}:{
  return <section className="panel salary-settings" ref={section} id="salary-settings">
   <header className="panel-heading"><h2>Зарплата</h2><CalendarDays size={19} aria-hidden="true"/></header>
   {latest?<div className="salary-latest">
-   <div><span>Последняя выплата · {dayLabel(latest.date)}</span><strong>{money(latest.amount)} <small>BYN</small></strong></div>
+   <div><span>Последняя выплата · {dayLabel(latest.date)}</span><strong>{money(latest.amount)} <small>{currencyLabel()}</small></strong></div>
    <button className="secondary mini" type="button" onClick={()=>edit(latest)} disabled={busy}><Pencil size={14}/> Изменить</button>
   </div>:<p className="hint">Запиши сумму и дату поступления. Так начнётся отдельный период расходов.</p>}
   {cycle.start&&<p className="hint">Следующее окно выплаты · {dayLabel(cycle.windowStart)} – {dayLabel(cycle.target)}</p>}
@@ -74,7 +74,7 @@ export default function SalarySettings({data,save,busy}:{
      <label>Получено, BYN<input inputMode="decimal" required value={amount} onChange={event=>{setAmount(event.target.value);setMessage('')}}/></label>
     </div>
     {conflicting?<p className="salary-duplicate">Выплата за этот месяц уже есть. <button className="quiet" type="button" onClick={()=>edit(conflicting)}>Открыть выплату</button></p>:
-     !!planned&&<p className="hint">План за {monthLabel(workedMonth)} · <button type="button" className="quiet" onClick={()=>setAmount(String(planned))}>{money(planned)} BYN</button></p>}
+     !!planned&&<p className="hint">План за {monthLabel(workedMonth)} · <button type="button" className="quiet" onClick={()=>setAmount(String(planned))}>{money(planned)} {currencyLabel()}</button></p>}
     {((date===data.cash?.openingDate&&(data.cash?.openingBalance||0)>0)||existing?.countInBalance===false)&&<p className="hint">Эта сумма уже учтена в балансе.</p>}
     <p className="hint salary-rule">С даты выплаты начинается новый период. Положительный остаток предыдущего периода учитывается как отложенные деньги.</p>
     <div className="settings-actions">
@@ -86,8 +86,8 @@ export default function SalarySettings({data,save,busy}:{
   {receipts.length>0&&<details className="salary-history">
    <summary>История выплат · {receipts.length}</summary>
    {receipts.map(item=><div className="salary-history-item" key={item.id}>
-    <span>{dayLabel(item.date)} {item.date.slice(0,4)} <b>{money(item.amount)} BYN</b>
-     {(setAside.get(item.id)||0)>0&&<small>Отложено {money(setAside.get(item.id)||0)} BYN</small>}</span>
+    <span>{dayLabel(item.date)} {item.date.slice(0,4)} <b>{money(item.amount)} {currencyLabel()}</b>
+     {(setAside.get(item.id)||0)>0&&<small>Отложено {money(setAside.get(item.id)||0)} {currencyLabel()}</small>}</span>
     <div>
      <button className="quiet" type="button" disabled={busy} aria-label={'Изменить выплату '+item.date} title="Изменить выплату" onClick={()=>edit(item)}><Pencil size={17}/></button>
      <button className="quiet" type="button" disabled={busy} aria-label={'Удалить выплату '+item.date} title="Удалить выплату" onClick={()=>remove(item)}><Trash2 size={17}/></button>
