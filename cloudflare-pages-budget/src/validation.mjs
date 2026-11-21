@@ -17,7 +17,32 @@ export function validateBudget(value, now = new Date()) {
     return "Некорректные данные бюджета";
   }
 
-  const { months, transactions, cash } = value.data;
+  const { months, transactions, cash, finance, goals, envelopes, recurring, changeLog } = value.data;
+  if (finance !== undefined && (!isObject(finance) || !validMoney(finance.reserve)
+      || !validMoney(finance.bills) || (finance.payDate !== undefined && !validDate(finance.payDate)))) {
+    return "Проверь резерв, обязательные платежи и дату выплаты";
+  }
+  const validId = value => typeof value === "string" && value.length > 0 && value.length <= 100;
+  const validMonth = value => typeof value === "string" && /^\d{4}-\d{2}$/.test(value) && validDate(value + "-01");
+  if (goals !== undefined && (!Array.isArray(goals) || goals.length > 100 ||
+      goals.some(goal => !isObject(goal) || !validId(goal.id) || typeof goal.name !== "string" ||
+        !goal.name.trim() || goal.name.length > 80 || !validMoney(goal.target) || goal.target <= 0 ||
+        !validMoney(goal.saved) || goal.saved > goal.target || !validDate(goal.deadline)))) return "Проверь цели и накопления";
+  if (envelopes !== undefined && (!Array.isArray(envelopes) || envelopes.length > 300 ||
+      envelopes.some(item => !isObject(item) || !validId(item.id) || typeof item.name !== "string" ||
+        !item.name.trim() || item.name.length > 60 || !validMonth(item.month) ||
+        !validMoney(item.amount) || item.amount <= 0 || typeof item.category !== "string" ||
+        !item.category.trim() || item.category.length > 50))) return "Проверь виртуальные бюджеты";
+  if (recurring !== undefined && (!Array.isArray(recurring) || recurring.length > 100 ||
+      recurring.some(item => !isObject(item) || !validId(item.id) || typeof item.name !== "string" ||
+        !item.name.trim() || item.name.length > 80 || !validMoney(item.amount) || item.amount <= 0 ||
+        typeof item.category !== "string" || !item.category.trim() || item.category.length > 50 ||
+        !Number.isInteger(item.day) || item.day < 1 || item.day > 31 || typeof item.active !== "boolean" ||
+        !Array.isArray(item.paidMonths) || item.paidMonths.length > 120 || item.paidMonths.some(month => !validMonth(month))))) return "Проверь регулярные расходы";
+  if (changeLog !== undefined && (!Array.isArray(changeLog) || changeLog.length > 300 ||
+      changeLog.some(item => !isObject(item) || !validId(item.id) || typeof item.at !== "string" ||
+        !Number.isFinite(Date.parse(item.at)) || typeof item.entity !== "string" ||
+        typeof item.action !== "string" || typeof item.details !== "string" || item.details.length > 300))) return "Некорректная история изменений";
   const monthEntries = Object.entries(months);
   if (monthEntries.length === 0 || monthEntries.length > 600 || transactions.length > 20_000) {
     return "Некорректные данные бюджета";

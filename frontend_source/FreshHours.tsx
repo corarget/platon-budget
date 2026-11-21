@@ -6,7 +6,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import DayCalendar,{calendarDate,dayLabel} from './DayCalendar';
 import QuickDate from './QuickDate';
 import HoursActivity,{formatHours as dur,formatHourClock,type HoursDay} from './HoursActivity';
-import {payoutWindow} from './paycycle';
+import {payoutWindow,workedMonthForPayDate} from './paycycle';
 import {Data,today,readPreference,setPreference,monthLabel,groupByDay,calendarWeekStart} from './domain';
 import {newTransactionId} from './ids';import {normalizeTime} from './time';import {categoryColor,taskTypes,rankTaskTypes} from './chart-utils';
 import {HourRow as Row,HourJob,restoreJobs,persistJobs,jobPayload,hourJobConfirmed,requestJSON} from './hour-outbox';
@@ -63,9 +63,11 @@ export default function FreshHours({budget,active,reopen,onOverview}:{budget:Dat
 
  async function createType(){const name=newType.trim();if(!name||typeBusy)return;if(lock.current){setError('Сначала дождись отправки часов, затем добавь тип');return}if(types.some(t=>t.toLowerCase()===name.toLowerCase())){setError('Этот тип задачи уже существует.');return}setTypeBusy(true);setError('');try{const {result:r,response}=await requestJSON('./hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'addType',category:name})},30000);if(!r.saved)throw Error('Добавление типа не подтверждено');adopt(r,response);setNewType('');setAddingType(false);setNote('Тип добавлен в таблицу')}catch(e:any){setError(e.message)}finally{setTypeBusy(false)}}
  const months:HM[]=data?.months||[],current=months.find(m=>m.key===today().slice(0,7)),td=current?.days.find(d=>d.day===+today().slice(-2)),month=months.find(m=>m.key===selected),types=taskTypes(data),sourceRows:Row[]=Array.isArray(data?.entries)?data.entries:recent, all=visibleHourRows(sourceRows),rows=all.filter(r=>r.date.startsWith(selected)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)),category=draft.category;
+ const weekMinutes=minutesThisWeek(months,today());
+ const previousMonthMinutes=months.find(item=>item.key===workedMonthForPayDate(today()))?.minutes||0;
  useEffect(()=>{
-  if(data)onOverview?.({todayMinutes:td?.minutes||0,monthMinutes:current?.minutes||0});
- },[data,td?.minutes,current?.minutes,onOverview]);
+  if(data)onOverview?.({todayMinutes:td?.minutes||0,weekMinutes,monthMinutes:current?.minutes||0,activeDays:current?.activeDays||0,previousMonthMinutes});
+ },[data,td?.minutes,weekMinutes,current?.minutes,current?.activeDays,previousMonthMinutes,onOverview]);
  function change(key:string,value:string) {
   const suggestEnd = key==='start' && !editing;
   const start = suggestEnd && value.trim().length>=3 ? normalizeTime(value) : null;
