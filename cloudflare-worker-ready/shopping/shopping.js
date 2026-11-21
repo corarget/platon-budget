@@ -497,6 +497,7 @@ function initializeShopping() {
 
   editorDialog.addEventListener("cancel", event => { event.preventDefault(); closeEditor(true); });
   editorDialog.addEventListener("close", () => {
+    if (editorDialog.open) return;
     if (editor) { editor.lookup++; editor = null; }
     editorContent.replaceChildren();
   });
