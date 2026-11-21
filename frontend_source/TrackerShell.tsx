@@ -45,7 +45,6 @@ export default function TrackerShell({page,onNavigate,children}:{page:string;onN
  const primary=menu.filter(id=>id!=='settings').slice(0,4);
  const secondary=menu.filter(id=>!primary.includes(id));
  const moreActive=secondary.some(id=>id===page);
- const screen=page;
 
  useEffect(()=>{setEditing(false);setMoreOpen(false)},[page]);
 
@@ -54,19 +53,18 @@ export default function TrackerShell({page,onNavigate,children}:{page:string;onN
  />;
 
  return <InlineLayoutProvider editing={editing}>
-  <div className="ledger-shell">
+  <InlineCustomizer page={page} editing={editing} onEditingChange={setEditing}>
+  <div className="ledger-shell" data-layout-editing={editing||undefined}>
    <aside className="ledger-sidebar">
     <a className="ledger-brand" href="#overview" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)onNavigate('overview')}} aria-label="Platon, обзор">
      <strong>platon<span>.</span></strong>
     </a>
-    <div className="ledger-brand-note">Личный финансовый кабинет</div>
     <nav className="ledger-nav" aria-label="Разделы трекера" style={{'--nav-items':menu.length} as CSSProperties}>
      {menu.map(id=><div className="ledger-nav-item" key={id}>{navLink(id)}</div>)}
     </nav>
-    <div className="ledger-sidebar-footer">PERSONAL FINANCE · BYN</div>
    </aside>
    <main className="ledger-content">
-    {screen&&<InlineCustomizer page={screen} editing={editing} onEditingChange={setEditing}/>}
+    {editing&&<p role="status" className="direct-editor-hint">Нажми на карточку или показатель, чтобы заменить или переместить его.</p>}
     {children}
    </main>
    <nav className="mobile-nav" aria-label="Основные разделы">
@@ -85,5 +83,6 @@ export default function TrackerShell({page,onNavigate,children}:{page:string;onN
     </section>
    </div>}
   </div>
+ </InlineCustomizer>
  </InlineLayoutProvider>;
 }

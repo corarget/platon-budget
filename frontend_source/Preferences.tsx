@@ -1,3 +1,4 @@
+import {CustomizeScreenButton} from './InlineCustomizer';
 import {useState} from 'react';
 import {Database,Palette,SlidersHorizontal,Smartphone,Wallet} from 'lucide-react';
 import {today,type Data,readPreference,setPreference} from './domain';
@@ -56,7 +57,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
 
  return <>
   <header className="settings-page-heading">
-   <div><h1>Настройки</h1><p>Управляй бюджетом, внешним видом и поведением приложения.</p></div>
+   <h1>Настройки</h1><CustomizeScreenButton/>
   </header>
   <div className="settings-layout">
    <nav className="settings-nav" aria-label="Разделы настроек">
