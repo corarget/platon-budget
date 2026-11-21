@@ -1,8 +1,39 @@
 {
- "$schema":"./node_modules/wrangler/config-schema.json",
- "name":"platon-budget-live",
- "main":"cloudflare-worker-ready/.cloudflare/output/v1/workers/default/bundle/index.js",
- "compatibility_date":"2026-11-19",
- "assets":{"directory":"cloudflare-worker-ready/.cloudflare/output/v1/workers/default/assets","binding":"ASSETS","run_worker_first":true},
- "previews":{}
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "platon-budget-live",
+  "main": "cloudflare-worker-ready/.cloudflare/output/v1/workers/default/bundle/index.js",
+  "compatibility_date": "2026-11-19",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+      "invocation_logs": false
+    },
+    "traces": {
+      "enabled": true,
+      "persist": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "platon-budget-live",
+      "database_id": "c82931d9-c826-4044-84dc-86991081e954"
+    }
+  ],
+  "assets": {
+    "directory": "cloudflare-worker-ready/.cloudflare/output/v1/workers/default/assets",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": true
+  }
 }
