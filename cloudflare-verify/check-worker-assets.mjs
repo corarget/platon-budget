@@ -110,6 +110,7 @@ try {
 
     const shoppingHtml = await (await mf.dispatchFetch(host + "/shopping", { headers })).text();
     assert.match(shoppingHtml, /Список покупок/);
+    assert.match(shoppingHtml, /shopping-editor-dialog/);
     assert.match(shoppingHtml, /platon-appearance-v1\.js/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
@@ -231,11 +232,11 @@ try {
     const price = (await (await fetchAuth("/api/shopping")).json()).items[0].quote;
     assert.equal(price.snapshot,true);
     assert.equal(price.difference,"2,2% вместо 2%");
-    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v15.js", { headers });
+    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v16.js", { headers });
     assert.equal(shoppingAsset.status,200);
     const module = await shoppingAsset.text();
     assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
-    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v15.css", { headers })).text(), /shopping-product-specs/);
+    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v16.css", { headers })).text(), /shopping-product-specs/);
     assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
     assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);
 
@@ -274,7 +275,7 @@ try {
     const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try {
       const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/shopping-v15\.js/);
+      assert.match(page,/shopping-v16\.js/);
       browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
       let lookupOnline = false;
       let forceLiveRetry = true;
@@ -301,7 +302,7 @@ try {
       const rows = () => [...browser.document.querySelectorAll(".shopping-row")];
       await eventually(() => rows().length===4&&rows().every(row=>row.textContent.includes("Магазины сейчас не отвечают")));
       lookupOnline = true;
-      for (const row of rows()) row.querySelector('[data-action="retry-price"]').click();
+      for (const row of rows()) { row.querySelector(".shopping-row-menu").open=true; row.querySelector('[data-action="retry-price"]').click(); }
       await eventually(() => rows().filter(row=>row.querySelector(".shopping-source-link")).length===3);
       await eventually(() => rows().find(row=>row.textContent.includes("Kinder Bueno")).textContent.includes("Точного совпадения"));
       await eventually(async () => {
