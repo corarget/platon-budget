@@ -41,27 +41,27 @@ const shoppingJs = await readFile(new URL("shopping.js", shoppingDir), "utf8");
 const shoppingCss = await readFile(new URL("shopping.css", shoppingDir), "utf8");
 const shoppingHtml = await readFile(new URL("shopping.html", shoppingDir), "utf8");
 const shoppingModule = [
-  "const files = {",
-  '  "/assets/shopping-v16.js": ["text/javascript; charset=utf-8", ' + JSON.stringify(shoppingJs) + "],",
-  '  "/assets/shopping-v16.css": ["text/css; charset=utf-8", ' + JSON.stringify(shoppingCss) + "],",
-  "};",
+  "const files = " + JSON.stringify({
+    "/assets/shopping-v16.js": ["text/javascript; charset=utf-8", shoppingJs],
+    "/assets/shopping-v16.css": ["text/css; charset=utf-8", shoppingCss],
+  }) + ";",
   "const html = " + JSON.stringify(shoppingHtml) + ";",
   "export function serveShoppingAsset(path, method) {",
   "  const file = files[path];",
   "  if (!file) return null;",
-  "  return new Response(method === \\"HEAD\\" ? null : file[1], {",
+  '  return new Response(method === "HEAD" ? null : file[1], {',
   '    headers: { "Content-Type": file[0], "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },',
   "  });",
   "}",
   "export function shoppingPage(method) {",
-  "  return new Response(method === \\"HEAD\\" ? null : html, {",
+  '  return new Response(method === "HEAD" ? null : html, {',
   "    headers: {",
-  '      "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store",',
-  '      "Content-Security-Policy": "default-src \\'self\\'; frame-ancestors \\'none\\'; base-uri \\'none\\'; form-action \\'self\\'; style-src \\'self\\' \\'unsafe-inline\\'",',
+  "      \"Content-Type\": \"text/html; charset=utf-8\", \"Cache-Control\": \"private, no-store\",",
+  "      \"Content-Security-Policy\": \"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'\",",
   "    },",
   "  });",
   "}",
-].join("\\n");
+].join(\"\\n\");
 await writeFile(new URL("src/shopping-assets.generated.mjs", root), shoppingModule);
 
 const buildConfig = new URL("config/", root);
