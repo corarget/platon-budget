@@ -151,6 +151,12 @@ async function pull(){
  if(!initialized||pushing||dirty)return;
  try{
   const remote=await readRemote();
+  if(!hasRemoteSettings(remote.data)){
+   revision=remote.revision;
+   dirty=true;
+   await flush();
+   return;
+  }
   if(remote.revision>revision){
    applyRemote(remote.data??{});
    revision=remote.revision;

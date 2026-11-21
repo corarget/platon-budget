@@ -57,7 +57,7 @@ export function readAppearance():Appearance {
    font:saved?.font==='serif'||saved?.font==='mono'?saved.font:'system',
    textSize:fontSize>=16?'large':'normal',fontSize,
    width:saved?.width==='narrow'||saved?.width==='wide'?saved.width:'standard',
-   spacing:Number.isInteger(saved?.spacing)?Math.min(32,Math.max(10,saved.spacing)):defaultAppearance.spacing,
+   spacing:Number.isInteger(saved?.spacing)?Math.min(32,Math.max(10,saved.spacing)):saved?.density==='compact'?12:saved?.density==='spacious'?26:defaultAppearance.spacing,
    shadow:saved?.shadow==='none'||saved?.shadow==='elevated'?saved.shadow:'soft',
    cardBorder:saved?.cardBorder==='none'||saved?.cardBorder==='visible'?saved.cardBorder:'subtle',
   };
