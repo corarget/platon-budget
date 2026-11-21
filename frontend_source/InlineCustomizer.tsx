@@ -1,129 +1,113 @@
-import {useEffect,useState,type CSSProperties} from 'react';
-import {Check,Eye,Monitor,Moon,Palette,RotateCcw,SlidersHorizontal,Sun,X} from 'lucide-react';
+import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
+import {Check,MousePointer2,RotateCcw,SlidersHorizontal,X} from 'lucide-react';
 import {
- defaultLayout,getLayout,layoutGroups,layoutScreens,readLayouts,saveLayouts,subscribeLayouts,
- type Group,
+ defaultLayout,getLayout,layoutScreens,readLayouts,saveLayouts,subscribeLayouts,
+ type Group,type Layout,
 } from './personalization';
-import {accents,readAppearance,saveAppearance,type Appearance,type ThemeMode} from './appearance';
+import AppearanceSettings from './AppearanceSettings';
+import WidgetList from './LayoutSettings';
 
-type Props={page:string;editing:boolean;onEditingChange:(value:boolean)=>void};
-type Panel='hidden'|'appearance'|null;
+type Tab='blocks'|'metrics'|'navigation'|'appearance';
+type Props={page:string;editing:boolean;onEditingChange:(value:boolean)=>void;children:ReactNode};
+const ScreenCustomization=createContext<{editing:boolean;activate:()=>void}|null>(null);
+const tabLabels:Record<Tab,string>={blocks:'Блоки',metrics:'Показатели',navigation:'Меню',appearance:'Оформление'};
 
-const modes:{id:ThemeMode;label:string;Icon:typeof Sun}[]=[
- {id:'light',label:'Светлая',Icon:Sun},
- {id:'dark',label:'Тёмная',Icon:Moon},
- {id:'system',label:'Системная',Icon:Monitor},
-];
+export function CustomizeScreenButton(){
+ const customizer=useContext(ScreenCustomization);
+ if(!customizer)return null;
+ const Icon=customizer.editing?Check:SlidersHorizontal;
+ return <button type="button" className={'customize-launch '+(customizer.editing?'primary':'secondary')}
+  aria-haspopup={customizer.editing?undefined:'dialog'} onClick={customizer.activate}>
+  <Icon size={17} aria-hidden="true"/>{customizer.editing?'Готово':'Настроить'}
+ </button>;
+}
 
-export default function InlineCustomizer({page,editing,onEditingChange}:Props){
- const [panel,setPanel]=useState<Panel>(null);
- const [appearance,setAppearance]=useState(readAppearance);
+export default function InlineCustomizer({page,editing,onEditingChange,children}:Props){
+ const [open,setOpen]=useState(false);
+ const [tab,setTab]=useState<Tab>('blocks');
+ const [layouts,setLayouts]=useState(readLayouts);
+ const [resetBackup,setResetBackup]=useState<Partial<Record<Group,Layout>>|null>(null);
  const [message,setMessage]=useState('');
- const [,refresh]=useState(0);
- useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const openControl=useRef<HTMLElement|null>(null);
+
+ useEffect(()=>subscribeLayouts(()=>setLayouts(readLayouts())),[]);
+ useEffect(()=>{setOpen(false)},[page]);
  useEffect(()=>{
-  setPanel(null);
-  setMessage('');
- },[page]);
+  const sheet=dialog.current;
+  if(!open||!sheet)return;
+  sheet.showModal();
+  return ()=>{sheet.close();openControl.current?.focus()};
+ },[open]);
 
  const screen=layoutScreens.find(item=>item.id===page);
- if(!screen)return null;
- const groups:[Group,string][]=[['navigation','Главное меню'],...screen.groups.map(([group,title])=>[group,title] as [Group,string])];
- const hidden=groups.flatMap(([group,title])=>{
-  const layout=getLayout(group);
-  return layout.hidden.map(id=>({group,id,groupTitle:title,label:layoutGroups[group].find(([key])=>key===id)?.[1]??id}));
- });
+ if(!screen)return children;
+ const groups=screen.groups as readonly (readonly [Group,string])[];
+ const selected=tab==='navigation'?[['navigation','Разделы']] as const:tab==='metrics'?groups.slice(1):groups.slice(0,1);
+ const tabs:Tab[]=groups.length>1?['blocks','metrics','navigation','appearance']:['blocks','navigation','appearance'];
 
- function restore(group:Group,id:string){
-  const layout=getLayout(group);
-  setMessage(saveLayouts({...readLayouts(),[group]:{...layout,hidden:layout.hidden.filter(item=>item!==id)}})?'':'Не удалось сохранить настройки экрана.');
- }
- function resetScreen(){
-  if(!window.confirm('Сбросить расположение и видимость блоков этого экрана?'))return;
-  const next=readLayouts();
-  for(const [group] of screen.groups)next[group]=defaultLayout(group);
-  if(saveLayouts(next))setPanel(null);
-  else setMessage('Не удалось сохранить настройки экрана.');
- }
- function updateAppearance(next:Appearance){
-  setAppearance(next);
-  setMessage(saveAppearance(next)?'':'Не удалось сохранить оформление в этом браузере.');
- }
- function choice<K extends keyof Appearance>(key:K,options:readonly Appearance[K][] ,labels:readonly string[]){
-  return <div className="inline-appearance-row">
-   <span>{({corners:'Скругление',textSize:'Размер текста',font:'Шрифт',motion:'Анимация',navigation:'Навигация'} as Record<string,string>)[String(key)]}</span>
-   <div className="inline-segments">
-    {options.map((value,index)=><button type="button" key={String(value)} aria-pressed={appearance[key]===value}
-     onClick={()=>updateAppearance({...appearance,[key]:value})}>{labels[index]}</button>)}
-   </div>
-  </div>;
+ function activate(){
+  if(editing){onEditingChange(false);return}
+  openControl.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  setTab('blocks');
+  setResetBackup(null);
+  setMessage('');
+  setOpen(true);
  }
 
- return <section className={'inline-customizer'+(editing?' is-editing':'')} aria-label="Настройка текущего экрана">
-  <div className="inline-customizer-topline">
-   <div className="inline-customizer-caption">
-    <span className="inline-customizer-dot"/>
-    <span>{editing?'Редактирование экрана':'Персонализация'}</span>
+ function apply(changes:Partial<Record<Group,Layout>>){
+  const saved=saveLayouts({...readLayouts(),...changes});
+  setMessage(saved?'':'Настройки не сохранились. Попробуй ещё раз.');
+  return saved;
+ }
+
+ function reset(){
+  const current=readLayouts();
+  const previous:Partial<Record<Group,Layout>>={};
+  const next:Partial<Record<Group,Layout>>={};
+  for(const [group] of selected){
+   previous[group]=getLayout(group,current);
+   next[group]=defaultLayout(group);
+  }
+  if(apply(next))setResetBackup(previous);
+ }
+
+ return <ScreenCustomization.Provider value={{editing,activate}}>
+  {children}
+  {open&&<dialog ref={dialog} className="customize-dialog" aria-labelledby="customize-title"
+   onCancel={event=>{event.preventDefault();setOpen(false)}}
+   onClick={event=>{
+    if(event.target!==event.currentTarget)return;
+    const {left,top,right,bottom}=event.currentTarget.getBoundingClientRect();
+    if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)setOpen(false);
+   }}>
+   <header className="customize-heading">
+    <div><h2 id="customize-title">Настроить экран</h2><p>{screen.label}</p></div>
+    <button type="button" className="quiet customize-close" autoFocus aria-label="Закрыть" onClick={()=>setOpen(false)}><X size={21}/></button>
+   </header>
+   <div className="customize-tabs" role="group" aria-label="Раздел настройки">
+    {tabs.map(item=><button type="button" key={item} aria-pressed={item===tab} onClick={()=>{setTab(item);setResetBackup(null);setMessage('')}}>{tabLabels[item]}</button>)}
    </div>
-   {!editing
-    ?<button type="button" className="inline-edit-launch" onClick={()=>onEditingChange(true)}>
-      <SlidersHorizontal size={16}/> Настроить экран
-     </button>
-    :<div className="inline-customizer-actions">
-      <button type="button" className={panel==='hidden'?'is-active':''} onClick={()=>setPanel(panel==='hidden'?null:'hidden')}>
-       <Eye size={15}/> Скрыто <span>{hidden.length}</span>
-      </button>
-      <button type="button" className={panel==='appearance'?'is-active':''} onClick={()=>setPanel(panel==='appearance'?null:'appearance')}>
-       <Palette size={15}/> Вид
-      </button>
-      <button type="button" className="inline-reset" onClick={resetScreen}><RotateCcw size={14}/> Сбросить</button>
-      <button type="button" className="inline-done" onClick={()=>{setPanel(null);onEditingChange(false)}}><Check size={15}/> Готово</button>
-     </div>}
-  </div>
-  {editing&&<p className="inline-customizer-hint">Нажми на карточку или показатель, чтобы открыть варианты замены и расположения.</p>}
-  {editing&&panel==='hidden'&&<div className="inline-customizer-panel">
-   <div className="inline-customizer-panel-heading"><strong>Скрытые элементы</strong><button type="button" aria-label="Закрыть" onClick={()=>setPanel(null)}><X size={16}/></button></div>
-   {hidden.length
-    ?<div className="inline-hidden-list">{hidden.map(item=><div className="inline-hidden-item" key={item.group+':'+item.id}>
-      <span><small>{item.groupTitle}</small><b>{item.label}</b></span>
-      <button type="button" onClick={()=>restore(item.group,item.id)}><Eye size={14}/> Показать</button>
-     </div>)}</div>
-    :<p className="inline-customizer-empty">Здесь появятся блоки, которые ты скроешь.</p>}
-  </div>}
-  {editing&&panel==='appearance'&&<div className="inline-customizer-panel">
-   <div className="inline-customizer-panel-heading"><strong>Внешний вид</strong><button type="button" aria-label="Закрыть" onClick={()=>setPanel(null)}><X size={16}/></button></div>
-   <div className="inline-appearance-row">
-    <span>Тема</span><div className="inline-segments">
-     {modes.map(({id,label,Icon})=><button type="button" key={id} aria-pressed={appearance.mode===id} onClick={()=>updateAppearance({...appearance,mode:id})}><Icon size={14}/>{label}</button>)}
-     <button type="button" aria-pressed={appearance.mode==='dark'&&appearance.accent==='rose'} onClick={()=>updateAppearance({...appearance,mode:'dark',accent:'rose'})}>Сливовая</button>
+   <div className="customize-content">
+    {tab==='appearance'?<AppearanceSettings embedded/>:<>
+     <p className="customize-description">{tab==='metrics'?'Выбери показатели внутри карточек.': 'Выбери, что показывать. Порядок можно менять стрелками или перетаскиванием.'}</p>
+     {selected.map(([group,title])=>tab==='metrics'
+      ?<details className="customize-group" key={group}><summary>{title}</summary>
+        <WidgetList group={group} layout={getLayout(group,layouts)} onChange={next=>{if(apply({[group]:next}))setResetBackup(null)}}/>
+       </details>
+      :<WidgetList key={group} group={group} layout={getLayout(group,layouts)} onChange={next=>{if(apply({[group]:next}))setResetBackup(null)}}/>)}
+    </>}
+    {message&&<p className="customize-error" role="alert">{message}</p>}
+   </div>
+   <footer className="customize-footer">
+    {tab!=='appearance'&&(resetBackup
+     ?<button type="button" className="quiet" onClick={()=>{if(apply(resetBackup))setResetBackup(null)}}><RotateCcw size={15}/> Вернуть настройки</button>
+     :<button type="button" className="quiet" onClick={reset}><RotateCcw size={15}/> Сбросить</button>)}
+    <div className="customize-footer-actions">
+     {tab!=='appearance'&&<button type="button" className="secondary" onClick={()=>{setOpen(false);onEditingChange(true)}}><MousePointer2 size={16}/> Править на экране</button>}
+     <button type="button" className="primary" onClick={()=>setOpen(false)}>Готово</button>
     </div>
-   </div>
-   <div className="inline-appearance-row">
-    <span>Акцентный цвет</span><div className="inline-swatches">
-     {accents.map(({id,title,color})=><button type="button" key={id} title={title} aria-label={title} aria-pressed={appearance.accent===id}
-      style={{'--swatch':color} as CSSProperties} onClick={()=>updateAppearance({...appearance,accent:id})}/>)}
-     <label className="inline-custom-swatch" title="Свой цвет"><input type="color" aria-label="Свой акцентный цвет" value={appearance.custom}
-      onChange={event=>updateAppearance({...appearance,accent:'custom',custom:event.target.value})}/></label>
-    </div>
-   </div>
-   <div className="inline-appearance-row">
-    <span>Плотность</span><div className="inline-segments">
-     {(['compact','comfortable','spacious'] as const).map((id,index)=><button type="button" key={id} aria-pressed={appearance.density===id}
-      onClick={()=>updateAppearance({...appearance,density:id})}>{['Компактно','Обычно','Свободно'][index]}</button>)}
-    </div>
-   </div>
-   <div className="inline-appearance-row">
-    <span>Ширина контента</span><div className="inline-segments">
-     {(['narrow','standard','wide'] as const).map((id,index)=><button type="button" key={id} aria-pressed={appearance.width===id}
-      onClick={()=>updateAppearance({...appearance,width:id})}>{['Уже','Стандарт','Шире'][index]}</button>)}
-    </div>
-   </div>
-   {choice('corners',['square','soft','rounded'],['Острые','Мягкие','Круглые'])}
-   {choice('textSize',['normal','large'],['Обычный','Крупнее'])}
-   {choice('font',['system','serif','mono'],['Системный','С засечками','Моно'])}
-   {choice('motion',['full','reduced'],['Полная','Сниженная'])}
-   {choice('navigation',['full','compact'],['Полная','Компактная'])}
-  </div>}
-  {message&&<p className="inline-customizer-message" role="status">{message}</p>}
- </section>;
+   </footer>
+  </dialog>}
+ </ScreenCustomization.Provider>;
 }

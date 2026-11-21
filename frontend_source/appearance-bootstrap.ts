@@ -1,11 +1,20 @@
 import {startAppearance} from './appearance';
-import {defaultLayout,getLayout,readLayouts,saveLayouts,subscribeLayouts,type Group} from './personalization';
+import {canHide,defaultLayout,getLayout,layoutGroups,readLayouts,saveLayouts,subscribeLayouts,type Group} from './personalization';
 
 startAppearance();
 
 function startShoppingLayout(){
  const app=document.getElementById('shopping-app');
  if(!app)return;
+
+ const navLinks=Array.from(document.querySelectorAll<HTMLAnchorElement>('.ledger-nav [data-layout-nav]'));
+ const mobileMenu=document.getElementById('shopping-more-toggle');
+ const moreGrid=document.querySelector<HTMLElement>('#shopping-more .mobile-more-grid');
+ const mobileLinks=new Map(navLinks.map(link=>{
+  const copy=link.cloneNode(true) as HTMLAnchorElement;
+  delete copy.dataset.layoutNav;
+  return [link.dataset.layoutNav,copy] as const;
+ }));
 
  function update(){
   const groups=[
@@ -27,49 +36,76 @@ function startShoppingLayout(){
     if(visibleElement)visibleElement.hidden=hidden.includes(id);
     if(group!=='shoppingList')target.parentElement?.append(target);
    }
-   if(group==='navigation')document.querySelector<HTMLElement>('.ledger-nav')?.style.setProperty('--nav-items',String(order.length-hidden.length));
+   if(group==='navigation'){
+    const visible=order.filter(id=>!hidden.includes(id));
+    const primary=visible.filter(id=>id!=='settings').slice(0,4);
+    const secondary=visible.filter(id=>!primary.includes(id));
+    document.querySelector<HTMLElement>('.ledger-nav')?.style.setProperty('--nav-items',String(visible.length));
+    mobileMenu?.classList.toggle('is-active',secondary.includes('shopping'));
+    for(const id of order){
+     const link=mobileLinks.get(id);
+     if(!link)continue;
+     link.classList.toggle('is-active',id==='shopping');
+     link.classList.toggle('mobile-more-link',secondary.includes(id));
+     if(primary.includes(id))mobileMenu?.before(link);
+     else if(secondary.includes(id))moreGrid?.append(link);
+     else link.remove();
+    }
+   }
   }
  }
 
  function startCustomizer(){
   const toggle=document.getElementById('shopping-customize-toggle');
-  const actions=document.getElementById('shopping-inline-actions');
-  const done=document.getElementById('shopping-customize-done');
-  const hide=document.getElementById('shopping-hide-summary');
-  const show=document.getElementById('shopping-show-summary');
+  const dialog=document.querySelector<HTMLDialogElement>('#shopping-customize');
+  const widgetRoot=document.getElementById('shopping-widgets');
   const reset=document.getElementById('shopping-reset-layout');
-  if(!toggle||!actions||!done||!hide||!show||!reset)return;
+  const error=document.getElementById('shopping-customize-error');
+  if(!toggle||!dialog||!widgetRoot||!reset||!error)return;
+
+  const groups=['shopping','shoppingList','shoppingSummary'] as const;
+  const list=document.createElement('ul');
+  list.className='widget-list';
+  const switches=groups.flatMap(group=>layoutGroups[group].map(([id,title])=>{
+   const row=document.createElement('li');
+   row.className='widget-row';
+   const label=document.createElement('label');
+   label.className='widget-visibility';
+   const name=document.createElement('span');
+   name.textContent=title;
+   const input=document.createElement('input');
+   input.type='checkbox';
+   input.className='widget-switch';
+   input.setAttribute('role','switch');
+   input.disabled=!canHide(group,id);
+   input.addEventListener('change',()=>{
+    const layout=getLayout(group);
+    const hidden=input.checked?layout.hidden.filter(item=>item!==id):[...layout.hidden,id];
+    const saved=saveLayouts({...readLayouts(),[group]:{...layout,hidden}});
+    error.hidden=saved;
+    if(!saved)input.checked=!layout.hidden.includes(id);
+   });
+   label.append(name,input);
+   row.append(label);
+   list.append(row);
+   return {group,id,input};
+  }));
+  widgetRoot.append(list);
   const refresh=()=>{
-   const hidden=getLayout('shopping').hidden.includes('summary');
-   show.hidden=!hidden;
-   hide.hidden=hidden;
+   const layouts=readLayouts();
+   for(const {group,id,input} of switches)input.checked=!getLayout(group,layouts).hidden.includes(id);
   };
-  toggle.addEventListener('click',()=>{
-   app.classList.add('is-editing');
-   toggle.hidden=true;
-   actions.hidden=false;
-   refresh();
-  });
-  done.addEventListener('click',()=>{
-   app.classList.remove('is-editing');
-   toggle.hidden=false;
-   actions.hidden=true;
-  });
-  hide.addEventListener('click',()=>{
-   const layout=getLayout('shopping');
-   saveLayouts({...readLayouts(),shopping:{...layout,hidden:[...new Set([...layout.hidden,'summary'])]}});
-  });
-  show.addEventListener('click',()=>{
-   const layout=getLayout('shopping');
-   saveLayouts({...readLayouts(),shopping:{...layout,hidden:layout.hidden.filter(id=>id!=='summary')}});
+  toggle.addEventListener('click',()=>{error.hidden=true;dialog.showModal()});
+  dialog.querySelectorAll('[data-close-shopping-customizer]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
+  dialog.addEventListener('click',event=>{
+   if(event.target!==dialog)return;
+   const {top,bottom,left,right}=dialog.getBoundingClientRect();
+   if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)dialog.close();
   });
   reset.addEventListener('click',()=>{
-   if(!window.confirm('Сбросить настройки экрана покупок?'))return;
    const next=readLayouts();
-   next.shopping=defaultLayout('shopping');
-   next.shoppingList=defaultLayout('shoppingList');
-   next.shoppingSummary=defaultLayout('shoppingSummary');
-   saveLayouts(next);
+   for(const group of groups)next[group]=defaultLayout(group);
+   error.hidden=saveLayouts(next);
   });
   subscribeLayouts(refresh);
   refresh();

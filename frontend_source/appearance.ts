@@ -1,4 +1,5 @@
 export const accents = [
+ {id:'orange', title:'Терракотовый', color:'#ed632b'},
  {id:'blue', title:'Синий', color:'#244dc2'},
  {id:'violet', title:'Фиолетовый', color:'#7147c0'},
  {id:'teal', title:'Бирюзовый', color:'#087b7e'},
@@ -24,7 +25,7 @@ export type Appearance = {
 
 export const appearanceKey = 'platon.appearance.v1';
 export const defaultAppearance:Appearance = {
- mode:'light',accent:'blue',custom:accents[0].color,
+ mode:'light',accent:'orange',custom:accents[0].color,
  density:'comfortable',corners:'soft',navigation:'full',motion:'full',font:'system',textSize:'normal',width:'standard',
 };
 
@@ -39,7 +40,7 @@ export function readAppearance():Appearance {
   const preset=accents.find(item=>item.id===saved?.accent);
   const custom=isColor(saved?.custom)?saved.custom.toLowerCase():defaultAppearance.custom;
   return {
-   mode,accent:saved?.accent==='custom'&&isColor(saved.custom)?'custom':preset?.id??'blue',custom,
+   mode,accent:saved?.accent==='custom'&&isColor(saved.custom)?'custom':preset?.id??defaultAppearance.accent,custom,
    density:['compact','comfortable','spacious'].includes(saved?.density)?saved.density:'comfortable',
    corners:['square','soft','rounded'].includes(saved?.corners)?saved.corners:'soft',
    navigation:saved?.navigation==='compact'?'compact':'full',
@@ -101,18 +102,19 @@ function applyAppearance(settings:Appearance) {
  root.style.setProperty('--action',choice);
  root.style.setProperty('--action-ink',ink);
  root.style.setProperty('--action-hover',mix(choice,ink==='#ffffff'?'#000000':'#ffffff',.14));
- root.style.setProperty('--accent',readableAccent(choice,dark?'#281e35':'#eeeef2',dark));
+ root.style.setProperty('--accent',readableAccent(choice,dark?'#2c2928':'#f0eeeb',dark));
  root.style.setProperty('--gap',settings.density==='compact'?'12px':settings.density==='spacious'?'clamp(20px,2.6vw,30px)':'clamp(15px,2vw,26px)');
  root.style.setProperty('--card-pad',settings.density==='compact'?'14px':settings.density==='spacious'?'clamp(22px,3vw,32px)':'clamp(17px,2.5vw,28px)');
- root.style.setProperty('--radius',settings.corners==='square'?'7px':settings.corners==='rounded'?'23px':'16px');
- root.style.setProperty('--control-radius',settings.corners==='square'?'6px':settings.corners==='rounded'?'15px':'10px');
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#100b19':'#f5f5f7');
+ root.style.setProperty('--radius',settings.corners==='square'?'8px':settings.corners==='rounded'?'28px':'19px');
+ root.style.setProperty('--control-radius',settings.corners==='square'?'7px':settings.corners==='rounded'?'17px':'13px');
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#171615':'#f5f4f2');
 }
 
 export function saveAppearance(settings:Appearance) {
  applyAppearance(settings);
  try {
   localStorage.setItem(appearanceKey,JSON.stringify(settings));
+  window.dispatchEvent(new Event('platon-appearance-change'));
  } catch {
   return false;
  }

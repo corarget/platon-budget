@@ -56,7 +56,8 @@ try {
     assert.match(html, /<script src="\.\/assets\/platon-appearance-v1\.js"><\/script>/);
     const appearance = await mf.dispatchFetch(host + "/assets/platon-appearance-v1.js", { headers });
     assert.equal(appearance.status, 200);
-    assert.match(await appearance.text(), /platon\.appearance\.v1/);
+    const appearanceJs = await appearance.text();
+    assert.match(appearanceJs, /platon\.appearance\.v1/);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
     assert.match(html, /name="theme-color" content="#f3f5f9"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
@@ -87,6 +88,21 @@ try {
     assert.match(clientCss,/\.overview-metrics/);
     assert.match(clientCss,/\.entry-composer/);
     assert.match(clientCss,/\.date-popover/);
+    for (const width of [320, 1440]) {
+      const viewport = new Window({ width, height: 840, settings: {
+        enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true,
+      }});
+      try {
+        viewport.localStorage.setItem("platon.appearance.v1", JSON.stringify({ mode: "dark", corners: "rounded" }));
+        viewport.document.head.innerHTML = "<style>" + clientCss + "</style>";
+        viewport.document.body.innerHTML = '<section class="entry-composer"><header class="entry-composer-title">Записать расход</header></section>';
+        viewport.eval(appearanceJs);
+        const title = viewport.document.querySelector(".entry-composer-title");
+        assert.equal(viewport.getComputedStyle(title).borderRadius, "17px", `rounded expense title at ${width}px`);
+      } finally {
+        await viewport.happyDOM.close();
+      }
+    }
     const withArchived = {revision:0,data:{months:{
       "2026-10":{salary:1000,categories:[{name:"Старые покупки",limit:50,archived:true}]},
       "2026-11":{salary:1000,categories:[]},

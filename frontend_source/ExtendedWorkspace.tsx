@@ -1,3 +1,4 @@
+import {CustomizeScreenButton} from './InlineCustomizer';
 import {LayoutItems,type LayoutTarget} from './LayoutItems';
 import {hasVisibleItems,readChoice,visibleItems} from './personalization';
 import {useMemo,useState,type FormEvent} from 'react';
@@ -44,14 +45,14 @@ function Analytics({data,hours}:{data:Data,hours:HoursOverview|null}){
   return {category,actual,baseline,delta:actual-baseline};
  }).filter(item=>item.baseline>0&&item.delta>=Math.max(10,item.baseline*.3)).sort((x,y)=>y.delta-x.delta);
  return <div className="extended-workspace">
-  <header className="extended-heading"><div><h1>Аналитика</h1><p>Динамика расходов, категории, аномалии и связь с рабочим временем</p></div>
+  <header className="extended-heading"><div><h1>Аналитика</h1></div><div className="screen-actions"><CustomizeScreenButton/>
    <div className="activity-range" role="group" aria-label="Период аналитики">
     <button type="button" aria-pressed={preset==='week'} onClick={()=>{setPreset('week');setSelected(null)}}>7 дней</button>
     <button type="button" aria-pressed={preset==='month'} onClick={()=>{setPreset('month');setSelected(null)}}>Этот месяц</button>
     <button type="button" aria-pressed={preset==='previous'} onClick={()=>{setPreset('previous');setSelected(null)}}>Прошлый месяц</button>
     <button type="button" aria-pressed={preset==='custom'} onClick={()=>{setPreset('custom');setSelected(null)}}>Свой период</button>
    </div>
-  </header>
+  </div></header>
   {preset==='custom'&&<section className="extended-card"><div className="form-grid"><label>С даты<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>По дату<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div></section>}
   <div className="extended-grid personalized-grid">
   <LayoutItems group="analytics" items={{
@@ -106,7 +107,7 @@ function Planning({data,save,busy}:{data:Data,save:Save,busy:boolean}){
  async function markPaid(item:RecurringExpense,monthKey:string){const nextItems=recurring.map(row=>row.id===item.id?{...row,paidMonths:[...new Set([...row.paidMonths,monthKey])]}:row);await save(audit({...data,recurring:nextItems},'recurring-paid','Оплачен платёж «'+item.name+'» за '+monthKey))}
  const spent=(category:string,monthKey:string)=>sum(data.transactions.filter(row=>row.date.startsWith(monthKey)&&row.category===category));
  return <div className="extended-workspace">
-  <header className="extended-heading"><div><h1>Планирование</h1><p>Цели накоплений, месячные конверты и регулярные платежи</p></div></header>
+  <header className="extended-heading"><div><h1>Планирование</h1></div><CustomizeScreenButton/></header>
   <div className="extended-grid personalized-grid"><LayoutItems group="planning" items={{
     summary:hasVisibleItems('planningSummary')&&<div className="extended-metrics layout-full"><LayoutItems group="planningSummary" items={{
      available:<Metric label="Доступно до зарплаты" value={finance.available===null?'—':money(finance.available)+' '+currencyLabel()}/>,
