@@ -100,12 +100,12 @@ function applyAppearance(settings:Appearance) {
  root.style.setProperty('--action',choice);
  root.style.setProperty('--action-ink',ink);
  root.style.setProperty('--action-hover',mix(choice,ink==='#ffffff'?'#000000':'#ffffff',.14));
- root.style.setProperty('--accent',readableAccent(choice,dark?'#232e40':'#e7edf8',dark));
+ root.style.setProperty('--accent',readableAccent(choice,dark?'#23352a':'#e9f0e9',dark));
  root.style.setProperty('--gap',settings.density==='compact'?'12px':settings.density==='spacious'?'clamp(20px,2.6vw,30px)':'clamp(15px,2vw,26px)');
  root.style.setProperty('--card-pad',settings.density==='compact'?'14px':settings.density==='spacious'?'clamp(22px,3vw,32px)':'clamp(17px,2.5vw,28px)');
- root.style.setProperty('--radius',settings.corners==='square'?'6px':settings.corners==='rounded'?'22px':'14px');
- root.style.setProperty('--control-radius',settings.corners==='square'?'5px':settings.corners==='rounded'?'14px':'8px');
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#121722':'#f3f5f9');
+ root.style.setProperty('--radius',settings.corners==='square'?'7px':settings.corners==='rounded'?'23px':'16px');
+ root.style.setProperty('--control-radius',settings.corners==='square'?'6px':settings.corners==='rounded'?'15px':'10px');
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#101713':'#f3f5f1');
 }
 
 export function saveAppearance(settings:Appearance) {

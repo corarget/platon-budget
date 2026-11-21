@@ -4,6 +4,7 @@ import App from './FreshApp';
 import {registerApp} from './pwa';
 import {startAppearance} from './appearance';
 import './ledger.css';
+import './redesign.css';
 startAppearance();
 registerApp();
 createRoot(document.getElementById('root')!).render(<App/>);
