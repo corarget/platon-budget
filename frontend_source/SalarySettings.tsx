@@ -1,3 +1,4 @@
+import type {LayoutTarget} from './LayoutItems';
 import {useRef,useState} from 'react';
 import {CalendarDays, Pencil, Plus, Trash2} from 'lucide-react';
 import QuickDate from './QuickDate';
@@ -6,10 +7,11 @@ import {budgetMonth,cashLedger,money,currencyLabel,monthLabel,parseAmount,today,
 import {newTransactionId} from './ids';
 import {payCycle,recordSalary,workedMonthForPayDate} from './paycycle';
 
-export default function SalarySettings({data,save,busy}:{
+export default function SalarySettings({data,save,busy,layoutTarget}:{
  data:Data;
  save:(data:Data)=>Promise<boolean>;
  busy:boolean;
+ layoutTarget?:LayoutTarget;
 }) {
  const now=today(),receipts=[...(data.cash?.incomes||[])].sort((a,b)=>b.date.localeCompare(a.date));
  const latest=receipts[0],cycle=payCycle(data,now),{setAside}=cashLedger(data,now);
@@ -45,7 +47,7 @@ export default function SalarySettings({data,save,busy}:{
   }
  }
 
- return <section className="panel salary-settings" ref={section} id="salary-settings">
+ return <section {...layoutTarget} className="panel salary-settings" ref={section} id="salary-settings">
   <header className="panel-heading"><h2>Зарплата</h2><CalendarDays size={19} aria-hidden="true"/></header>
   {latest?<div className="salary-latest">
    <div><span>Последняя выплата · {dayLabel(latest.date)}</span><strong>{money(latest.amount)} <small>{currencyLabel()}</small></strong></div>

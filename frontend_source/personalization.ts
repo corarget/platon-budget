@@ -2,7 +2,7 @@ type Item = readonly [id: string, label: string];
 const items = <T extends readonly Item[]>(...entries:T) => entries;
 
 export const layoutGroups = {
- navigation:items(['overview','Обзор'],['analytics','Аналитика'],['planning','План'],['hours','Время'],['money','Деньги'],['shopping','Покупки'],['settings','Настройки']),
+ navigation:items(['overview','Обзор'],['money','Деньги'],['hours','Время'],['analytics','Аналитика'],['planning','План'],['shopping','Покупки'],['settings','Настройки']),
  overviewHeader:items(['date','Сегодняшняя дата'],['add','Быстрое добавление расхода']),
  overview:items(['safe','Безопасно доступно сегодня'],['week','Расходы за 7 дней'],['recent','Последние расходы'],['work','Работа и доход'],['simulator','Симулятор покупки'],['shopping','Список покупок']),
  overviewSafe:items(['amount','Дневной лимит'],['payday','Следующая выплата'],['available','Остаток до выплаты'],['forecast','Прогноз при текущем темпе'],['details','Состав лимита']),

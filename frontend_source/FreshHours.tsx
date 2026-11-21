@@ -247,7 +247,7 @@ export default function FreshHours({budget,active,reopen,onOverview}:{budget:Dat
    </section>,
      breakdown:<section className="panel report-breakdown" id="hours-day-detail" aria-label="Работа за выбранный день">
     <div className="report-section-head">
-     <div aria-live="polite"><h2>{date?'Разбивка за '+dayLabel(date):'Разбивка за месяц'}</h2>{breakdown.includes('total')&&<p className="hint">Всего {dur(total)}</p>}</div>
+     <div aria-live="polite"><h2>{date?'Разбивка за '+dayLabel(date):'Разбивка за месяц'}</h2><LayoutItems group="hoursBreakdown" items={{total:<p className="hint">Всего {dur(total)}</p>}}/></div>
      {date&&<button type="button" className="secondary mini" onClick={()=>setDay(null)}>Весь месяц</button>}
     </div>
     {categories.length>0?<table className="report-table">

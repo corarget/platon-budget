@@ -1,10 +1,12 @@
+import type {LayoutTarget} from './LayoutItems';
 import {useState,type FormEvent} from 'react';
 import {type Data} from './domain';
 
-export default function FinanceSettings({data,save,busy}:{
+export default function FinanceSettings({data,save,busy,layoutTarget}:{
  data:Data;
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
+ layoutTarget?:LayoutTarget;
 }) {
  const [message,setMessage]=useState('');
  async function submit(event:FormEvent<HTMLFormElement>) {
@@ -16,7 +18,7 @@ export default function FinanceSettings({data,save,busy}:{
    setMessage('План сохранён.');
   }
  }
- return <section className="panel finance-settings">
+ return <section {...layoutTarget} className="panel finance-settings">
   <h2>План до зарплаты</h2>
   <p className="hint">Укажи ещё не оплаченные расходы. Когда запишешь платёж в журнал, уменьши эту сумму.</p>
   <form onSubmit={submit}>

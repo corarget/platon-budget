@@ -1,5 +1,6 @@
 import {useRef,useState,type CSSProperties,type KeyboardEvent} from 'react';
 import {dayLabel} from './DayCalendar';
+import type {LayoutTarget} from './LayoutItems';
 
 type TrendPoint = {date:string;amount:number};
 
@@ -16,7 +17,7 @@ function chartScale(maximum:number) {
  return {top:count*step,ticks:Array.from({length:count+1},(_,index)=>index*step)};
 }
 
-export default function DailyTrend({days,label,ceiling,selected,onSelect,formatAmount,formatTick,description}:{
+export default function DailyTrend({days,label,ceiling,selected,onSelect,formatAmount,formatTick,description,layoutTarget}:{
  days:TrendPoint[];
  label:string;
  ceiling:number;
@@ -25,6 +26,7 @@ export default function DailyTrend({days,label,ceiling,selected,onSelect,formatA
  formatAmount:(amount:number)=>string;
  formatTick?:(amount:number)=>string;
  description:string;
+ layoutTarget?:LayoutTarget;
 }) {
  const [preview,setPreview]=useState<string|null>(null);
  const viewport=useRef<HTMLDivElement>(null);
@@ -52,7 +54,7 @@ export default function DailyTrend({days,label,ceiling,selected,onSelect,formatA
   viewport.current?.querySelector<HTMLButtonElement>('[data-chart-index="'+target+'"]')?.focus();
  }
 
- return <div className="daily-trend">
+ return <div className="daily-trend" {...layoutTarget}>
   <div className="chart-readout">
    {current?<><span>{dayLabel(current.date)}</span><b>{formatAmount(current.amount)}</b></>:<span>{description}</span>}
   </div>

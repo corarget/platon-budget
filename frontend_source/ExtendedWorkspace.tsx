@@ -1,4 +1,4 @@
-import {LayoutItems} from './LayoutItems';
+import {LayoutItems,type LayoutTarget} from './LayoutItems';
 import {hasVisibleItems,readChoice,visibleItems} from './personalization';
 import {useMemo,useState,type FormEvent} from 'react';
 import {CalendarRange,CheckCircle2,Plus,Repeat,Target,Trash2,Wallet} from 'lucide-react';
@@ -12,8 +12,8 @@ import {newTransactionId} from './ids';
 type Save=(next:Data)=>Promise<boolean>;
 type AddExpense=(entry:Tx,original:Tx|null)=>boolean;
 function daysBetween(from:string,to:string){return Math.max(0,Math.round((Date.parse(to+'T12:00:00Z')-Date.parse(from+'T12:00:00Z'))/86400000))}
-function Metric({label,value}:{label:string,value:string}){return <div className="extended-metric"><span>{label}</span><strong>{value}</strong></div>}
-function Progress({value}:{value:number}){return <progress className="extended-progress" max={100} value={Math.max(0,Math.min(100,value))}/>}
+function Metric({label,value,layoutTarget}:{label:string,value:string,layoutTarget?:LayoutTarget}){return <div className="extended-metric" {...layoutTarget}><span>{label}</span><strong>{value}</strong></div>}
+function Progress({value,layoutTarget}:{value:number,layoutTarget?:LayoutTarget}){return <progress {...layoutTarget} className="extended-progress" max={100} value={Math.max(0,Math.min(100,value))}/>}
 function audit(data:Data,action:string,details:string,before?:unknown,after?:unknown):Data {
  const item={id:newTransactionId(),at:new Date().toISOString(),entity:'planning',action,details,before,after};
  return {...data,changeLog:[...(data.changeLog||[]),item].slice(-300)};

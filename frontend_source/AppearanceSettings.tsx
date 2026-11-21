@@ -54,6 +54,7 @@ export default function AppearanceSettings(){
      <input type="radio" name="theme-mode" value={id} checked={settings.mode===id} onChange={()=>updateMode(id)}/>
      <Icon size={17} aria-hidden="true"/>{label}
     </label>)}
+    <button type="button" className="secondary" aria-pressed={settings.mode==='dark'&&settings.accent==='rose'} onClick={()=>update({...settings,mode:'dark',accent:'rose'})}>Сливовая</button>
    </div>
   </fieldset>
   <fieldset>

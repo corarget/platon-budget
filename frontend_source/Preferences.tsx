@@ -60,10 +60,10 @@ export default function Preferences({data,save,busy,refreshBudget}:{
   </header>
   <div className="settings-layout">
    <nav className="settings-nav" aria-label="Разделы настроек">
-    {tabs.map(id=>sections.find(item=>item.id===id)!).map(({id,label,description,Icon})=><button type="button" key={id}
+    <LayoutItems group="settings" items={Object.fromEntries(sections.map(({id,label,description,Icon})=>[id,<button type="button"
      aria-current={activeTab===id?'page':undefined} onClick={()=>selectTab(id)}>
      <Icon size={19} aria-hidden="true"/><span><strong>{label}</strong><small>{description}</small></span>
-    </button>)}
+    </button>]))}/>
    </nav>
    <div className="settings-content">
     {activeTab==='budget'&&(data?<div className="settings-grid">

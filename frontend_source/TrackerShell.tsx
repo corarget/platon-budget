@@ -13,7 +13,6 @@ const sections = [
  {id:'shopping', title:'Покупки', href:'/shopping', Icon:ShoppingCart},
  {id:'settings', title:'Настройки', href:'#settings', Icon:Settings2},
 ] as const;
-const mobilePrimary=['overview','money','hours','analytics'];
 
 function NavigationLink({id,page,onNavigate,onClose,compact=false}:{id:string;page:string;onNavigate:(section:string)=>void;onClose?:()=>void;compact?:boolean}){
  const {editing,openPicker}=useInlineLayout();
@@ -29,7 +28,7 @@ function NavigationLink({id,page,onNavigate,onClose,compact=false}:{id:string;pa
     return;
    }
    if(id==='shopping'){onClose?.();return}
-   event.preventDefault();
+   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
    onNavigate(id);
    onClose?.();
   }}>
@@ -43,10 +42,10 @@ export default function TrackerShell({page,onNavigate,children}:{page:string;onN
  const [,refresh]=useState(0);
  useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
  const menu=visibleItems('navigation');
- const primary=mobilePrimary.filter(id=>menu.includes(id));
+ const primary=menu.filter(id=>id!=='settings').slice(0,4);
  const secondary=menu.filter(id=>!primary.includes(id));
  const moreActive=secondary.some(id=>id===page);
- const screen=page==='settings'?null:page as Parameters<typeof InlineCustomizer>[0]['page'];
+ const screen=page;
 
  useEffect(()=>{setEditing(false);setMoreOpen(false)},[page]);
 
@@ -57,7 +56,7 @@ export default function TrackerShell({page,onNavigate,children}:{page:string;onN
  return <InlineLayoutProvider editing={editing}>
   <div className="ledger-shell">
    <aside className="ledger-sidebar">
-    <a className="ledger-brand" href="#overview" onClick={event=>{event.preventDefault();onNavigate('overview')}} aria-label="Platon, обзор">
+    <a className="ledger-brand" href="#overview" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)onNavigate('overview')}} aria-label="Platon, обзор">
      <strong>platon<span>.</span></strong>
     </a>
     <div className="ledger-brand-note">Личный финансовый кабинет</div>
@@ -71,15 +70,15 @@ export default function TrackerShell({page,onNavigate,children}:{page:string;onN
     {children}
    </main>
    <nav className="mobile-nav" aria-label="Основные разделы">
-    {primary.map(id=>navLink(id))}
+    {primary.map(id=><NavigationLink key={id} id={id} page={page} onNavigate={onNavigate}/>)}
     <button type="button" className={moreActive?'is-active':''} aria-expanded={moreOpen} onClick={()=>setMoreOpen(value=>!value)}>
-     <MoreHorizontal size={20}/><span>Ещё</span>
+     <MoreHorizontal size={20} aria-hidden="true"/><span>Ещё</span>
     </button>
    </nav>
    {moreOpen&&<div className="mobile-more-backdrop" onClick={()=>setMoreOpen(false)}>
     <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="Дополнительные разделы" onClick={event=>event.stopPropagation()}>
      <div className="mobile-sheet-handle"/>
-     <div className="mobile-sheet-heading"><div><small>PLATON</small><h2>Ещё</h2></div><button type="button" aria-label="Закрыть" onClick={()=>setMoreOpen(false)}>×</button></div>
+     <div className="mobile-sheet-heading"><h2>Разделы</h2><button type="button" aria-label="Закрыть" onClick={()=>setMoreOpen(false)}>×</button></div>
      <div className="mobile-more-grid">
       {secondary.map(id=><div className="mobile-more-item" key={id}>{navLink(id,true,()=>setMoreOpen(false))}</div>)}
      </div>
