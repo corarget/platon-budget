@@ -86,7 +86,7 @@ export default function TrackerShell({page, onNavigate, children}:{
     {children}
    </main>
    <nav className="mobile-nav" aria-label="Основные разделы">
-    {primary.map(id=>navLink(id,true))}
+    {primary.map(id=>navLink(id))}
     <button type="button" className={moreActive?'is-active':''} aria-expanded={moreOpen} onClick={()=>setMoreOpen(value=>!value)}>
      <MoreHorizontal size={20}/><span>Ещё</span>
     </button>
