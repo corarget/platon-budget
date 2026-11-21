@@ -60,6 +60,8 @@ function initializeShopping() {
   const form = document.getElementById("shopping-add");
   const empty = document.getElementById("shopping-empty");
   const clearButton = document.getElementById("shopping-clear");
+  const editorDialog = document.getElementById("shopping-editor-dialog");
+  const editorContent = document.getElementById("shopping-editor-content");
   let clearing = false;
   const feedback = new Map();
   const suggestions = new Map();
@@ -68,6 +70,7 @@ function initializeShopping() {
   const lookingUp = new Set();
   let items = [];
   let editor = null;
+  let openMenuId = null;
   let loadVersion = 0;
   let refreshing;
   const money = cents => (cents / 100).toLocaleString("ru-RU", { minimumFractionDigits:2, maximumFractionDigits:2 }) + " BYN";
@@ -154,24 +157,27 @@ function initializeShopping() {
     const url = q?.url ?? (q?.source === "edostavka" && Number.isSafeInteger(q.id) ? "https://edostavka.by/product/" + q.id : "");
     const link = /^https:\/\/(?:edostavka\.by|green-dostavka\.by|sosedi-dostavka\.by)\//.test(url)
       ? '<a class="shopping-source-link" href="' + esc(url) + '" aria-label="' + esc("Открыть товар: " + q.label) + '" target="_blank" rel="noopener noreferrer">Открыть товар ↗</a>' : "";
-    return `<div class="shopping-row-main">
-      <div class="shopping-item"><strong class="shopping-item-name">${esc(title)}</strong>
-        ${specs ? '<div class="shopping-product-specs">' + esc(specs) + '</div>' : ""}
-        <div class="muted">${decimal(item.qty / 1000)}${item.autoUnit ? "" : " " + unitLabels[item.unit]}${value?.packs ? " · к покупке " + value.packs + " уп." : ""}</div>
-      </div>
-      <div class="shopping-subtotal">${value ? money(value.cents) : "—"}</div>
-      <div class="shopping-row-buttons">
-        <button type="button" class="shopping-check" data-action="toggle" aria-pressed="${item.checked}">${item.checked ? "✓ Куплено" : "Купил"}</button>
-        <button type="button" class="quiet danger" data-action="delete" aria-label="Удалить ${esc(title)}">Удалить</button>
-      </div>
-    </div>
-    <div class="shopping-detail">${esc(detail)}${link}${q?.difference ? '<div class="shopping-price-note">Близкий вариант: ' + esc(q.difference) + "</div>" : ""}
-      ${mismatch ? '<div class="shopping-price-note">' + mismatch + "</div>" : ""}
-    </div>
-    <button type="button" class="quiet shopping-edit-trigger" data-action="edit" aria-expanded="${editor?.id === item.id}">Редактировать</button>
-    ${!q && !item.checked && feedback.get(item.id) !== "Ищу цену…" ? '<button type="button" class="quiet shopping-edit-trigger" data-action="' + (suggestions.has(item.id) ? "show-options" : "retry-price") + '">' + (suggestions.has(item.id) ? "Посмотреть варианты" : "Найти цену") + '</button>' : ""}`;
+    const priceAction = !q && !item.checked && feedback.get(item.id) !== "Ищу цену…"
+      ? '<button type="button" data-action="' + (suggestions.has(item.id) ? "show-options" : "retry-price") + '">' + (suggestions.has(item.id) ? "Посмотреть варианты" : "Найти цену") + '</button>' : "";
+    return '<div class="shopping-row-main">' +
+      '<div class="shopping-item"><strong class="shopping-item-name">' + esc(title) + '</strong>' +
+        (specs ? '<div class="shopping-product-specs">' + esc(specs) + '</div>' : "") +
+        '<div class="muted">' + decimal(item.qty / 1000) + (item.autoUnit ? "" : " " + unitLabels[item.unit]) + (value?.packs ? " · к покупке " + value.packs + " уп." : "") + '</div>' +
+      '</div>' +
+      '<div class="shopping-subtotal">' + (value ? money(value.cents) : "—") + '</div>' +
+      '<div class="shopping-row-buttons">' +
+        '<button type="button" class="shopping-check" data-action="toggle" aria-pressed="' + item.checked + '">' + (item.checked ? "✓ Куплено" : "Купил") + '</button>' +
+        '<details class="shopping-row-menu"' + (openMenuId === item.id ? " open" : "") + '>' +
+          '<summary aria-label="Действия с ' + esc(title) + '" title="Действия">⋯</summary>' +
+          '<div class="shopping-menu-panel">' +
+            '<button type="button" data-action="edit">Редактировать</button>' + priceAction +
+            '<button type="button" class="danger" data-action="delete">Удалить</button>' +
+          '</div>' +
+        '</details>' +
+      '</div>' +
+    '</div>' +
+    '<div class="shopping-detail">' + esc(detail) + link + (q?.difference ? '<div class="shopping-price-note">Близкий вариант: ' + esc(q.difference) + '</div>' : "") + (mismatch ? '<div class="shopping-price-note">' + mismatch + '</div>' : "") + '</div>';
   }
-
   function render() {
     const previous = new Map(Array.from(list.children, row => [row.dataset.id, row]));
     let all = 0, left = 0, unpriced = 0, leftUnpriced = 0, checked = 0;
@@ -197,11 +203,14 @@ function initializeShopping() {
         row.firstElementChild.innerHTML = markup;
         row.summaryMarkup = markup;
       }
+      const rowMenu = row.querySelector(".shopping-row-menu");
+      if (rowMenu && openMenuId === item.id) rowMenu.open = true;
       if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
       previous.delete(item.id);
     }
     for (const [id, row] of previous) {
-      if (editor?.id === id) editor = null;
+      if (editor?.id === id) closeEditor(false);
+      if (openMenuId === id) openMenuId = null;
       suggestions.delete(id);
       row.remove();
     }
@@ -335,11 +344,13 @@ function initializeShopping() {
 
   function closeEditor(restoreFocus = false) {
     if (!editor) return;
-    const row = editor.form.closest("[data-id]");
-    editor.form.remove();
+    const draft = editor;
     editor = null;
-    render();
-    if (restoreFocus) row?.querySelector('[data-action="edit"]')?.focus();
+    draft.lookup++;
+    if (editorDialog.open && typeof editorDialog.close === "function") editorDialog.close();
+    else editorDialog.removeAttribute("open");
+    editorContent.replaceChildren();
+    if (restoreFocus) draft.trigger?.focus();
   }
 
   function openEditor(item, row, showOptions = false) {
@@ -351,33 +362,28 @@ function initializeShopping() {
     const form = document.createElement("form");
     form.className = "shopping-edit";
     const manual = item.quote?.source === "manual" ? decimal(item.quote.priceCents / 100) : "";
-    form.innerHTML = `<label class="shopping-edit-name">Название<input name="name" value="${esc(item.name)}" required maxlength="100"></label>
-      <label>Количество<input name="amount" value="${decimal(item.qty / 1000)}" required maxlength="9" inputmode="decimal"></label>
-      <label>Единица<select name="unit"><option value="auto">Авто</option>${unitOptions}</select></label>
-      <label>Цена за единицу, BYN<input name="price" value="${manual}" maxlength="9" inputmode="decimal" placeholder="Вручную"></label>
-      <div class="shopping-edit-catalog">
-        <button type="button" class="quiet" data-action="find">Найти цены в магазинах</button>
-        <div class="shopping-edit-quote"></div>
-        <div class="shopping-options" aria-label="Варианты в магазинах"></div>
-      </div>
-      <p class="shopping-status" role="status"></p>
-      <div class="shopping-edit-buttons">
-        <button type="submit" class="primary">Сохранить</button>
-        <button type="button" class="quiet" data-action="cancel">Отмена</button>
-      </div>`;
+    form.innerHTML =
+      '<label class="shopping-edit-name">Название<input name="name" value="' + esc(item.name) + '" required maxlength="100"></label>' +
+      '<label>Количество<input name="amount" value="' + decimal(item.qty / 1000) + '" required maxlength="9" inputmode="decimal"></label>' +
+      '<label>Единица<select name="unit"><option value="auto">Авто</option>' + unitOptions + '</select></label>' +
+      '<label>Цена за единицу, BYN<input name="price" value="' + manual + '" maxlength="9" inputmode="decimal" placeholder="Вручную"></label>' +
+      '<div class="shopping-edit-catalog"><button type="button" class="quiet" data-action="find">Найти цены в магазинах</button><div class="shopping-edit-quote"></div><div class="shopping-options" aria-label="Варианты в магазинах"></div></div>' +
+      '<p class="shopping-status" role="status"></p>' +
+      '<div class="shopping-edit-buttons"><button type="submit" class="primary">Сохранить</button><button type="button" class="quiet" data-action="cancel">Отмена</button></div>';
     form.elements.unit.value = item.autoUnit ? "auto" : item.unit;
     editor = {
       id:item.id, form, productName:bindEditorName(form), initialName:item.name, initialUnit:item.unit,
       quote:item.quote && item.quote.source !== "manual" ? item.quote : null, products:[], lookup:0,
+      trigger:row?.querySelector(".shopping-row-menu > summary") ?? null,
     };
-    row.append(form);
+    editorContent.replaceChildren(form);
     renderEditorQuote(editor);
     const result = suggestions.get(item.id);
     if (result?.name === item.name) renderOptions(editor, item.name, result);
-    render();
+    if (typeof editorDialog.showModal === "function") editorDialog.showModal();
+    else editorDialog.setAttribute("open", "");
     if (!window.matchMedia("(pointer: coarse)").matches) form.elements.name.focus();
   }
-
   function renderEditorQuote(draft) {
     const hint = draft.form.querySelector(".shopping-edit-quote");
     const { quote, form, initialName, selectedName } = draft;
@@ -477,20 +483,33 @@ function initializeShopping() {
     finally { submit.disabled = false; }
   });
 
-  list.addEventListener("click", async event => {
+  list.addEventListener("toggle", event => {
+    const menu = event.target;
+    if (!menu.matches?.(".shopping-row-menu")) return;
+    openMenuId = menu.open ? menu.closest("[data-id]")?.dataset.id ?? null : null;
+  }, true);
+
+  document.addEventListener("click", event => {
+    if (event.target.closest?.(".shopping-row-menu") || !openMenuId) return;
+    list.querySelectorAll(".shopping-row-menu[open]").forEach(menu => { menu.open = false; });
+    openMenuId = null;
+  });
+
+  editorDialog.addEventListener("cancel", event => { event.preventDefault(); closeEditor(true); });
+  editorDialog.addEventListener("close", () => {
+    if (editorDialog.open) return;
+    if (editor) { editor.lookup++; editor = null; }
+    editorContent.replaceChildren();
+  });
+  editorDialog.addEventListener("click", async event => {
+    if (event.target === editorDialog) { closeEditor(true); return; }
     const button = event.target.closest("[data-action]");
     if (!button || button.disabled) return;
-    const row = button.closest("[data-id]");
-    const item = items.find(entry => entry.id === row?.dataset.id);
-    if (!item) return;
     const action = button.dataset.action;
-    const draft = editor?.id === item.id ? editor : null;
-    status.textContent = "";
+    const draft = editor;
+    if (action === "close-dialog" || action === "cancel") { closeEditor(true); return; }
     try {
-      if (action === "edit" || action === "show-options") openEditor(item, row, action === "show-options");
-      else if (action === "retry-price") await estimate(item, true);
-      else if (action === "cancel") closeEditor(true);
-      else if (action === "find" && draft) await findInEditor(draft, button);
+      if (action === "find" && draft) await findInEditor(draft, button);
       else if (action === "select" && draft) {
         const offer = draft.products[Number(button.dataset.option)];
         if (!offer) return;
@@ -504,20 +523,16 @@ function initializeShopping() {
         draft.form.elements.price.value = "";
         draft.form.querySelector(".shopping-options").replaceChildren();
         renderEditorQuote(draft);
-      } else if (action === "toggle" || action === "delete") {
-        button.disabled = true;
-        await change(action === "toggle" ? { action, id:item.id, checked:!item.checked } : { action, id:item.id });
-        if (action === "delete") feedback.delete(item.id);
       }
     } catch (error) {
-      if (action === "find" && draft && editor === draft) reportEdit(draft, error);
+      if (draft && editor === draft) reportEdit(draft, error);
       else report(error);
     } finally {
       if (action !== "find") button.disabled = false;
     }
   });
 
-  list.addEventListener("input", event => {
+  editorDialog.addEventListener("input", event => {
     if (!editor || event.target.form !== editor.form) return;
     renderEditorQuote(editor);
     if (event.target.name === "name" || event.target.name === "unit") {
@@ -530,7 +545,7 @@ function initializeShopping() {
     }
   });
 
-  list.addEventListener("submit", async event => {
+  editorDialog.addEventListener("submit", async event => {
     event.preventDefault();
     const draft = editor;
     if (event.target !== draft?.form) return;
@@ -559,6 +574,27 @@ function initializeShopping() {
     finally { submit.disabled = false; }
   });
 
+  list.addEventListener("click", async event => {
+    const button = event.target.closest("[data-action]");
+    if (!button || button.disabled) return;
+    const row = button.closest("[data-id]");
+    const item = items.find(entry => entry.id === row?.dataset.id);
+    if (!item) return;
+    const action = button.dataset.action;
+    const menu = button.closest(".shopping-row-menu");
+    if (menu) { menu.open = false; openMenuId = null; }
+    status.textContent = "";
+    try {
+      if (action === "edit" || action === "show-options") openEditor(item, row, action === "show-options");
+      else if (action === "retry-price") await estimate(item, true);
+      else if (action === "toggle" || action === "delete") {
+        button.disabled = true;
+        await change(action === "toggle" ? { action, id:item.id, checked:!item.checked } : { action, id:item.id });
+        if (action === "delete") feedback.delete(item.id);
+      }
+    } catch (error) { report(error); }
+    finally { button.disabled = false; }
+  });
   refreshShopping().catch(error => { empty.textContent = "Не удалось загрузить список."; report(error); });
   const refreshVisible = () => {
     if (document.visibilityState === "visible") refreshShopping().catch(report);

@@ -1,11 +1,11 @@
 import {useEffect,useState} from 'react';
-import {Monitor, Moon, RotateCcw, Sun} from 'lucide-react';
-import {accents,appearanceKey,defaultAppearance,isColor,readAppearance,saveAppearance,type Appearance,type ThemeMode} from './appearance';
+import {Monitor,Moon,RotateCcw,Sun} from 'lucide-react';
+import {accents,defaultAppearance,isColor,readAppearance,saveAppearance,type Appearance,type ThemeMode} from './appearance';
 
 const modes = [
- {id:'light', label:'Светлая', Icon:Sun},
- {id:'dark', label:'Тёмная', Icon:Moon},
- {id:'system', label:'Системная', Icon:Monitor},
+ {id:'light',label:'Светлая',Icon:Sun},
+ {id:'dark',label:'Тёмная',Icon:Moon},
+ {id:'system',label:'Системная',Icon:Monitor},
 ] as const;
 
 export default function AppearanceSettings(){
@@ -16,7 +16,7 @@ export default function AppearanceSettings(){
 
  useEffect(()=>{
   const refresh=(event:StorageEvent)=>{
-   if(event.key!==appearanceKey&&event.key!==null)return;
+   if(event.key!=='platon.appearance.v1'&&event.key!==null)return;
    const next=readAppearance();
    setSettings(next);
    setCode(next.custom);
@@ -30,20 +30,19 @@ export default function AppearanceSettings(){
   setSettings(next);
   setStorageError(!saveAppearance(next));
  }
-
- function updateMode(mode:ThemeMode){
-  update({...settings,mode});
- }
-
+ function updateMode(mode:ThemeMode){update({...settings,mode});}
  function updateColor(value:string){
   setCode(value);
   setColorError(false);
   if(isColor(value))update({...settings,accent:'custom',custom:value.toLowerCase()});
  }
+ function updateOption<K extends 'density'|'corners'|'navigation'|'motion'>(key:K,value:Appearance[K]){
+  update({...settings,[key]:value});
+ }
 
  return <section className="panel appearance-settings" aria-labelledby="appearance-title">
   <div className="panel-heading">
-   <h2 id="appearance-title">Оформление</h2>
+   <div><h2 id="appearance-title">Оформление</h2><p className="hint">Измени внешний вид — настройки применяются сразу ко всему приложению.</p></div>
    <button type="button" className="quiet appearance-reset" onClick={()=>{
     update(defaultAppearance);setCode(defaultAppearance.custom);setColorError(false);
    }}><RotateCcw size={16} aria-hidden="true"/> Сбросить</button>
@@ -68,12 +67,41 @@ export default function AppearanceSettings(){
     </label>)}
    </div>
    <div className="appearance-custom" data-active={settings.accent==='custom'||undefined}>
-    <label>Свой цвет<input type="color" value={settings.custom} onChange={event=>updateColor(event.target.value)} /></label>
+    <label>Свой цвет<input type="color" value={settings.custom} onChange={event=>updateColor(event.target.value)}/></label>
     <label>Код цвета<input type="text" value={code} maxLength={7} spellCheck={false} autoComplete="off"
      aria-invalid={colorError||undefined} aria-describedby={colorError?'accent-error':undefined}
      onChange={event=>updateColor(event.target.value.trim())} onBlur={()=>setColorError(!isColor(code))}/></label>
    </div>
    {colorError&&<p className="hint" role="alert" id="accent-error">Введи цвет в формате #RRGGBB, например #244dc2.</p>}
+  </fieldset>
+  <fieldset>
+   <legend>Интерфейс</legend>
+   <div className="appearance-option-grid">
+    <label>Плотность
+     <select value={settings.density} onChange={event=>updateOption('density',event.target.value as Appearance['density'])}>
+      <option value="compact">Компактная</option><option value="comfortable">Обычная</option><option value="spacious">Свободная</option>
+     </select>
+     <small>Расстояния и внутренние отступы карточек</small>
+    </label>
+    <label>Скругление
+     <select value={settings.corners} onChange={event=>updateOption('corners',event.target.value as Appearance['corners'])}>
+      <option value="square">Минимальное</option><option value="soft">Мягкое</option><option value="rounded">Выраженное</option>
+     </select>
+     <small>Карточки, поля и кнопки</small>
+    </label>
+    <label>Боковое меню
+     <select value={settings.navigation} onChange={event=>updateOption('navigation',event.target.value as Appearance['navigation'])}>
+      <option value="full">С названиями</option><option value="compact">Только значки</option>
+     </select>
+     <small>На широком экране</small>
+    </label>
+    <label>Анимации
+     <select value={settings.motion} onChange={event=>updateOption('motion',event.target.value as Appearance['motion'])}>
+      <option value="full">Обычные</option><option value="reduced">Минимальные</option>
+     </select>
+     <small>Переходы и движения элементов</small>
+    </label>
+   </div>
   </fieldset>
   {storageError&&<p className="hint" role="alert">Браузер не разрешил сохранить оформление.</p>}
  </section>;

@@ -19,7 +19,10 @@ import {expenseWindow} from './expense-window';
 import {requestJSON} from './hour-outbox';import {ExpenseJob,expenseJobs,persistExpenses,syncExpense} from './expense-outbox';import {rankTaskTypes} from './chart-utils';
 function pageFromHash() {
  const hash=location.hash.slice(1).split('/')[0];
- return ['hours','money','settings','analytics','planning'].includes(hash)?hash:'overview';
+ const pages=['overview','hours','money','settings','analytics','planning'];
+ if(pages.includes(hash))return hash;
+ const start=readPreference<string>('startPage','overview');
+ return ['overview','hours','money','analytics','planning'].includes(start)?start:'overview';
 }
 export default function FreshApp(){
  const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[reopen,setReopen]=useState(0),[page,setPage]=useState(pageFromHash),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[budgetLoading,setBudgetLoading]=useState(true),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs);
