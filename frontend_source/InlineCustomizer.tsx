@@ -34,7 +34,7 @@ export function WidgetToolbar(){
   <div className="widget-toolbar-copy">
    <span className="widget-toolbar-kicker">РЕЖИМ РЕДАКТИРОВАНИЯ</span>
    <strong>Настрой этот экран</strong>
-   <p>Нажми на карточку, чтобы изменить её. Перетаскивай «Переместить», чтобы поменять порядок.</p>
+   <p>Тяни «Переместить», чтобы менять порядок. Потяни нижний угол карточки, чтобы изменить её размер.</p>
   </div>
   <div className="widget-toolbar-actions">
    <button type="button" className="secondary" onClick={editor.add}><Plus size={17} aria-hidden="true"/> Добавить блок</button>

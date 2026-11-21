@@ -1,7 +1,9 @@
 import {startAppearance} from './appearance';
+import {startUiSettingsSync} from './ui-settings-sync';
 import {canHide,getLayout,layoutGroups,readLayouts,saveLayouts,splitMobileNavigation,subscribeLayouts,type Group} from './personalization';
 
 startAppearance();
+startUiSettingsSync();
 
 function startShoppingLayout(){
  const app=document.getElementById('shopping-app');

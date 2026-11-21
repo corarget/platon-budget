@@ -1,4 +1,6 @@
 import {useEffect,useId,useState} from 'react';
+import {Cloud,CloudOff,RefreshCw} from 'lucide-react';
+import {getUiSyncStatus,subscribeUiSync,syncUiSettingsNow} from './ui-settings-sync';
 import {Check,ChevronDown,Monitor,Moon,Plus,RotateCcw,Sun,Wallet} from 'lucide-react';
 import {
  accents,appearanceKey,defaultAppearance,isColor,maxFontSize,minFontSize,readAppearance,saveAppearance,type Appearance,
@@ -26,10 +28,12 @@ const corners=[
 export default function AppearanceSettings(){
  const colorId=useId();
  const [settings,setSettings]=useState(readAppearance);
+ const [sync,setSync]=useState(getUiSyncStatus);
  const [code,setCode]=useState(()=>settings.custom);
  const [storageError,setStorageError]=useState(false);
  const [resetBackup,setResetBackup]=useState<Appearance|null>(null);
 
+ useEffect(()=>subscribeUiSync(()=>setSync(getUiSyncStatus())),[]);
  useEffect(()=>{
   const refresh=(event:Event)=>{
    if(event instanceof StorageEvent&&event.key!==appearanceKey&&event.key!==null)return;
@@ -55,6 +59,10 @@ export default function AppearanceSettings(){
   setResetBackup(null);
   apply({...settings,[key]:value});
  }
+ function changeDensity(value:Appearance['density']){
+  setResetBackup(null);
+  apply({...settings,density:value,spacing:value==='compact'?12:value==='spacious'?26:18});
+ }
  function changeColor(value:string){
   setCode(value);
   if(isColor(value)){
@@ -72,6 +80,11 @@ export default function AppearanceSettings(){
    <div><span className="appearance-kicker">Персонализация</span><h2>Настрой дизайн</h2></div>
    <p>Выбирай параметры и сразу смотри, как меняется приложение. Настройки сохраняются автоматически.</p>
   </header>
+  <div className="appearance-sync-status" data-state={sync.state} role="status">
+   {sync.state==='offline'||sync.state==='error'?<CloudOff size={17} aria-hidden="true"/>:<Cloud size={17} aria-hidden="true"/>}
+   <span>{sync.message}</span>
+   {(sync.state==='offline'||sync.state==='error')&&<button type="button" className="quiet" onClick={syncUiSettingsNow} aria-label="Повторить синхронизацию"><RefreshCw size={15}/></button>}
+  </div>
 
   <figure className="appearance-preview">
    <figcaption><span>Предпросмотр</span><small>Пример главного экрана</small></figcaption>
@@ -149,10 +162,17 @@ export default function AppearanceSettings(){
     <strong>Расположение элементов</strong>
     <div className="appearance-segmented">
      {densities.map(item=><button type="button" key={item.id} aria-pressed={settings.density===item.id}
-      onClick={()=>option('density',item.id as Appearance['density'])}>
+      onClick={()=>changeDensity(item.id as Appearance['density'])}>
       <span>{item.label}</span><small>{item.description}</small>
      </button>)}
     </div>
+   </div>
+   <div className="appearance-subcontrol">
+    <strong>Расстояние между блоками</strong>
+    <label className="appearance-spacing-control"><span>Тесно</span>
+     <input type="range" min={10} max={32} step={1} value={settings.spacing} aria-label="Расстояние между блоками" onChange={event=>option('spacing',Number(event.target.value))}/>
+     <output>{settings.spacing} px</output>
+    </label>
    </div>
    <div className="appearance-subcontrol">
     <strong>Скругление углов</strong>
@@ -173,6 +193,12 @@ export default function AppearanceSettings(){
     </select></label>
     <label>Ширина страницы<select value={settings.width} onChange={event=>option('width',event.target.value as Appearance['width'])}>
      <option value="standard">Обычная</option><option value="narrow">Узкая</option><option value="wide">Широкая</option>
+    </select></label>
+    <label>Тени карточек<select value={settings.shadow} onChange={event=>option('shadow',event.target.value as Appearance['shadow'])}>
+     <option value="none">Без теней</option><option value="soft">Мягкие</option><option value="elevated">Выраженные</option>
+    </select></label>
+    <label>Границы карточек<select value={settings.cardBorder} onChange={event=>option('cardBorder',event.target.value as Appearance['cardBorder'])}>
+     <option value="none">Без границ</option><option value="subtle">Ненавязчивые</option><option value="visible">Выделенные</option>
     </select></label>
     <label>Боковое меню<select value={settings.navigation} onChange={event=>option('navigation',event.target.value as Appearance['navigation'])}>
      <option value="full">С названиями</option><option value="compact">Только значки</option>

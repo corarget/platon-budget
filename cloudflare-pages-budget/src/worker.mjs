@@ -12,7 +12,9 @@ import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
 const shell = new Set(["/", "/index", "/index.html"]);
-const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings"]);
+const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings", "/api/ui-settings"]);
+const MAX_UI_SETTINGS_BYTES = 96_000;
+const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
 async function handleBudget(request, db) {
   if (request.method === "GET") {
@@ -29,6 +31,43 @@ async function handleBudget(request, db) {
   ).bind(JSON.stringify(update.data), update.revision).run();
   if (result.meta.changes !== 1) {
     throw new HttpError(409, "Бюджет изменён на другом устройстве. Обнови страницу перед сохранением.");
+  }
+  return json({ revision: update.revision + 1 });
+}
+
+async function handleUiSettings(request, db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS ui_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      revision INTEGER NOT NULL,
+      data TEXT NOT NULL CHECK (json_valid(data))
+    ) STRICT
+  `).run();
+  await db.prepare("INSERT OR IGNORE INTO ui_settings (id, revision, data) VALUES (1, 0, '{}')").run();
+
+  if (request.method === "GET") {
+    const current = await db.prepare("SELECT revision, data FROM ui_settings WHERE id = 1").first();
+    return json({ revision: current.revision, data: JSON.parse(current.data) });
+  }
+  if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET, POST" });
+
+  const update = await readJson(request, MAX_UI_SETTINGS_BYTES);
+  const allowed = new Set(["appearance", "layouts", "statCards", "preferences"]);
+  if (!isRecord(update) || !Number.isSafeInteger(update.revision) || update.revision < 0 ||
+      !isRecord(update.data) || Object.keys(update.data).some(key => !allowed.has(key)) ||
+      Object.entries(update.data).some(([key, value]) => key !== "preferences" && !isRecord(value)) ||
+      (update.data.preferences !== undefined && !isRecord(update.data.preferences))) {
+    throw new HttpError(400, "Некорректные настройки интерфейса.");
+  }
+  const payload = JSON.stringify(update.data);
+  if (new TextEncoder().encode(payload).byteLength > MAX_UI_SETTINGS_BYTES) {
+    throw new HttpError(413, "Настройки интерфейса слишком большие.");
+  }
+  const result = await db.prepare(
+    "UPDATE ui_settings SET revision = revision + 1, data = ? WHERE id = 1 AND revision = ?",
+  ).bind(payload, update.revision).run();
+  if (result.meta.changes !== 1) {
+    throw new HttpError(409, "Настройки изменились на другом устройстве. Повтори синхронизацию.");
   }
   return json({ revision: update.revision + 1 });
 }
@@ -132,6 +171,7 @@ export default {
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
+      if (path === "/api/ui-settings") return await handleUiSettings(request, env.DB);
       if (path === "/api/devices/pair") {
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });
         checkOrigin(request);

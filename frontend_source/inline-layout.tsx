@@ -1,7 +1,7 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowDown,ArrowUp,ChevronDown,ChevronRight,EyeOff,X} from 'lucide-react';
 import {
- canHide,canMoveItem,getLayout,layoutEntries,layoutScreens,moveWidget,readLayouts,saveLayouts,subscribeLayouts,
+ canHide,canMoveItem,canResizeItem,getLayout,layoutEntries,layoutScreens,moveWidget,readLayouts,saveLayouts,subscribeLayouts,
  type CardSize, type Group, type Layout,
 } from './personalization';
 
@@ -15,9 +15,13 @@ type InlineLayoutContextValue={
 };
 const InlineLayoutContext=createContext<InlineLayoutContextValue>({editing:false,openPicker:()=>{},hideWidget:()=>{},undo:()=>{},hiddenTitle:''});
 const sizeChoices:{id:CardSize;label:string;description:string}[]=[
- {id:'auto',label:'Авто',description:'Подстроить под экран'},
- {id:'half',label:'Половина',description:'Две карточки в строке'},
- {id:'full',label:'На всю ширину',description:'Одна большая карточка'},
+ {id:'auto',label:'Авто',description:'По умолчанию'},
+ {id:'quarter',label:'¼',description:'Узкая карточка'},
+ {id:'third',label:'⅓',description:'Треть строки'},
+ {id:'half',label:'½',description:'Половина строки'},
+ {id:'two-thirds',label:'⅔',description:'Две трети строки'},
+ {id:'three-quarters',label:'¾',description:'Широкая карточка'},
+ {id:'full',label:'100%',description:'Вся строка'},
 ];
 
 function groupLabel(group:Group){
@@ -67,7 +71,10 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
   const currentSize=sizes[id],nextSize=sizes[nextId];
   if(nextSize===undefined)delete sizes[id];else sizes[id]=nextSize;
   if(currentSize===undefined)delete sizes[nextId];else sizes[nextId]=currentSize;
-  if(save(group,{...layout,order,hidden:[...hidden],sizes}))setPicker(null);
+  const heights={...(layout.heights||{})},currentHeight=heights[id],nextHeight=heights[nextId];
+  if(nextHeight===undefined)delete heights[id];else heights[id]=nextHeight;
+  if(currentHeight===undefined)delete heights[nextId];else heights[nextId]=currentHeight;
+  if(save(group,{...layout,order,hidden:[...hidden],sizes,heights}))setPicker(null);
  }
  function move(delta:number){
   if(!picker)return;
@@ -93,11 +100,17 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
   if(save(group,{...layout,hidden:layout.hidden.filter(item=>item!==id)}))setLastHidden(null);
  }
  function setSize(size:CardSize){
-  if(!picker||!['overview','analytics'].includes(picker.group))return;
+  if(!picker||!canResizeItem(picker.group,picker.id))return;
   const layout=getLayout(picker.group);
   const sizes={...(layout.sizes||{})};
   if(size==='auto')delete sizes[picker.id];else sizes[picker.id]=size;
   save(picker.group,{...layout,sizes});
+ }
+ function setHeight(height:number){
+  if(!picker||!canResizeItem(picker.group,picker.id))return;
+  const layout=getLayout(picker.group),heights={...(layout.heights||{})};
+  if(height<=1)delete heights[picker.id];else heights[picker.id]=Math.min(5,Math.max(1,height));
+  save(picker.group,{...layout,heights});
  }
 
  const value={editing,openPicker,hideWidget,undo,hiddenTitle:lastHidden&&getLayout(lastHidden.group).hidden.includes(lastHidden.id)?lastHidden.title:''};
@@ -110,6 +123,7 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
  const movable=layout&&picker?layout.order.filter(id=>picker.available.includes(id)&&!layout.hidden.includes(id)&&canMoveItem(picker.group,id)):[];
  const position=picker&&movable?movable.indexOf(picker.id):-1;
  const currentSize=layout&&picker?(layout.sizes?.[picker.id]??'auto'):'auto';
+ const currentHeight=layout&&picker?(layout.heights?.[picker.id]??1):1;
 
  return <InlineLayoutContext.Provider value={value}>
   {children}
@@ -133,13 +147,17 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
     </div>
    </section>
 
-   {['overview','analytics'].includes(picker.group)&&<section className="inline-picker-section">
-    <div className="inline-picker-section-heading"><div><h3>Размер карточки</h3><p>На компьютере. На телефоне карточки подстраиваются автоматически.</p></div></div>
+   {canResizeItem(picker.group,picker.id)&&<section className="inline-picker-section">
+    <div className="inline-picker-section-heading"><div><h3>Размер карточки</h3><p>На компьютере меняется ширина, на телефоне — высота и порядок.</p></div></div>
     <div className="inline-picker-size">
      {sizeChoices.map(choice=><button type="button" key={choice.id} aria-pressed={currentSize===choice.id} onClick={()=>setSize(choice.id)}>
       <strong>{choice.label}</strong><small>{choice.description}</small>
      </button>)}
     </div>
+    <label className="inline-picker-height"><span><strong>Высота</strong><b>{currentHeight===1?'Авто':currentHeight+' уровня'}</b></span>
+     <input type="range" min={1} max={5} step={1} value={currentHeight} aria-label="Высота карточки" onChange={event=>setHeight(Number(event.target.value))}/>
+     <small>Потяни нижний угол карточки, чтобы изменить размер прямо на экране.</small>
+    </label>
    </section>}
 
    {!!options.length&&<details className="inline-picker-advanced">

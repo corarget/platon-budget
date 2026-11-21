@@ -1,4 +1,4 @@
-import {Fragment,cloneElement,isValidElement,useEffect,useState,type HTMLAttributes,type ReactNode} from 'react';
+import {Fragment,cloneElement,isValidElement,useEffect,useState,type CSSProperties,type HTMLAttributes,type ReactNode} from 'react';
 import {
  getLayout,isWidgetGroup,layoutEntries,subscribeLayouts,visibleItems,
  type CardSize,type Group,type ItemId,
@@ -10,6 +10,7 @@ export type LayoutTarget = HTMLAttributes<HTMLElement> & {
  'data-inline-group':Group;
  'data-inline-item':string;
  'data-inline-size'?:CardSize;
+ 'data-inline-height'?:string;
  'data-inline-editable'?:'true';
 };
 
@@ -32,11 +33,14 @@ export function LayoutItems<G extends Group>({group,items,extra,onSelect}:{
   const content=elements[id];
   if(!available.includes(id))return null;
   const label=layoutEntries(group).find(([key])=>key===id)?.[1]??id;
+  const height=layout.heights?.[id]??1;
   const select=()=>{if(!onSelect?.(id))openPicker(group,id,available)};
   const target:LayoutTarget={
    'data-inline-group':group,
    'data-inline-item':id,
    'data-inline-size':layout.sizes?.[id],
+   'data-inline-height':height>1?String(height):undefined,
+   style:height>1?{'--inline-card-min-height':`${160+(height-1)*72}px`} as CSSProperties:undefined,
    'data-inline-editable':editing?'true':undefined,
   };
   if(editing)Object.assign(target,{
@@ -60,6 +64,7 @@ export function LayoutItems<G extends Group>({group,items,extra,onSelect}:{
   const controls=editing&&isWidgetGroup(group)?<WidgetControls group={group} id={id} title={label} available={available}
    open={()=>openPicker(group,id,available)} hide={()=>hideWidget(group,id)}/>:undefined;
   if(isValidElement<LayoutTarget>(content)&&typeof content.type==='string'){
+   if(target.style)target.style={...(content.props.style??{}),...target.style};
    if(controls&&['section','article','div'].includes(content.type)){
     return cloneElement(content,{...target,key:id,className:(content.props.className??'')+' has-widget-controls'},
      <>{controls}{content.props.children}</>);
