@@ -55,3 +55,32 @@ body:has(.shopping-page) .ledger-nav svg { fill: none; stroke: currentColor; str
   .shopping-edit { gap: 6px; padding: 10px; }
   .shopping-edit input, .shopping-edit select { padding-inline: 5px; }
 }
+
+
+/* Stable row action menus and focused item editor. */
+.shopping-row-buttons { align-items: center; gap: 6px; }
+.shopping-row-menu { position: relative; flex: none; }
+.shopping-row-menu > summary { display: grid; place-items: center; width: 40px; min-height: 42px; padding: 0; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface); color: var(--ink); font-size: 23px; line-height: 1; list-style: none; }
+.shopping-row-menu > summary::-webkit-details-marker { display: none; }
+.shopping-row-menu > summary:hover, .shopping-row-menu[open] > summary { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.shopping-menu-panel { position: absolute; z-index: 30; top: calc(100% + 5px); right: 0; display: grid; gap: 3px; min-width: 188px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 38px #0003; }
+.shopping-menu-panel button { display: flex; align-items: center; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; font-size: 13px; }
+.shopping-menu-panel button:hover { background: var(--accent-soft); color: var(--accent); }
+.shopping-menu-panel button.danger { color: var(--danger); }
+.shopping-editor-dialog { width: min(620px,calc(100vw - 24px)); max-width: 620px; max-height: min(88dvh,820px); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); box-shadow: 0 24px 70px #0005; }
+.shopping-editor-dialog::backdrop { background: #10182780; backdrop-filter: blur(3px); }
+.shopping-editor-shell { padding: var(--card-pad); }
+.shopping-editor-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.shopping-editor-heading p { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.shopping-editor-heading > button { flex: none; width: 40px; min-height: 40px; font-size: 22px; }
+.shopping-editor-dialog .shopping-edit { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.shopping-editor-dialog .shopping-edit-name, .shopping-editor-dialog .shopping-edit-catalog, .shopping-editor-dialog .shopping-edit-buttons, .shopping-editor-dialog .shopping-status { grid-column: 1/-1; }
+.shopping-editor-dialog .shopping-edit-catalog { padding-top: 10px; border-top: 1px solid var(--line); }
+.shopping-editor-dialog .shopping-edit-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.shopping-editor-dialog .shopping-edit-buttons button { min-width: 110px; }
+.shopping-editor-dialog .shopping-options { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; margin-top: 8px; }
+.shopping-editor-dialog .shopping-options button { justify-content: flex-start; min-height: 44px; }
+@media (max-width: 470px) {
+ .shopping-editor-dialog { width: 100%; max-width: none; max-height: calc(100dvh - 12px); margin: auto 0 0; align-self: end; border-bottom: 0; border-radius: 18px 18px 0 0; }
+ .shopping-editor-dialog .shopping-edit { grid-template-columns: minmax(0,1fr); }
+}
