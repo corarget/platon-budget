@@ -80,7 +80,7 @@ export default function InlineCustomizer({page,editing,onEditingChange}:Props){
       <button type="button" className="inline-done" onClick={()=>{setPanel(null);onEditingChange(false)}}><Check size={15}/> Готово</button>
      </div>}
   </div>
-  {editing&&<p className="inline-customizer-hint">Настраивай прямо здесь: стрелки на блоках меняют порядок, значок глаза скрывает элемент. Всё сохраняется автоматически.</p>}
+  {editing&&<p className="inline-customizer-hint">Нажми на любую карточку или показатель, чтобы заменить его. В настройках поля можно изменить порядок, ширину или скрыть его.</p>}
   {editing&&panel==='hidden'&&<div className="inline-customizer-panel">
    <div className="inline-customizer-panel-heading"><strong>Скрытые элементы</strong><button type="button" aria-label="Закрыть" onClick={()=>setPanel(null)}><X size={16}/></button></div>
    {hidden.length
