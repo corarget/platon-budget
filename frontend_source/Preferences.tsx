@@ -17,7 +17,7 @@ const sections=[
  {id:'budget',label:'Бюджет',description:'Зарплата, лимиты и резерв',Icon:Wallet},
  {id:'payments',label:'Apple Pay',description:'Импорт покупок с телефона',Icon:Smartphone},
  {id:'data',label:'Данные',description:'Подключения и резервные копии',Icon:Database},
- {id:'appearance',label:'Внешний вид',description:'Тема, цвет и размер текста',Icon:Palette},
+ {id:'appearance',label:'Внешний вид',description:'Тема, цвет, карточки и текст',Icon:Palette},
  {id:'personalization',label:'Поведение',description:'Стартовая страница, вкладки и уведомления',Icon:SlidersHorizontal},
 ] as const;
 
@@ -56,7 +56,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
     <ChevronLeft size={22} aria-hidden="true"/>
    </a>}
    <h1>{selected?.label??'Настройки'}</h1>
-   {(!selected||activeTab==='budget')&&<CustomizeScreenButton label={selected?'Настроить карточки':'Настроить разделы'}/>}
+   {(!selected||activeTab==='budget')&&<CustomizeScreenButton label={selected?'Изменить расположение':'Настроить экран'}/>}
   </header>
   {!selected&&<nav className="settings-directory" aria-label="Разделы настроек">
    <LayoutItems group="settings" items={Object.fromEntries(sections.map(({id,label,description,Icon})=>[id,<a href={'#settings/'+id}
