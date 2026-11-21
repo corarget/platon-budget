@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#f3f5f9"><title>Покупки · Platon</title>
 <script src="/assets/platon-appearance-v1.js"></script>
 <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/assets/platon-tracker.css">
-<link rel="stylesheet" href="/assets/shopping-v15.css"><script type="module" src="/assets/shopping-v15.js"></script></head>
+<link rel="stylesheet" href="/assets/shopping-v16.css"><script type="module" src="/assets/shopping-v16.js"></script></head>
 <body><div class="ledger-shell">
 <aside class="ledger-sidebar">
 <a class="ledger-brand" href="/" aria-label="Platon, обзор"><strong>platon<span>.</span></strong></a>
@@ -33,4 +33,7 @@
 </section>
 <button type="button" class="shopping-clear" id="shopping-clear" disabled>Очистить корзину</button>
 </aside></div>
+<dialog id="shopping-editor-dialog" class="shopping-editor-dialog" aria-labelledby="shopping-editor-title">
+<div class="shopping-editor-shell"><div class="shopping-editor-heading"><div><h2 id="shopping-editor-title">Редактировать товар</h2><p>Название, количество и цена</p></div><button type="button" class="quiet" data-action="close-dialog" aria-label="Закрыть редактор">×</button></div><div id="shopping-editor-content"></div></div>
+</dialog>
 </main></div></body></html>
