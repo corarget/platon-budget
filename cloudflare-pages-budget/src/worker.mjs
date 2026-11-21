@@ -2,7 +2,8 @@ import { authenticated, connect, sessionKey } from "./auth.mjs";
 import { sealToken } from "./token.mjs";
 import { setupPage } from "./setup-page.mjs";
 import { handleHours } from "./hours.mjs";
-import { serveUiAsset, withTrackerExtras, shoppingPage } from "./ui-assets.generated.mjs";
+import { serveUiAsset, withTrackerExtras } from "./ui-assets.generated.mjs";
+import { serveShoppingAsset, shoppingPage } from "./shopping-assets.generated.mjs";
 import { serveTrackerApp, trackerScripts } from "./tracker-app.mjs";
 import { handleShopping, searchCatalogs } from "./shopping.mjs";
 import { importApplePay, manageApplePay } from "./apple-pay.mjs";
@@ -150,6 +151,8 @@ export default {
         if (privateAsset) {
           const tracker = serveTrackerApp(path, request.method);
           if (tracker) return tracker;
+          const shoppingAsset = serveShoppingAsset(path, request.method);
+          if (shoppingAsset) return shoppingAsset;
           const ui = serveUiAsset(path, request.method);
           if (ui) return ui;
         }
