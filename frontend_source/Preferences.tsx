@@ -17,7 +17,7 @@ const sections=[
  {id:'data',label:'Данные',description:'Подключения и резервные копии',Icon:Database},
  {id:'appearance',label:'Оформление',description:'Тема, цвета и интерфейс',Icon:Palette},
  {id:'personalization',label:'Персонализация',description:'Главная страница и формат',Icon:SlidersHorizontal},
-];
+] as const;
 
 export default function Preferences({data,save,busy,refreshBudget}:{
  data:Data|null;
