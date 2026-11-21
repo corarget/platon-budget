@@ -103,7 +103,7 @@ body:has(.shopping-page) .ledger-nav svg { fill: none; stroke: currentColor; str
 /* Shopping screen: align with the redesigned tracker shell. */
 .shopping-page .ledger-nav>a {display:flex;align-items:center;gap:12px;min-height:47px;padding:8px 12px;border:1px solid transparent;border-radius:12px;color:#aab7ad;font-size:13px;font-weight:620;text-decoration:none}
 .shopping-page .ledger-nav>a:hover {background:#26332b;color:#fff}
-.shopping-page .ledger-nav>a[aria-current="page"] {background:#2c3c31;border-color:#3c5142;color:#fff}
+.shopping-page .ledger-nav>a[aria-current="page"] {background:color-mix(in srgb,var(--action) 22%,#1b2520);border-color:color-mix(in srgb,var(--action) 40%,#2a3930);color:#fff}
 .shopping-page .ledger-nav>a svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .shopping-layout {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.72fr);gap:var(--gap);align-items:start}
 .shopping-list,.shopping-summary {padding:var(--card-pad);border-radius:var(--radius)}

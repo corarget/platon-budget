@@ -1,6 +1,5 @@
 import {useState} from 'react';
-import LayoutSettings from './LayoutSettings';
-import {layoutGroups,readChoice,type LayoutScreen} from './personalization';
+import {layoutGroups,readChoice} from './personalization';
 import {getDisplayPreferences,setPreference,readPreference,type DisplayPreferences} from './domain';
 
 type Behavior={compact?:boolean;notifications?:boolean};
@@ -17,7 +16,7 @@ function loadStartPage():StartPage{
  const saved=readPreference<string>('startPage','overview');
  return startPages.some(([id])=>id===saved)?saved as StartPage:'overview';
 }
-export default function DashboardSettings({initialScreen}:{initialScreen?:LayoutScreen}){
+export default function DashboardSettings(){
  const [layout,setLayout]=useState(()=>readPreference<Behavior>('dashboardLayout',{})??{});
  const [display,setDisplay]=useState(getDisplayPreferences);
  const [startPage,setStartPage]=useState(loadStartPage);
@@ -39,7 +38,6 @@ export default function DashboardSettings({initialScreen}:{initialScreen?:Layout
  }
  function changeStartPage(value:StartPage){setStartPage(value);setPreference('startPage',value)}
  return <div className="extended-workspace">
-  <LayoutSettings initialScreen={initialScreen}/>
   <section className="extended-card"><h2>Поведение приложения</h2>
    <p className="hint">Выбери, с какого раздела удобнее начинать работу. Изменение применяется при следующем открытии сайта.</p>
    <div className="extended-form"><label>Страница при открытии

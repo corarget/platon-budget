@@ -49,6 +49,15 @@ export default function InlineCustomizer({page,editing,onEditingChange}:Props){
   setAppearance(next);
   setMessage(saveAppearance(next)?'':'Не удалось сохранить оформление в этом браузере.');
  }
+ function choice<K extends keyof Appearance>(key:K,options:readonly Appearance[K][] ,labels:readonly string[]){
+  return <div className="inline-appearance-row">
+   <span>{({corners:'Скругление',textSize:'Размер текста',font:'Шрифт',motion:'Анимация',navigation:'Навигация'} as Record<string,string>)[String(key)]}</span>
+   <div className="inline-segments">
+    {options.map((value,index)=><button type="button" key={String(value)} aria-pressed={appearance[key]===value}
+     onClick={()=>updateAppearance({...appearance,[key]:value})}>{labels[index]}</button>)}
+   </div>
+  </div>;
+ }
 
  return <section className={'inline-customizer'+(editing?' is-editing':'')} aria-label="Настройка текущего экрана">
   <div className="inline-customizer-topline">
@@ -108,6 +117,11 @@ export default function InlineCustomizer({page,editing,onEditingChange}:Props){
       onClick={()=>updateAppearance({...appearance,width:id})}>{['Уже','Стандарт','Шире'][index]}</button>)}
     </div>
    </div>
+   {choice('corners',['square','soft','rounded'],['Острые','Мягкие','Круглые'])}
+   {choice('textSize',['normal','large'],['Обычный','Крупнее'])}
+   {choice('font',['system','serif','mono'],['Системный','С засечками','Моно'])}
+   {choice('motion',['full','reduced'],['Полная','Сниженная'])}
+   {choice('navigation',['full','compact'],['Полная','Компактная'])}
    {message&&<p className="inline-customizer-message" role="status">{message}</p>}
   </div>}
  </section>;

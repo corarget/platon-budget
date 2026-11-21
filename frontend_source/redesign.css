@@ -51,8 +51,8 @@ button:disabled {cursor:not-allowed;opacity:.42}
 .ledger-nav-item>a {display:flex;align-items:center;gap:12px;min-width:0;min-height:47px;padding:8px 12px;border:1px solid transparent;border-radius:12px;color:#aab7ad;font-size:13px;font-weight:620;transition:background .18s ease,color .18s ease,border-color .18s ease}
 .ledger-nav-item>a svg {flex:none;opacity:.9}
 .ledger-nav-item>a:hover {background:#26332b;color:#fff}
-.ledger-nav-item>a.is-active {background:#2c3c31;border-color:#3c5142;color:#fff}
-.ledger-nav-item>a.is-active svg {color:#a9d2b4}
+ .ledger-nav-item>a.is-active {background:color-mix(in srgb,var(--action) 22%,#1b2520);border-color:color-mix(in srgb,var(--action) 40%,#2a3930);color:#fff}
+.ledger-nav-item>a.is-active svg {color:var(--action)}
 .ledger-nav-controls {display:flex;gap:2px;padding-right:3px}
 .ledger-nav-controls button,.mobile-more-controls button {display:grid;place-items:center;width:25px;height:27px;padding:0;border:0;border-radius:7px;background:#344238;color:#e4ebe4}
 .ledger-nav-controls button:hover,.mobile-more-controls button:hover {background:#4a5c4d}
@@ -70,7 +70,7 @@ button:disabled {cursor:not-allowed;opacity:.42}
 .inline-customizer-actions>.inline-reset {background:transparent;color:var(--muted)}
 .inline-customizer-actions>.inline-done {border-color:var(--action);background:var(--action);color:var(--action-ink)}
 .inline-customizer-hint {margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
-.inline-customizer-panel {margin-top:12px;padding:16px 18px;border:1px solid var(--line);border-radius:15px;background:var(--sheet);box-shadow:0 10px 28px #18261b0b}
+ .inline-customizer-panel {margin-top:12px;max-height:min(58vh,560px);overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:15px;background:var(--sheet);box-shadow:0 10px 28px #18261b0b}
 .inline-customizer-panel-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .inline-customizer-panel-heading strong {font-size:14px}
 .inline-customizer-panel-heading button {display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
