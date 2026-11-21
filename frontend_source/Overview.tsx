@@ -1,4 +1,4 @@
-import {CustomizeScreenButton,ScreenStats} from './InlineCustomizer';
+import {CustomizeScreenButton,useBoardWidgets} from './InlineCustomizer';
 import {useState,type ReactNode} from 'react';
 import {CalendarDays,Clock3,Plus,ShoppingCart,Wallet} from 'lucide-react';
 import {cents,money,currencyLabel,parseAmount,readPreference,today,type Data,type Tx} from './domain';
@@ -37,6 +37,7 @@ export default function Overview({budget,hours,shoppingCount,addExpense,pending,
  onHistory:()=>void;
 }) {
  const {editing:layoutEditing}=useInlineLayout();
+ const widgets=useBoardWidgets('overview');
  const [purchase,setPurchase]=useState('');
  const [breakdownExpanded,setBreakdownExpanded]=useState(false);
  const [editing,setEditing]=useState<string|null>(null);
@@ -141,9 +142,8 @@ export default function Overview({budget,hours,shoppingCount,addExpense,pending,
    <div><LayoutItems group="overviewHeader" items={{date:<time dateTime={date}><CalendarDays size={16}/>{fullDate.format(new Date())}</time>}}/><h1>Обзор</h1></div>
    <div className="screen-actions"><CustomizeScreenButton/><LayoutItems group="overviewHeader" items={{add:<a className="primary finance-add" href="#money/entry"><Plus size={18} aria-hidden="true"/>Расход</a>}}/></div>
   </header>
-  <ScreenStats/>
   {empty?<p className="empty">Все карточки обзора скрыты.</p>:<div className="overview-metrics finance-top finance-secondary">
-   <LayoutItems group="overview" items={cards}/>
+   <LayoutItems group="overview" items={cards} {...widgets}/>
   </div>}
  </div>;
 }

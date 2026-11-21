@@ -1,12 +1,13 @@
+import type {ReactNode} from 'react';
 import type {LayoutTarget} from './LayoutItems';
 import {useState,type FormEvent} from 'react';
 import {type Data} from './domain';
 
-export default function FinanceSettings({data,save,busy,layoutTarget}:{
+export default function FinanceSettings({data,save,busy,layoutTarget,widgetControls}:{
  data:Data;
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
- layoutTarget?:LayoutTarget;
+ layoutTarget?:LayoutTarget;widgetControls?:ReactNode;
 }) {
  const [message,setMessage]=useState('');
  async function submit(event:FormEvent<HTMLFormElement>) {
@@ -18,7 +19,7 @@ export default function FinanceSettings({data,save,busy,layoutTarget}:{
    setMessage('План сохранён.');
   }
  }
- return <section {...layoutTarget} className="panel finance-settings">
+ return <section {...layoutTarget} className={'panel finance-settings'+(widgetControls?' has-widget-controls':'')}>{widgetControls}
   <h2>План до зарплаты</h2>
   <p className="hint">Укажи ещё не оплаченные расходы. Когда запишешь платёж в журнал, уменьши эту сумму.</p>
   <form onSubmit={submit}>

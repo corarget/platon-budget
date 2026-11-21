@@ -1,5 +1,5 @@
 import type {LayoutTarget} from './LayoutItems';
-import {useRef,useState} from 'react';
+import {useRef,useState,type ReactNode} from 'react';
 import {CalendarDays, Pencil, Plus, Trash2} from 'lucide-react';
 import QuickDate from './QuickDate';
 import {dayLabel} from './DayCalendar';
@@ -7,11 +7,11 @@ import {budgetMonth,cashLedger,money,currencyLabel,monthLabel,parseAmount,today,
 import {newTransactionId} from './ids';
 import {payCycle,recordSalary,workedMonthForPayDate} from './paycycle';
 
-export default function SalarySettings({data,save,busy,layoutTarget}:{
+export default function SalarySettings({data,save,busy,layoutTarget,widgetControls}:{
  data:Data;
  save:(data:Data)=>Promise<boolean>;
  busy:boolean;
- layoutTarget?:LayoutTarget;
+ layoutTarget?:LayoutTarget;widgetControls?:ReactNode;
 }) {
  const now=today(),receipts=[...(data.cash?.incomes||[])].sort((a,b)=>b.date.localeCompare(a.date));
  const latest=receipts[0],cycle=payCycle(data,now),{setAside}=cashLedger(data,now);
@@ -47,7 +47,7 @@ export default function SalarySettings({data,save,busy,layoutTarget}:{
   }
  }
 
- return <section {...layoutTarget} className="panel salary-settings" ref={section} id="salary-settings">
+ return <section {...layoutTarget} className={'panel salary-settings'+(widgetControls?' has-widget-controls':'')} ref={section} id="salary-settings">{widgetControls}
   <header className="panel-heading"><h2>Зарплата</h2><CalendarDays size={19} aria-hidden="true"/></header>
   {latest?<div className="salary-latest">
    <div><span>Последняя выплата · {dayLabel(latest.date)}</span><strong>{money(latest.amount)} <small>{currencyLabel()}</small></strong></div>

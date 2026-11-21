@@ -128,3 +128,13 @@ body:has(.shopping-page) :is(.ledger-nav,.mobile-nav,.mobile-more-link) svg { fi
  .shopping-row-buttons button {min-height:40px}
  .shopping-editor-dialog .shopping-edit {grid-template-columns:minmax(0,1fr)}
 }
+
+.editing-shopping-widgets .shopping-widget-surface {position:relative;padding-inline-end:46px}
+.shopping-widget-remove {
+ position:absolute;inset-block-start:0;inset-inline-end:0;z-index:1;display:grid;place-items:center;
+ width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--sheet);
+ color:var(--danger);font:inherit;font-size:23px;line-height:1;
+}
+.shopping-summary > .shopping-widget-remove {inset-block-start:7px;inset-inline-end:7px}
+.shopping-summary > div {min-width:0}
+.shopping-summary :is(p,span,output,b) {overflow-wrap:anywhere}

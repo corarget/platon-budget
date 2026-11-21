@@ -1,9 +1,10 @@
 import {Fragment,cloneElement,isValidElement,useEffect,useState,type HTMLAttributes,type ReactNode} from 'react';
 import {
- getLayout,layoutGroups,subscribeLayouts,visibleItems,
+ getLayout,isWidgetGroup,layoutEntries,subscribeLayouts,visibleItems,
  type CardSize,type Group,type ItemId,
 } from './personalization';
 import {useInlineLayout} from './inline-layout';
+import {WidgetControls} from './WidgetControls';
 
 export type LayoutTarget = HTMLAttributes<HTMLElement> & {
  'data-inline-group':Group;
@@ -12,27 +13,30 @@ export type LayoutTarget = HTMLAttributes<HTMLElement> & {
  'data-inline-editable'?:'true';
 };
 
-export function LayoutItems<G extends Group>({group,items}:{
+export function LayoutItems<G extends Group>({group,items,extra,onSelect}:{
  group:G;
  items:Partial<Record<ItemId<G>,ReactNode>>;
+ extra?:Record<string,ReactNode>;
+ onSelect?:(id:string)=>boolean;
 }) {
- const {editing,openPicker}=useInlineLayout();
+ const {editing,openPicker,hideWidget}=useInlineLayout();
  const [,refresh]=useState(0);
  useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
  const layout=getLayout(group);
- const available=(Object.entries(items) as [string,ReactNode][])
+ const elements={...items,...extra} as Record<string,ReactNode>;
+ const available=(Object.entries(elements) as [string,ReactNode][])
   .filter(([,content])=>content!==undefined&&content!==null&&content!==false)
   .map(([id])=>id);
 
  return visibleItems(group).map(id=>{
-  const content=items[id as ItemId<G>];
+  const content=elements[id];
   if(!available.includes(id))return null;
-  const label=(layoutGroups[group] as readonly (readonly [string,string])[]).find(([key])=>key===id)?.[1]??id;
-  const select=()=>openPicker(group,id,available);
+  const label=layoutEntries(group).find(([key])=>key===id)?.[1]??id;
+  const select=()=>{if(!onSelect?.(id))openPicker(group,id,available)};
   const target:LayoutTarget={
    'data-inline-group':group,
    'data-inline-item':id,
-   'data-inline-size':group==='overview'?layout.sizes?.[id]:undefined,
+   'data-inline-size':layout.sizes?.[id],
    'data-inline-editable':editing?'true':undefined,
   };
   if(editing)Object.assign(target,{
@@ -40,24 +44,30 @@ export function LayoutItems<G extends Group>({group,items}:{
    'aria-haspopup':'dialog',
    'aria-label':'Настроить поле: '+label,
    onClickCapture(event:React.MouseEvent<HTMLElement>){
-    if(!(event.target instanceof Element)||event.target.closest('[data-inline-editable]')!==event.currentTarget)return;
+    if(!(event.target instanceof Element)||event.target.closest('[data-widget-controls]')||event.target.closest('[data-inline-editable]')!==event.currentTarget)return;
     event.preventDefault();
     event.stopPropagation();
     select();
    },
    onKeyDownCapture(event:React.KeyboardEvent<HTMLElement>){
-    if(!(event.target instanceof Element)||event.target.closest('[data-inline-editable]')!==event.currentTarget)return;
+    if(!(event.target instanceof Element)||event.target.closest('[data-widget-controls]')||event.target.closest('[data-inline-editable]')!==event.currentTarget)return;
     if(event.key!=='Enter'&&event.key!==' ')return;
     event.preventDefault();
     event.stopPropagation();
     select();
    },
   });
+  const controls=editing&&isWidgetGroup(group)?<WidgetControls group={group} id={id} title={label} available={available}
+   open={()=>openPicker(group,id,available)} hide={()=>hideWidget(group,id)}/>:undefined;
   if(isValidElement<LayoutTarget>(content)&&typeof content.type==='string'){
+   if(controls&&['section','article','div'].includes(content.type)){
+    return cloneElement(content,{...target,key:id,className:(content.props.className??'')+' has-widget-controls'},
+     <>{controls}{content.props.children}</>);
+   }
    return cloneElement(content,{...target,key:id});
   }
-  if(isValidElement<{layoutTarget?:LayoutTarget}>(content)&&content.type!==Fragment){
-   return cloneElement(content,{layoutTarget:target,key:id});
+  if(isValidElement<{layoutTarget?:LayoutTarget;widgetControls?:ReactNode}>(content)&&content.type!==Fragment){
+   return cloneElement(content,{layoutTarget:target,widgetControls:controls,key:id});
   }
   return editing?<div key={id} {...target}>{content}</div>:<Fragment key={id}>{content}</Fragment>;
  });

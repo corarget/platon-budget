@@ -1,5 +1,5 @@
 import type {LayoutTarget} from './LayoutItems';
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import {Plus, RotateCcw, Trash2} from 'lucide-react';
 import {budgetMonth, money,currencyLabel, monthLabel, today, type Category, type Data} from './domain';
 import {categoryColor} from './chart-utils';
@@ -30,14 +30,14 @@ export function updateCategories(data:Data,key:string,drafts:Draft[]):Data {
  return {...data,transactions,months:{...data.months,[key]:{...budgetMonth(data.months,key),categories}}};
 }
 
-type SettingsProps={layoutTarget?:LayoutTarget;data:Data,save:(data:Data)=>Promise<boolean>,busy:boolean};
+type SettingsProps={layoutTarget?:LayoutTarget;widgetControls?:ReactNode;data:Data,save:(data:Data)=>Promise<boolean>,busy:boolean};
 
-export default function BudgetLimits({data,save,busy,layoutTarget}:SettingsProps) {
+export default function BudgetLimits({data,save,busy,layoutTarget,widgetControls}:SettingsProps) {
  const now=today().slice(0,7);
  const [month,setMonth]=useState(now);
  const [notice,setNotice]=useState('');
  const keys=[...new Set([...Object.keys(data.months),now,month])].sort().reverse();
- return <section {...layoutTarget} className="panel settings-budget">
+ return <section {...layoutTarget} className={'panel settings-budget'+(widgetControls?' has-widget-controls':'')}>{widgetControls}
   <header className="settings-panel-heading">
    <h2>Категории и лимиты</h2>
    <label>Месяц<select value={month} disabled={busy} onChange={event=>{setMonth(event.target.value);setNotice('')}}>

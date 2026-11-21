@@ -1,3 +1,5 @@
+import {isStatScreen,readStatLayouts,statTitle,statWidgetId} from './stat-cards';
+
 type Item = readonly [id: string, label: string];
 const items = <T extends readonly Item[]>(...entries:T) => entries;
 
@@ -47,8 +49,28 @@ export type Layouts = Partial<Record<Group,Layout>>;
 export const layoutKey = 'platon.interfaceLayout.v1';
 export const layoutEvent = 'platon-layout-change';
 
+export function layoutEntries(group:Group):readonly Item[] {
+ return isStatScreen(group)
+  ?[...(readStatLayouts()[group]??[]).map(card=>[statWidgetId(card.id),statTitle(card)] as const),...layoutGroups[group]]
+  :layoutGroups[group];
+}
+
 export function defaultLayout(group:Group):Layout {
- return {order:layoutGroups[group].map(([id])=>id),hidden:[],sizes:{}};
+ return {order:layoutEntries(group).map(([id])=>id),hidden:[],sizes:{}};
+}
+
+export function moveWidget(group:Group,layout:Layout,available:string[],id:string,target:string):Layout {
+ const positions=layout.order.filter(item=>available.includes(item)&&!layout.hidden.includes(item)&&canMoveItem(group,item));
+ const from=positions.indexOf(id),to=positions.indexOf(target);
+ if(from<0||to<0||from===to)return layout;
+ const next=[...positions];
+ next.splice(to,0,next.splice(from,1)[0]);
+ let index=0;
+ return {...layout,order:layout.order.map(item=>positions.includes(item)?next[index++]:item)};
+}
+
+export function isWidgetGroup(group:Group) {
+ return ['overview','analytics','planning','moneyEntry','moneyReport','hoursEntry','hoursReport','budgetSettings'].includes(group);
 }
 
 export function canMoveItem(group:Group,id:string) {
@@ -87,7 +109,8 @@ function normalize(group:Group,value:unknown):Layout {
  const hidden=Array.isArray(saved.hidden)?saved.hidden.filter(id=>defaults.order.includes(id)&&canHide(group,id)):[];
  const validSizes:CardSize[]=['auto','third','half','two-thirds','full'];
  const sizes=Object.fromEntries(Object.entries(saved.sizes&&typeof saved.sizes==='object'?saved.sizes:{}).filter(([id,size])=>defaults.order.includes(id)&&validSizes.includes(size as CardSize))) as Record<string,CardSize>;
- return {order:[...new Set([...order,...defaults.order])],hidden:[...new Set(hidden)],sizes};
+ const oldPinned=isStatScreen(group)&&!order.some(id=>id.startsWith('stat:'))?defaults.order.filter(id=>id.startsWith('stat:')):[];
+ return {order:[...new Set([...oldPinned,...order,...defaults.order])],hidden:[...new Set(hidden)],sizes};
 }
 
 export function readLayouts():Layouts {

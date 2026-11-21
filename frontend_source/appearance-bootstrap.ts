@@ -1,5 +1,5 @@
 import {startAppearance} from './appearance';
-import {canHide,defaultLayout,getLayout,layoutGroups,readLayouts,saveLayouts,subscribeLayouts,type Group} from './personalization';
+import {canHide,getLayout,layoutGroups,readLayouts,saveLayouts,subscribeLayouts,type Group} from './personalization';
 
 startAppearance();
 
@@ -59,56 +59,76 @@ function startShoppingLayout(){
   const toggle=document.getElementById('shopping-customize-toggle');
   const dialog=document.querySelector<HTMLDialogElement>('#shopping-customize');
   const widgetRoot=document.getElementById('shopping-widgets');
-  const reset=document.getElementById('shopping-reset-layout');
+  const toolbar=document.getElementById('shopping-widget-toolbar');
+  const gallery=document.getElementById('shopping-widget-gallery');
+  const done=document.getElementById('shopping-widget-done');
   const error=document.getElementById('shopping-customize-error');
-  if(!toggle||!dialog||!widgetRoot||!reset||!error)return;
+  if(!toggle||!dialog||!widgetRoot||!toolbar||!gallery||!done||!error)return;
+
+  function setHidden(group:Group,id:string,hide:boolean){
+   const layouts=readLayouts(),layout=getLayout(group,layouts);
+   const hidden=hide?[...new Set([...layout.hidden,id])]:layout.hidden.filter(item=>item!==id);
+   return saveLayouts({...layouts,[group]:{...layout,hidden}});
+  }
 
   const groups=['shopping','shoppingList','shoppingSummary'] as const;
-  const list=document.createElement('ul');
-  list.className='widget-list';
-  const switches=groups.flatMap(group=>layoutGroups[group].map(([id,title])=>{
-   const row=document.createElement('li');
-   row.className='widget-row';
-   const label=document.createElement('label');
-   label.className='widget-visibility';
-   const name=document.createElement('span');
-   name.textContent=title;
-   const input=document.createElement('input');
-   input.type='checkbox';
-   input.className='widget-switch';
-   input.setAttribute('role','switch');
-   input.disabled=!canHide(group,id);
-   input.addEventListener('change',()=>{
-    const layout=getLayout(group);
-    const hidden=input.checked?layout.hidden.filter(item=>item!==id):[...layout.hidden,id];
-    const saved=saveLayouts({...readLayouts(),[group]:{...layout,hidden}});
-    error.hidden=saved;
-    if(!saved)input.checked=!layout.hidden.includes(id);
+  const entries=groups.flatMap(group=>layoutGroups[group].flatMap(([id,title])=>{
+   if(!canHide(group,id))return [];
+   const target=app.querySelector<HTMLElement>('[data-layout-'+group+'="'+id+'"]');
+   const container=group==='shopping'?target?.querySelector<HTMLElement>('.shopping-summary'):target;
+   if(!container)return [];
+   const button=document.createElement('button');
+   button.type='button';
+   button.className='shopping-widget-remove';
+   button.hidden=true;
+   button.textContent='−';
+   button.setAttribute('aria-label','Убрать «'+title+'»');
+   button.addEventListener('click',()=>{
+    if(!setHidden(group,id,true))window.dispatchEvent(new CustomEvent('platon-save-error',{detail:'Виджет не сохранился.'}));
    });
-   label.append(name,input);
-   row.append(label);
-   list.append(row);
-   return {group,id,input};
+   container.prepend(button);
+   container.classList.add('shopping-widget-surface');
+   return [{group,id,title,button}];
   }));
-  widgetRoot.append(list);
-  const refresh=()=>{
+
+  function setEditing(editing:boolean){
+   app.classList.toggle('editing-shopping-widgets',editing);
+   toggle!.hidden=editing;
+   toolbar!.hidden=!editing;
+   for(const {button} of entries)button.hidden=!editing;
+   (editing?gallery:toggle)?.focus();
+  }
+  function renderGallery(){
    const layouts=readLayouts();
-   for(const {group,id,input} of switches)input.checked=!getLayout(group,layouts).hidden.includes(id);
-  };
-  toggle.addEventListener('click',()=>{error.hidden=true;dialog.showModal()});
+   const hidden=entries.filter(({group,id})=>getLayout(group,layouts).hidden.includes(id));
+   const list=document.createElement('ul');
+   list.className='stat-list';
+   for(const {group,id,title} of hidden){
+    const row=document.createElement('li');
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='stat-list-button';
+    button.textContent='＋ '+title;
+    button.addEventListener('click',()=>{
+     const saved=setHidden(group,id,false);
+     error!.hidden=saved;
+     if(saved)dialog!.close();
+    });
+    row.append(button);
+    list.append(row);
+   }
+   if(hidden.length)widgetRoot!.replaceChildren(list);
+   else widgetRoot!.textContent='Все виджеты этого экрана уже на месте.';
+  }
+  toggle.addEventListener('click',()=>setEditing(true));
+  done.addEventListener('click',()=>setEditing(false));
+  gallery.addEventListener('click',()=>{error.hidden=true;renderGallery();dialog.showModal()});
   dialog.querySelectorAll('[data-close-shopping-customizer]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
   dialog.addEventListener('click',event=>{
    if(event.target!==dialog)return;
    const {top,bottom,left,right}=dialog.getBoundingClientRect();
    if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)dialog.close();
   });
-  reset.addEventListener('click',()=>{
-   const next=readLayouts();
-   for(const group of groups)next[group]=defaultLayout(group);
-   error.hidden=saveLayouts(next);
-  });
-  subscribeLayouts(refresh);
-  refresh();
  }
 
  function startMoreMenu(){

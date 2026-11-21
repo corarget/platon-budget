@@ -19,14 +19,16 @@
 </aside>
 <main id="shopping-app" class="ledger-content shopping-page">
 <header class="workspace-heading"><div class="workspace-title">
-<h1>Покупки</h1><button type="button" class="secondary customize-launch" id="shopping-customize-toggle" aria-haspopup="dialog">Настроить</button>
+<h1>Покупки</h1><button type="button" class="secondary customize-launch" id="shopping-customize-toggle">Настроить</button>
 </div></header>
-<dialog class="customize-dialog" id="shopping-customize" aria-labelledby="shopping-customize-title">
-<header class="customize-heading"><div><h2 id="shopping-customize-title">Настроить экран</h2><p>Покупки</p></div>
+<div class="widget-toolbar" id="shopping-widget-toolbar" hidden>
+<div class="widget-toolbar-actions"><button type="button" class="secondary" id="shopping-widget-gallery">＋ Виджет</button>
+<button type="button" class="primary widget-done" id="shopping-widget-done">Готово</button></div>
+</div>
+<dialog class="customize-dialog widget-sheet" id="shopping-customize" aria-labelledby="shopping-customize-title">
+<header class="customize-heading"><h2 id="shopping-customize-title">Добавить виджет</h2>
 <button type="button" class="quiet customize-close" data-close-shopping-customizer aria-label="Закрыть" autofocus>×</button></header>
 <div class="customize-content"><div id="shopping-widgets"></div><p class="customize-error" id="shopping-customize-error" role="alert" hidden>Настройки не сохранились.</p></div>
-<footer class="customize-footer"><button type="button" class="quiet" id="shopping-reset-layout">Сбросить</button>
-<div class="customize-footer-actions"><button type="button" class="primary" data-close-shopping-customizer>Готово</button></div></footer>
 </dialog>
 <div class="shopping-layout">
 <section data-layout-shopping="list" class="panel shopping-list" aria-labelledby="shopping-list-title">
