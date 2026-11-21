@@ -41,13 +41,14 @@ export const layoutGroups = {
 
 export type Group = keyof typeof layoutGroups;
 export type ItemId<G extends Group> = typeof layoutGroups[G][number][0];
-export type Layout = {order:string[];hidden:string[]};
+export type CardSize = 'auto'|'third'|'half'|'two-thirds'|'full';
+export type Layout = {order:string[];hidden:string[];sizes?:Record<string,CardSize>};
 export type Layouts = Partial<Record<Group,Layout>>;
 export const layoutKey = 'platon.interfaceLayout.v1';
 export const layoutEvent = 'platon-layout-change';
 
 export function defaultLayout(group:Group):Layout {
- return {order:layoutGroups[group].map(([id])=>id),hidden:[]};
+ return {order:layoutGroups[group].map(([id])=>id),hidden:[],sizes:{}};
 }
 
 export function canMoveItem(group:Group,id:string) {
@@ -84,7 +85,9 @@ function normalize(group:Group,value:unknown):Layout {
  const saved=value as Partial<Layout>;
  const order=Array.isArray(saved.order)?saved.order.filter(id=>defaults.order.includes(id)):[];
  const hidden=Array.isArray(saved.hidden)?saved.hidden.filter(id=>defaults.order.includes(id)&&canHide(group,id)):[];
- return {order:[...new Set([...order,...defaults.order])],hidden:[...new Set(hidden)]};
+ const validSizes:CardSize[]=['auto','third','half','two-thirds','full'];
+ const sizes=Object.fromEntries(Object.entries(saved.sizes&&typeof saved.sizes==='object'?saved.sizes:{}).filter(([id,size])=>defaults.order.includes(id)&&validSizes.includes(size as CardSize))) as Record<string,CardSize>;
+ return {order:[...new Set([...order,...defaults.order])],hidden:[...new Set(hidden)],sizes};
 }
 
 export function readLayouts():Layouts {
