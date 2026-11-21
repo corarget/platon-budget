@@ -43,8 +43,8 @@ export const layoutGroups = {
 
 export type Group = keyof typeof layoutGroups;
 export type ItemId<G extends Group> = typeof layoutGroups[G][number][0];
-export type CardSize = 'auto'|'third'|'half'|'two-thirds'|'full';
-export type Layout = {order:string[];hidden:string[];sizes?:Record<string,CardSize>};
+export type CardSize = 'auto'|'quarter'|'third'|'half'|'two-thirds'|'three-quarters'|'full';
+export type Layout = {order:string[];hidden:string[];sizes?:Record<string,CardSize>;heights?:Record<string,number>};
 export type Layouts = Partial<Record<Group,Layout>>;
 export const layoutKey = 'platon.interfaceLayout.v1';
 export const layoutEvent = 'platon-layout-change';
@@ -56,7 +56,7 @@ export function layoutEntries(group:Group):readonly Item[] {
 }
 
 export function defaultLayout(group:Group):Layout {
- return {order:layoutEntries(group).map(([id])=>id),hidden:[],sizes:{}};
+ return {order:layoutEntries(group).map(([id])=>id),hidden:[],sizes:{},heights:{}};
 }
 
 export function moveWidget(group:Group,layout:Layout,available:string[],id:string,target:string):Layout {
@@ -77,6 +77,10 @@ export function splitMobileNavigation(menu:string[]) {
 
 export function isWidgetGroup(group:Group) {
  return ['overview','analytics','planning','moneyEntry','moneyReport','hoursEntry','hoursReport','budgetSettings'].includes(group);
+}
+
+export function canResizeItem(group:Group,id:string) {
+ return ['overview','analytics','planning'].includes(group)&&canMoveItem(group,id);
 }
 
 export function canMoveItem(group:Group,id:string) {
@@ -113,10 +117,11 @@ function normalize(group:Group,value:unknown):Layout {
  const saved=value as Partial<Layout>;
  const order=Array.isArray(saved.order)?saved.order.filter(id=>defaults.order.includes(id)):[];
  const hidden=Array.isArray(saved.hidden)?saved.hidden.filter(id=>defaults.order.includes(id)&&canHide(group,id)):[];
- const validSizes:CardSize[]=['auto','third','half','two-thirds','full'];
+ const validSizes:CardSize[]=['auto','quarter','third','half','two-thirds','three-quarters','full'];
  const sizes=Object.fromEntries(Object.entries(saved.sizes&&typeof saved.sizes==='object'?saved.sizes:{}).filter(([id,size])=>defaults.order.includes(id)&&validSizes.includes(size as CardSize))) as Record<string,CardSize>;
+ const heights=Object.fromEntries(Object.entries(saved.heights&&typeof saved.heights==='object'?saved.heights:{}).filter(([id,height])=>defaults.order.includes(id)&&Number.isInteger(height)&&Number(height)>=1&&Number(height)<=5)) as Record<string,number>;
  const oldPinned=isStatScreen(group)&&!order.some(id=>id.startsWith('stat:'))?defaults.order.filter(id=>id.startsWith('stat:')):[];
- return {order:[...new Set([...oldPinned,...order,...defaults.order])],hidden:[...new Set(hidden)],sizes};
+ return {order:[...new Set([...oldPinned,...order,...defaults.order])],hidden:[...new Set(hidden)],sizes,heights};
 }
 
 export function readLayouts():Layouts {

@@ -22,20 +22,24 @@ export type Appearance = {
  textSize:'normal'|'large';
  fontSize:number;
  width:'standard'|'narrow'|'wide';
+ spacing:number;
+ shadow:'none'|'soft'|'elevated';
+ cardBorder:'none'|'subtle'|'visible';
 };
 
 export const appearanceKey = 'platon.appearance.v1';
 export const defaultAppearance:Appearance = {
  mode:'light',accent:'orange',custom:accents[0].color,
  density:'comfortable',corners:'soft',navigation:'full',motion:'full',font:'system',textSize:'normal',fontSize:14,width:'standard',
+ spacing:18,shadow:'soft',cardBorder:'subtle',
 };
 
 export function isColor(value:unknown):value is string {
  return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
 }
 
-export const minFontSize=13;
-export const maxFontSize=18;
+export const minFontSize=12;
+export const maxFontSize=20;
 
 export function readAppearance():Appearance {
  try {
@@ -53,6 +57,9 @@ export function readAppearance():Appearance {
    font:saved?.font==='serif'||saved?.font==='mono'?saved.font:'system',
    textSize:fontSize>=16?'large':'normal',fontSize,
    width:saved?.width==='narrow'||saved?.width==='wide'?saved.width:'standard',
+   spacing:Number.isInteger(saved?.spacing)?Math.min(32,Math.max(10,saved.spacing)):defaultAppearance.spacing,
+   shadow:saved?.shadow==='none'||saved?.shadow==='elevated'?saved.shadow:'soft',
+   cardBorder:saved?.cardBorder==='none'||saved?.cardBorder==='visible'?saved.cardBorder:'subtle',
   };
  } catch {
   return defaultAppearance;
@@ -104,6 +111,8 @@ function applyAppearance(settings:Appearance) {
  root.dataset.font=settings.font;
  root.dataset.textSize=settings.textSize;
  root.dataset.contentWidth=settings.width;
+ root.dataset.shadow=settings.shadow;
+ root.dataset.cardBorder=settings.cardBorder;
  root.style.setProperty('--text-size',settings.fontSize+'px');
  root.style.setProperty('--ui-label',Math.max(12,settings.fontSize-1)+'px');
  root.style.setProperty('--ui-control',settings.fontSize+'px');
@@ -111,8 +120,8 @@ function applyAppearance(settings:Appearance) {
  root.style.setProperty('--action-ink',ink);
  root.style.setProperty('--action-hover',mix(choice,ink==='#ffffff'?'#000000':'#ffffff',.14));
  root.style.setProperty('--accent',readableAccent(choice,dark?'#2c2928':'#f0eeeb',dark));
- root.style.setProperty('--gap',settings.density==='compact'?'12px':settings.density==='spacious'?'clamp(20px,2.6vw,30px)':'clamp(15px,2vw,26px)');
- root.style.setProperty('--card-pad',settings.density==='compact'?'14px':settings.density==='spacious'?'clamp(22px,3vw,32px)':'clamp(17px,2.5vw,28px)');
+ root.style.setProperty('--gap',settings.spacing+'px');
+ root.style.setProperty('--card-pad',Math.round(settings.spacing*1.05)+'px');
  root.style.setProperty('--radius',settings.corners==='square'?'8px':settings.corners==='rounded'?'28px':'19px');
  root.style.setProperty('--control-radius',settings.corners==='square'?'7px':settings.corners==='rounded'?'17px':'13px');
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#171615':'#f5f4f2');
