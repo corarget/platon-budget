@@ -2,7 +2,8 @@ import {useEffect,useState,type CSSProperties,type ReactNode} from 'react';
 import {ChartNoAxesCombined,Clock3,LayoutDashboard,MoreHorizontal,Settings2,ShoppingCart,Target,Wallet} from 'lucide-react';
 import {layoutGroups,subscribeLayouts,visibleItems} from './personalization';
 import {InlineLayoutProvider,useInlineLayout} from './inline-layout';
-import InlineCustomizer from './InlineCustomizer';
+import InlineCustomizer,{WidgetToolbar} from './InlineCustomizer';
+import {useWidgetHold} from './WidgetGesture';
 import type {StatSource} from './stat-cards';
 
 const sections = [
@@ -40,6 +41,7 @@ function NavigationLink({id,page,onNavigate,onClose,compact=false}:{id:string;pa
 export default function TrackerShell({page,onNavigate,children,statSource}:{page:string;onNavigate:(section:string)=>void;children:ReactNode;statSource:StatSource}) {
  const [editing,setEditing]=useState(false);
  const [moreOpen,setMoreOpen]=useState(false);
+ const hold=useWidgetHold(!editing,()=>setEditing(true));
  const [,refresh]=useState(0);
  useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
  const menu=visibleItems('navigation');
@@ -55,7 +57,10 @@ export default function TrackerShell({page,onNavigate,children,statSource}:{page
 
  return <InlineLayoutProvider editing={editing}>
   <InlineCustomizer page={page} editing={editing} onEditingChange={setEditing} statSource={statSource}>
-  <div className="ledger-shell" data-layout-editing={editing||undefined}>
+  <div className="ledger-shell" data-layout-editing={editing||undefined} {...hold}
+   onKeyDown={event=>{
+    if(editing&&event.key==='Escape'&&!document.querySelector('dialog[open]'))setEditing(false);
+   }}>
    <aside className="ledger-sidebar">
     <a className="ledger-brand" href="#overview" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)onNavigate('overview')}} aria-label="Platon, обзор">
      <strong>platon<span>.</span></strong>
@@ -65,7 +70,7 @@ export default function TrackerShell({page,onNavigate,children,statSource}:{page
     </nav>
    </aside>
    <main className="ledger-content">
-    {editing&&<p role="status" className="direct-editor-hint">Нажми на карточку или показатель, чтобы заменить или переместить его.</p>}
+    <WidgetToolbar/>
     {children}
    </main>
    <nav className="mobile-nav" aria-label="Основные разделы">

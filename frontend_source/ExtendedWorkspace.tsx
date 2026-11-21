@@ -1,4 +1,4 @@
-import {CustomizeScreenButton,ScreenStats} from './InlineCustomizer';
+import {CustomizeScreenButton,useBoardWidgets} from './InlineCustomizer';
 import {LayoutItems,type LayoutTarget} from './LayoutItems';
 import {hasVisibleItems,readChoice,visibleItems} from './personalization';
 import {useMemo,useState,type FormEvent} from 'react';
@@ -23,6 +23,7 @@ export default function ExtendedWorkspace({page,data,hours,save,busy,addExpense}
  return page==='planning'?<Planning data={data} save={save} busy={busy}/>:<Analytics data={data} hours={hours}/>;
 }
 function Analytics({data,hours}:{data:Data,hours:HoursOverview|null}){
+ const widgets=useBoardWidgets('analytics');
  const now=today(),[preset,setPreset]=useState<'week'|'month'|'previous'|'custom'>(()=>readChoice('analyticsPeriod',['week','month','previous'],'month')),[from,setFrom]=useState(now.slice(0,7)+'-01'),[to,setTo]=useState(now),[selected,setSelected]=useState<string|null>(null);
  const start=preset==='week'?shiftDate(now,-6):preset==='previous'?shiftDate(now.slice(0,7)+'-01',-1).slice(0,7)+'-01':preset==='custom'?from:now.slice(0,7)+'-01';
  const end=preset==='previous'?shiftDate(now.slice(0,7)+'-01',-1):preset==='custom'?to:now;
@@ -53,10 +54,9 @@ function Analytics({data,hours}:{data:Data,hours:HoursOverview|null}){
     <button type="button" aria-pressed={preset==='custom'} onClick={()=>{setPreset('custom');setSelected(null)}}>Свой период</button>
    </div>
   </div></header>
-  <ScreenStats/>
   {preset==='custom'&&<section className="extended-card"><div className="form-grid"><label>С даты<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>По дату<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div></section>}
   <div className="extended-grid personalized-grid">
-  <LayoutItems group="analytics" items={{
+  <LayoutItems group="analytics" {...widgets} items={{
     totals:hasVisibleItems('analyticsTotals')&&<section className="extended-metrics layout-full">
    <LayoutItems group="analyticsTotals" items={{
     spent:<Metric label="Расходы за период" value={money(total)+' '+currencyLabel()}/>,

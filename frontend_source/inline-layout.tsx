@@ -1,7 +1,7 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowDown,ArrowUp,ChevronRight,EyeOff,X} from 'lucide-react';
 import {
- canHide,canMoveItem,getLayout,layoutGroups,layoutScreens,readLayouts,saveLayouts,subscribeLayouts,visibleItems,
+ canHide,canMoveItem,getLayout,layoutEntries,layoutScreens,moveWidget,readLayouts,saveLayouts,subscribeLayouts,
  type CardSize,type Group,type Layout,
 } from './personalization';
 
@@ -9,11 +9,13 @@ type PickerState={group:Group;id:string;available:string[]};
 type InlineLayoutContextValue={
  editing:boolean;
  openPicker:(group:Group,id:string,available:string[])=>void;
+ hideWidget:(group:Group,id:string)=>void;
+ undo:()=>void;
+ hiddenTitle:string;
 };
-const InlineLayoutContext=createContext<InlineLayoutContextValue>({editing:false,openPicker:()=>{}});
+const InlineLayoutContext=createContext<InlineLayoutContextValue>({editing:false,openPicker:()=>{},hideWidget:()=>{},undo:()=>{},hiddenTitle:''});
 const sizeChoices:{id:CardSize;label:string}[]=[
- {id:'auto',label:'Авто'},{id:'third',label:'1/3'},{id:'half',label:'1/2'},
- {id:'two-thirds',label:'2/3'},{id:'full',label:'На всю ширину'},
+ {id:'auto',label:'По умолчанию'},{id:'half',label:'Половина'},{id:'full',label:'На всю ширину'},
 ];
 
 function groupLabel(group:Group){
@@ -25,9 +27,10 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
  const [picker,setPicker]=useState<PickerState|null>(null);
  const dialog=useRef<HTMLDialogElement>(null);
  const [message,setMessage]=useState('');
+ const [lastHidden,setLastHidden]=useState<{group:Group;id:string;title:string}|null>(null);
  const [,refresh]=useState(0);
  useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
- useEffect(()=>{if(!editing)setPicker(null)},[editing]);
+ useEffect(()=>{if(!editing){setPicker(null);setLastHidden(null)}},[editing]);
  useEffect(()=>{
   const sheet=dialog.current;
   if(!editing||!picker||!sheet)return;
@@ -69,35 +72,40 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
   if(!picker)return;
   const {group,id}=picker,layout=getLayout(group);
   const movable=layout.order.filter(item=>picker.available.includes(item)&&!layout.hidden.includes(item)&&canMoveItem(group,item));
-  const index=movable.indexOf(id),target=index+delta;
-  if(index<0||target<0||target>=movable.length)return;
-  const order=[...layout.order];
-  const from=order.indexOf(id),to=order.indexOf(movable[target]);
-  [order[from],order[to]]=[order[to],order[from]];
-  save(group,{...layout,order});
+  const next=moveWidget(group,layout,picker.available,id,movable[movable.indexOf(id)+delta]);
+  if(next!==layout)save(group,next);
  }
- function hide(){
-  if(!picker)return;
-  const {group,id}=picker,layout=getLayout(group);
-  if(!canHide(group,id)||visibleItems(group).length<=1)return;
-  if(save(group,{...layout,hidden:[...new Set([...layout.hidden,id])]}))setPicker(null);
+ function hideWidget(group:Group,id:string){
+  if(!canHide(group,id))return;
+  const layout=getLayout(group);
+  if(layout.hidden.includes(id))return;
+  if(save(group,{...layout,hidden:[...layout.hidden,id]})){
+   setLastHidden({group,id,title:layoutEntries(group).find(([key])=>key===id)?.[1]??id});
+   setPicker(null);
+  }else if(!picker){
+   window.dispatchEvent(new CustomEvent('platon-save-error',{detail:'Виджет не удалось убрать.'}));
+  }
+ }
+ function undo(){
+  if(!lastHidden)return;
+  const {group,id}=lastHidden,layout=getLayout(group);
+  if(save(group,{...layout,hidden:layout.hidden.filter(item=>item!==id)}))setLastHidden(null);
  }
  function setSize(size:CardSize){
-  if(!picker||picker.group!=='overview')return;
+  if(!picker||!['overview','analytics'].includes(picker.group))return;
   const layout=getLayout(picker.group);
   const sizes={...(layout.sizes||{})};
   if(size==='auto')delete sizes[picker.id];else sizes[picker.id]=size;
   save(picker.group,{...layout,sizes});
  }
 
- const value={editing,openPicker};
+ const value={editing,openPicker,hideWidget,undo,hiddenTitle:lastHidden&&getLayout(lastHidden.group).hidden.includes(lastHidden.id)?lastHidden.title:''};
  const layout=picker?getLayout(picker.group):null;
- const groupItems=picker?layoutGroups[picker.group] as readonly (readonly [string,string])[]:[];
+ const groupItems=picker?layoutEntries(picker.group):[];
  const label=picker?(groupItems.find(([key])=>key===picker.id)?.[1]??picker.id):'';
  const options=picker&&layout?layout.order.filter(id=>
   id!==picker.id&&picker.available.includes(id)&&canMoveItem(picker.group,picker.id)&&
   canMoveItem(picker.group,id)&&(!layout.hidden.includes(id)||canHide(picker.group,picker.id))):[];
- const visible=layout?layout.order.filter(id=>!layout.hidden.includes(id)):[];
  const movable=layout&&picker?layout.order.filter(id=>picker.available.includes(id)&&!layout.hidden.includes(id)&&canMoveItem(picker.group,id)):[];
  const position=picker&&movable?movable.indexOf(picker.id):-1;
  const currentSize=layout&&picker?(layout.sizes?.[picker.id]??'auto'):'auto';
@@ -116,8 +124,7 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
      <div><span>{groupLabel(picker.group)}</span><h2 id="inline-picker-title">{label}</h2></div>
      <button type="button" className="inline-picker-close" aria-label="Закрыть" autoFocus onClick={()=>setPicker(null)}><X size={18}/></button>
     </header>
-    {!!options.length&&<div className="inline-picker-options">
-     <p className="inline-picker-options-label">Заменить на</p>
+    {!!options.length&&<details className="widget-replacements"><summary>Заменить виджет</summary><div className="inline-picker-options">
      {options.map(id=>{
       const optionLabel=groupItems.find(([key])=>key===id)?.[1]??id;
       const isHidden=layout.hidden.includes(id);
@@ -126,8 +133,8 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
        <ChevronRight size={17} aria-hidden="true"/>
       </button>;
      })}
-    </div>}
-    {picker.group==='overview'&&<div className="inline-picker-size">
+    </div></details>}
+    {['overview','analytics'].includes(picker.group)&&<div className="inline-picker-size">
      <span>Ширина на компьютере</span>
      <div>{sizeChoices.map(choice=><button type="button" key={choice.id} aria-pressed={currentSize===choice.id} onClick={()=>setSize(choice.id)}>{choice.label}</button>)}</div>
     </div>}
@@ -137,7 +144,7 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
       <button type="button" disabled={position<=0} onClick={()=>move(-1)}><ArrowUp size={15}/> Выше</button>
       <button type="button" disabled={position<0||position>=movable.length-1} onClick={()=>move(1)}><ArrowDown size={15}/> Ниже</button>
      </div>
-     <button type="button" className="inline-picker-hide" disabled={!canHide(picker.group,picker.id)||visible.length<=1} onClick={hide}><EyeOff size={15}/> Скрыть поле</button>
+     <button type="button" className="inline-picker-hide" disabled={!canHide(picker.group,picker.id)} onClick={()=>hideWidget(picker.group,picker.id)}><EyeOff size={15}/> Убрать с экрана</button>
     </footer>
   </dialog>}
  </InlineLayoutContext.Provider>;

@@ -40,6 +40,10 @@ const dayMs=86400000;
 export function isStatScreen(page:string):page is StatScreen {
  return page==='overview'||page==='analytics';
 }
+export const statWidgetId=(id:string)=>'stat:'+id;
+export const statIdFromWidget=(id:string)=>id.startsWith('stat:')?id.slice(5):undefined;
+export const statTitle=(card:StatCard)=>card.title.trim()||catalog[card.metric].title;
+
 export function metricInfo(metric:Metric):MetricDefinition {
  return catalog[metric];
 }
