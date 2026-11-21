@@ -1,8 +1,7 @@
-import {Fragment,type ReactNode} from 'react';
-import {ArrowDown,ArrowUp,EyeOff} from 'lucide-react';
+import {Fragment,useEffect,useState,type ReactNode} from 'react';
 import {
- canHide,canMoveItem,getLayout,layoutGroups,readLayouts,saveLayouts,visibleItems,
- type Group, type ItemId,
+ getLayout,layoutGroups,subscribeLayouts,visibleItems,
+ type Group,type ItemId,
 } from './personalization';
 import {useInlineLayout} from './inline-layout';
 
@@ -10,36 +9,53 @@ export function LayoutItems<G extends Group>({group,items}:{
  group:G;
  items:Partial<Record<ItemId<G>,ReactNode>>;
 }) {
- const editing=useInlineLayout();
+ const {editing,openPicker}=useInlineLayout();
+ const [,refresh]=useState(0);
+ useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
+ const layout=getLayout(group);
+ const available=(Object.entries(items) as [string,ReactNode][])
+  .filter(([,content])=>content!==undefined&&content!==null&&content!==false)
+  .map(([id])=>id);
+
  return visibleItems(group).map(id=>{
   const content=items[id as ItemId<G>];
   if(content===undefined||content===null||content===false)return null;
-  if(!editing||group==='overviewHeader')return <Fragment key={id}>{content}</Fragment>;
+  const label=(layoutGroups[group] as readonly (readonly [string,string])[]).find(([key])=>key===id)?.[1]??id;
 
-  const layout=getLayout(group);
-  const label=layoutGroups[group].find(([key])=>key===id)?.[1]??id;
-  const movable=layout.order.filter(item=>canMoveItem(group,item));
-  const position=movable.indexOf(id);
-  function move(delta:number){
-   const target=position+delta;
-   if(position<0||target<0||target>=movable.length)return;
-   const next=[...movable];
-   next.splice(target,0,next.splice(position,1)[0]);
-   let index=0;
-   const order=layout.order.map(item=>canMoveItem(group,item)?next[index++]:item);
-   saveLayouts({...readLayouts(),[group]:{...layout,order}});
-  }
-  function hide(){
-   saveLayouts({...readLayouts(),[group]:{...layout,hidden:[...new Set([...layout.hidden,id])] }});
-  }
+  // The overview grid keeps its wrappers outside edit mode so saved card widths remain applied.
+  if(group==='overviewHeader'||(!editing&&group!=='overview'))return <Fragment key={id}>{content}</Fragment>;
 
-  return <div className="inline-layout-item" key={id} data-inline-group={group} data-inline-item={id}>
-   <div className="inline-layout-controls">
-    <span>{label}</span>
-    {canMoveItem(group,id)&&<button type="button" disabled={position<=0} aria-label={'Переместить «'+label+'» выше'} title="Выше" onClick={()=>move(-1)}><ArrowUp size={14}/></button>}
-    {canMoveItem(group,id)&&<button type="button" disabled={position===movable.length-1} aria-label={'Переместить «'+label+'» ниже'} title="Ниже" onClick={()=>move(1)}><ArrowDown size={14}/></button>}
-    {canHide(group,id)&&<button type="button" className="inline-hide-item" aria-label={'Скрыть «'+label+'»'} title="Скрыть" onClick={hide}><EyeOff size={14}/></button>}
-   </div>
+  const select=()=>openPicker(group,id,available);
+  return <div
+   key={id}
+   className="inline-layout-item"
+   data-inline-group={group}
+   data-inline-item={id}
+   data-inline-size={group==='overview'?layout.sizes?.[id]??'auto':undefined}
+   data-inline-editable={editing?'true':undefined}
+   role={editing?'button':undefined}
+   tabIndex={editing?0:undefined}
+   aria-label={editing?'Настроить поле: '+label:undefined}
+   title={editing?'Нажми, чтобы заменить или настроить «'+label+'»':undefined}
+   onClick={editing?event=>{event.stopPropagation();select()}:undefined}
+   onClickCapture={editing?event=>{
+    const target=event.target as HTMLElement;
+    // Nested fields own their own click target.
+    if(target.closest('[data-inline-item]')!==event.currentTarget)return;
+    if(target.closest('button,a,input,select,textarea,summary,[role="button"],[contenteditable="true"]')){
+     event.preventDefault();
+     event.stopPropagation();
+     select();
+    }
+   }:undefined}
+   onKeyDown={editing?event=>{
+    if(event.key==='Enter'||event.key===' '){
+     event.preventDefault();
+     event.stopPropagation();
+     select();
+    }
+   }:undefined}
+  >
    <div className="inline-layout-content">{content}</div>
   </div>;
  });

@@ -1,9 +1,7 @@
 import {useEffect,useState,type CSSProperties,type ReactNode} from 'react';
-import {ArrowDown,ArrowUp,ChartNoAxesCombined,Clock3,LayoutDashboard,MoreHorizontal,Settings2,ShoppingCart,Target,Wallet,EyeOff} from 'lucide-react';
-import {
- canHide,canMoveItem,getLayout,readLayouts,saveLayouts,visibleItems,
-} from './personalization';
-import {InlineLayoutProvider} from './inline-layout';
+import {ChartNoAxesCombined,Clock3,LayoutDashboard,MoreHorizontal,Settings2,ShoppingCart,Target,Wallet} from 'lucide-react';
+import {layoutGroups,subscribeLayouts,visibleItems} from './personalization';
+import {InlineLayoutProvider,useInlineLayout} from './inline-layout';
 import InlineCustomizer from './InlineCustomizer';
 
 const sections = [
@@ -15,19 +13,36 @@ const sections = [
  {id:'shopping', title:'Покупки', href:'/shopping', Icon:ShoppingCart},
  {id:'settings', title:'Настройки', href:'#settings', Icon:Settings2},
 ] as const;
-
 const mobilePrimary=['overview','money','hours','analytics'];
 
-export default function TrackerShell({page, onNavigate, children}:{
- page:string;
- onNavigate:(section:string)=>void;
- children:ReactNode;
-}) {
+function NavigationLink({id,page,onNavigate,onClose,compact=false}:{id:string;page:string;onNavigate:(section:string)=>void;onClose?:()=>void;compact?:boolean}){
+ const {editing,openPicker}=useInlineLayout();
+ const item=sections.find(section=>section.id===id);
+ if(!item)return null;
+ const {title,href,Icon}=item;
+ return <a href={href} className={(page===id?'is-active ':'')+(compact?'mobile-more-link':'')}
+  aria-current={page===id?'page':undefined}
+  onClick={event=>{
+   if(editing){
+    event.preventDefault();
+    openPicker('navigation',id,layoutGroups.navigation.map(([key])=>key));
+    return;
+   }
+   if(id==='shopping'){onClose?.();return}
+   event.preventDefault();
+   onNavigate(id);
+   onClose?.();
+  }}>
+  <Icon size={compact?19:20} strokeWidth={1.8} aria-hidden="true"/><span>{title}</span>
+ </a>;
+}
+
+export default function TrackerShell({page,onNavigate,children}:{page:string;onNavigate:(section:string)=>void;children:ReactNode}) {
  const [editing,setEditing]=useState(false);
  const [moreOpen,setMoreOpen]=useState(false);
+ const [,refresh]=useState(0);
+ useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
  const menu=visibleItems('navigation');
- const layout=getLayout('navigation');
- const movable=layout.order.filter(id=>canMoveItem('navigation',id));
  const primary=mobilePrimary.filter(id=>menu.includes(id));
  const secondary=menu.filter(id=>!primary.includes(id));
  const moreActive=secondary.some(id=>id===page);
@@ -35,49 +50,19 @@ export default function TrackerShell({page, onNavigate, children}:{
 
  useEffect(()=>{setEditing(false);setMoreOpen(false)},[page]);
 
- function moveNav(id:string,delta:number){
-  const index=movable.indexOf(id),target=index+delta;
-  if(index<0||target<0||target>=movable.length)return;
-  const next=[...movable];
-  next.splice(target,0,next.splice(index,1)[0]);
-  let pointer=0;
-  const order=layout.order.map(item=>canMoveItem('navigation',item)?next[pointer++]:item);
-  saveLayouts({...readLayouts(),navigation:{...layout,order}});
- }
- function hideNav(id:string){
-  if(!canHide('navigation',id))return;
-  saveLayouts({...readLayouts(),navigation:{...layout,hidden:[...new Set([...layout.hidden,id])] }});
- }
- function navLink(id:string,compact=false){
-  const item=sections.find(section=>section.id===id);
-  if(!item)return null;
-  const {title,href,Icon}=item;
-  return <a key={id} href={href} className={(page===id?'is-active ':'')+(compact?'mobile-more-link':'')}
-   aria-current={page===id?'page':undefined} onClick={id==='shopping'?()=>setMoreOpen(false):()=>{onNavigate(id);setMoreOpen(false)}}>
-   <Icon size={compact?19:20} strokeWidth={1.8} aria-hidden="true"/><span>{title}</span>
-  </a>;
- }
+ const navLink=(id:string,compact=false,onClose?:()=>void)=><NavigationLink
+  id={id} page={page} compact={compact} onNavigate={onNavigate} onClose={onClose}
+ />;
 
  return <InlineLayoutProvider editing={editing}>
   <div className="ledger-shell">
    <aside className="ledger-sidebar">
-    <a className="ledger-brand" href="#overview" onClick={()=>onNavigate('overview')} aria-label="Platon, обзор">
+    <a className="ledger-brand" href="#overview" onClick={event=>{event.preventDefault();onNavigate('overview')}} aria-label="Platon, обзор">
      <strong>platon<span>.</span></strong>
     </a>
     <div className="ledger-brand-note">Личный финансовый кабинет</div>
     <nav className="ledger-nav" aria-label="Разделы трекера" style={{'--nav-items':menu.length} as CSSProperties}>
-     {menu.map(id=>{
-      const item=sections.find(section=>section.id===id)!;
-      const position=movable.indexOf(id);
-      return <div className="ledger-nav-item" key={id}>
-       {navLink(id)}
-       {editing&&<div className="ledger-nav-controls">
-        {canMoveItem('navigation',id)&&<button type="button" disabled={position<=0} aria-label={'Переместить '+item.title+' выше'} onClick={()=>moveNav(id,-1)}><ArrowUp size={13}/></button>}
-        {canMoveItem('navigation',id)&&<button type="button" disabled={position===movable.length-1} aria-label={'Переместить '+item.title+' ниже'} onClick={()=>moveNav(id,1)}><ArrowDown size={13}/></button>}
-        {canHide('navigation',id)&&<button type="button" aria-label={'Скрыть '+item.title} onClick={()=>hideNav(id)}><EyeOff size={13}/></button>}
-       </div>}
-      </div>;
-     })}
+     {menu.map(id=><div className="ledger-nav-item" key={id}>{navLink(id)}</div>)}
     </nav>
     <div className="ledger-sidebar-footer">PERSONAL FINANCE · BYN</div>
    </aside>
@@ -96,18 +81,7 @@ export default function TrackerShell({page, onNavigate, children}:{
      <div className="mobile-sheet-handle"/>
      <div className="mobile-sheet-heading"><div><small>PLATON</small><h2>Ещё</h2></div><button type="button" aria-label="Закрыть" onClick={()=>setMoreOpen(false)}>×</button></div>
      <div className="mobile-more-grid">
-      {secondary.map(id=>{
-       const item=sections.find(section=>section.id===id)!;
-       const position=movable.indexOf(id);
-       return <div className="mobile-more-item" key={id}>
-        {navLink(id,true)}
-        {editing&&<div className="mobile-more-controls">
-         {canMoveItem('navigation',id)&&<button type="button" disabled={position<=0} aria-label={'Переместить '+item.title+' выше'} onClick={()=>moveNav(id,-1)}><ArrowUp size={13}/></button>}
-         {canMoveItem('navigation',id)&&<button type="button" disabled={position===movable.length-1} aria-label={'Переместить '+item.title+' ниже'} onClick={()=>moveNav(id,1)}><ArrowDown size={13}/></button>}
-         {canHide('navigation',id)&&<button type="button" aria-label={'Скрыть '+item.title} onClick={()=>hideNav(id)}><EyeOff size={13}/></button>}
-        </div>}
-       </div>;
-      })}
+      {secondary.map(id=><div className="mobile-more-item" key={id}>{navLink(id,true,()=>setMoreOpen(false))}</div>)}
      </div>
     </section>
    </div>}

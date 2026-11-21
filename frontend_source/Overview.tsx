@@ -6,6 +6,7 @@ import {dayLabel} from './DayCalendar';
 import {formatHours} from './HoursActivity';
 import ExpenseEdit from './ExpenseEdit';
 import {LayoutItems} from './LayoutItems';
+import {useInlineLayout} from './inline-layout';
 import {visibleItems} from './personalization';
 import {workedMonthForPayDate} from './paycycle';
 
@@ -34,6 +35,7 @@ export default function Overview({budget,hours,shoppingCount,addExpense,pending,
  pending:Set<string>;
  onHistory:()=>void;
 }) {
+ const {editing:layoutEditing}=useInlineLayout();
  const [purchase,setPurchase]=useState('');
  const [editing,setEditing]=useState<string|null>(null);
  const date=today();
@@ -64,7 +66,7 @@ export default function Overview({budget,hours,shoppingCount,addExpense,pending,
       finance&&<p>Следующая выплата · {dayLabel(finance.payDate)} · {finance.days} дн. в расчёте</p>,
      available:<dl className="finance-single"><Figure label="Остаток до выплаты">{byn(finance?.available??null)}</Figure></dl>,
      forecast:<dl className="finance-single"><Figure label="Прогноз при текущем темпе">{byn(finance?.paceForecast??null)}</Figure></dl>,
-     details:<details className="finance-details">
+     details:<details className="finance-details" open={layoutEditing}>
       <summary>Из чего складывается лимит</summary>
       <dl><LayoutItems group="overviewBreakdown" items={{
        balance:<Figure label="Баланс по учёту">{byn(finance?.balance??null)}</Figure>,
