@@ -1,6 +1,6 @@
 import {useEffect,useState,type CSSProperties,type ReactNode} from 'react';
 import {ChartNoAxesCombined,Clock3,LayoutDashboard,MoreHorizontal,Settings2,ShoppingCart,Target,Wallet} from 'lucide-react';
-import {layoutGroups,subscribeLayouts,visibleItems} from './personalization';
+import {layoutGroups,splitMobileNavigation,subscribeLayouts,visibleItems} from './personalization';
 import {InlineLayoutProvider,useInlineLayout} from './inline-layout';
 import InlineCustomizer,{WidgetToolbar} from './InlineCustomizer';
 import {useWidgetHold} from './WidgetGesture';
@@ -45,8 +45,7 @@ export default function TrackerShell({page,onNavigate,children,statSource}:{page
  const [,refresh]=useState(0);
  useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
  const menu=visibleItems('navigation');
- const primary=menu.filter(id=>id!=='settings').slice(0,4);
- const secondary=menu.filter(id=>!primary.includes(id));
+ const {primary,secondary}=splitMobileNavigation(menu);
  const moreActive=secondary.some(id=>id===page);
 
  useEffect(()=>{setEditing(false);setMoreOpen(false)},[page]);
@@ -75,9 +74,10 @@ export default function TrackerShell({page,onNavigate,children,statSource}:{page
    </main>
    <nav className="mobile-nav" aria-label="Основные разделы">
     {primary.map(id=><NavigationLink key={id} id={id} page={page} onNavigate={onNavigate}/>)}
-    <button type="button" className={moreActive?'is-active':''} aria-expanded={moreOpen} onClick={()=>setMoreOpen(value=>!value)}>
+    {secondary.length>0&&<button type="button" className={moreActive?'is-active':''} aria-expanded={moreOpen} onClick={()=>setMoreOpen(value=>!value)}>
      <MoreHorizontal size={20} aria-hidden="true"/><span>Ещё</span>
-    </button>
+    </button>}
+    {navLink('settings')}
    </nav>
    {moreOpen&&<div className="mobile-more-backdrop" onClick={()=>setMoreOpen(false)}>
     <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="Дополнительные разделы" onClick={event=>event.stopPropagation()}>

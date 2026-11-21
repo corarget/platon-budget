@@ -20,18 +20,22 @@ export type Appearance = {
  motion:'full'|'reduced';
  font:'system'|'serif'|'mono';
  textSize:'normal'|'large';
+ fontSize:number;
  width:'standard'|'narrow'|'wide';
 };
 
 export const appearanceKey = 'platon.appearance.v1';
 export const defaultAppearance:Appearance = {
  mode:'light',accent:'orange',custom:accents[0].color,
- density:'comfortable',corners:'soft',navigation:'full',motion:'full',font:'system',textSize:'normal',width:'standard',
+ density:'comfortable',corners:'soft',navigation:'full',motion:'full',font:'system',textSize:'normal',fontSize:14,width:'standard',
 };
 
 export function isColor(value:unknown):value is string {
  return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
 }
+
+export const minFontSize=13;
+export const maxFontSize=18;
 
 export function readAppearance():Appearance {
  try {
@@ -39,6 +43,7 @@ export function readAppearance():Appearance {
   const mode = saved?.mode==='dark' || saved?.mode==='system' ? saved.mode : 'light';
   const preset=accents.find(item=>item.id===saved?.accent);
   const custom=isColor(saved?.custom)?saved.custom.toLowerCase():defaultAppearance.custom;
+  const fontSize=Number.isInteger(saved?.fontSize)?Math.min(maxFontSize,Math.max(minFontSize,saved.fontSize)):saved?.textSize==='large'?17:14;
   return {
    mode,accent:saved?.accent==='custom'&&isColor(saved.custom)?'custom':preset?.id??defaultAppearance.accent,custom,
    density:['compact','comfortable','spacious'].includes(saved?.density)?saved.density:'comfortable',
@@ -46,7 +51,7 @@ export function readAppearance():Appearance {
    navigation:saved?.navigation==='compact'?'compact':'full',
    motion:saved?.motion==='reduced'?'reduced':'full',
    font:saved?.font==='serif'||saved?.font==='mono'?saved.font:'system',
-   textSize:saved?.textSize==='large'?'large':'normal',
+   textSize:fontSize>=16?'large':'normal',fontSize,
    width:saved?.width==='narrow'||saved?.width==='wide'?saved.width:'standard',
   };
  } catch {
@@ -99,6 +104,9 @@ function applyAppearance(settings:Appearance) {
  root.dataset.font=settings.font;
  root.dataset.textSize=settings.textSize;
  root.dataset.contentWidth=settings.width;
+ root.style.setProperty('--text-size',settings.fontSize+'px');
+ root.style.setProperty('--ui-label',Math.max(12,settings.fontSize-1)+'px');
+ root.style.setProperty('--ui-control',settings.fontSize+'px');
  root.style.setProperty('--action',choice);
  root.style.setProperty('--action-ink',ink);
  root.style.setProperty('--action-hover',mix(choice,ink==='#ffffff'?'#000000':'#ffffff',.14));

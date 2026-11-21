@@ -78,7 +78,7 @@ export default function Overview({budget,hours,shoppingCount,addExpense,pending,
        bills:<Figure label="Предстоит оплатить">{byn(finance?.bills??null)}</Figure>,
        reserve:<Figure label="Резерв">{byn(finance?.reserve??null)}</Figure>,
       }}/></dl>
-      <a href="#settings">Настроить план до зарплаты</a>
+      <a href="#settings/budget">Настроить план до зарплаты</a>
      </details>,
     }}/>
    </section>,

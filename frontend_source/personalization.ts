@@ -37,7 +37,7 @@ export const layoutGroups = {
  shopping:items(['list','Список покупок'],['summary','Сводка корзины']),
  shoppingList:items(['count','Счётчик покупок']),
  shoppingSummary:items(['total','Стоимость корзины'],['left','Осталось купить']),
- settings:items(['budget','Бюджет'],['payments','Apple Pay'],['data','Данные'],['appearance','Оформление'],['personalization','Персонализация']),
+ settings:items(['appearance','Внешний вид'],['budget','Бюджет'],['payments','Apple Pay'],['personalization','Поведение'],['data','Данные']),
  budgetSettings:items(['salary','Зарплата'],['finance','План до зарплаты'],['limits','Категории и лимиты']),
 } as const;
 
@@ -69,6 +69,12 @@ export function moveWidget(group:Group,layout:Layout,available:string[],id:strin
  return {...layout,order:layout.order.map(item=>positions.includes(item)?next[index++]:item)};
 }
 
+export function splitMobileNavigation(menu:string[]) {
+ const primary=menu.filter(id=>id!=='settings').slice(0,3);
+ const secondary=menu.filter(id=>id!=='settings'&&!primary.includes(id));
+ return {primary,secondary};
+}
+
 export function isWidgetGroup(group:Group) {
  return ['overview','analytics','planning','moneyEntry','moneyReport','hoursEntry','hoursReport','budgetSettings'].includes(group);
 }
@@ -97,7 +103,7 @@ export function canMoveItem(group:Group,id:string) {
 
 export function canHide(group:Group,id:string) {
  return !(group==='navigation'&&id==='settings'||
-  group==='settings'&&id==='personalization'||
+  group==='settings'&&(id==='personalization'||id==='appearance')||
   group==='shopping'&&id==='list');
 }
 

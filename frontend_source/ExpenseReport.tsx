@@ -170,7 +170,7 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
    </>}}/>}
    <LayoutItems group="moneyBreakdown" items={{limits:!!configured.length&&<details className="expense-limits">
     <summary>Лимиты периода</summary>
-    <a className="quiet" href="#settings">Настроить лимиты</a>
+    <a className="quiet" href="#settings/budget">Настроить лимиты</a>
     {period.kind==='salary'&&<p className="hint">Лимиты берутся из месяца начала периода.</p>}
     {configured.map(({name,limit,amount,remaining})=>
      <div className="expense-limit-item" key={name}>

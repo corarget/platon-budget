@@ -1,7 +1,7 @@
 import {CustomizeScreenButton} from './InlineCustomizer';
-import {useState} from 'react';
-import {Database,Palette,SlidersHorizontal,Smartphone,Wallet} from 'lucide-react';
-import {today,type Data,readPreference,setPreference} from './domain';
+import {useEffect,useState} from 'react';
+import {ChevronLeft,ChevronRight,Database,Palette,SlidersHorizontal,Smartphone,Wallet} from 'lucide-react';
+import {today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
 import QuickDate from './QuickDate';
 import SalarySettings from './SalarySettings';
@@ -11,16 +11,17 @@ import AppearanceSettings from './AppearanceSettings';
 import FinanceSettings from './FinanceSettings';
 import DashboardSettings from './DashboardSettings';
 import {LayoutItems} from './LayoutItems';
-import {visibleItems} from './personalization';
 
 type SettingsTab='budget'|'payments'|'data'|'appearance'|'personalization';
 const sections=[
  {id:'budget',label:'Бюджет',description:'Зарплата, лимиты и резерв',Icon:Wallet},
  {id:'payments',label:'Apple Pay',description:'Импорт покупок с телефона',Icon:Smartphone},
  {id:'data',label:'Данные',description:'Подключения и резервные копии',Icon:Database},
- {id:'appearance',label:'Оформление',description:'Тема, цвета и интерфейс',Icon:Palette},
+ {id:'appearance',label:'Внешний вид',description:'Тема, цвет и размер текста',Icon:Palette},
  {id:'personalization',label:'Поведение',description:'Стартовая страница, вкладки и уведомления',Icon:SlidersHorizontal},
 ] as const;
+
+const currentSection=()=>location.hash.split('/')[1]??'';
 
 export default function Preferences({data,save,busy,refreshBudget}:{
  data:Data|null;
@@ -28,23 +29,17 @@ export default function Preferences({data,save,busy,refreshBudget}:{
  busy:boolean;
  refreshBudget:()=>void;
 }) {
- const [tab,setTab]=useState<SettingsTab>(()=>{
-  const saved=readPreference<string>('settingsTab','budget');
-  const available=visibleItems('settings');
-  return (available.includes(saved)?saved:available[0]) as SettingsTab;
- });
+ const [tab,setTab]=useState(currentSection);
  const [openingDate,setOpeningDate]=useState(data?.cash?.openingDate||today());
  const [connection,setConnection]=useState('');
  const [connecting,setConnecting]=useState(false);
-
- const tabs=visibleItems('settings');
- const activeTab=tabs.includes(tab)?tab:tabs[0];
-
- function selectTab(next:SettingsTab){
-  setTab(next);
-  setPreference('settingsTab',next);
-  window.scrollTo(0,0);
- }
+ useEffect(()=>{
+  const update=()=>setTab(currentSection());
+  window.addEventListener('hashchange',update);
+  return ()=>window.removeEventListener('hashchange',update);
+ },[]);
+ const selected=sections.find(section=>section.id===tab);
+ const activeTab:SettingsTab|undefined=selected?.id;
 
  function download(){
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
@@ -55,18 +50,23 @@ export default function Preferences({data,save,busy,refreshBudget}:{
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
 
- return <>
-  <header className="settings-page-heading">
-   <h1>Настройки</h1><CustomizeScreenButton/>
+ return <div className={'settings-stack'+(activeTab==='budget'?' settings-stack-wide':'')}>
+  <header className="settings-stack-heading">
+   {selected&&<a href="#settings" className="settings-back" aria-label="Назад к настройкам">
+    <ChevronLeft size={22} aria-hidden="true"/>
+   </a>}
+   <h1>{selected?.label??'Настройки'}</h1>
+   {(!selected||activeTab==='budget')&&<CustomizeScreenButton label={selected?'Настроить карточки':'Настроить разделы'}/>}
   </header>
-  <div className="settings-layout">
-   <nav className="settings-nav" aria-label="Разделы настроек">
-    <LayoutItems group="settings" items={Object.fromEntries(sections.map(({id,label,description,Icon})=>[id,<button type="button"
-     aria-current={activeTab===id?'page':undefined} onClick={()=>selectTab(id)}>
-     <Icon size={19} aria-hidden="true"/><span><strong>{label}</strong><small>{description}</small></span>
-    </button>]))}/>
-   </nav>
-   <div className="settings-content">
+  {!selected&&<nav className="settings-directory" aria-label="Разделы настроек">
+   <LayoutItems group="settings" items={Object.fromEntries(sections.map(({id,label,description,Icon})=>[id,<a href={'#settings/'+id}
+    className="settings-directory-row">
+    <span className="settings-directory-icon"><Icon size={19} aria-hidden="true"/></span>
+    <span className="settings-directory-label"><strong>{label}</strong><small>{description}</small></span>
+    <ChevronRight className="settings-directory-chevron" size={19} aria-hidden="true"/>
+   </a>]))}/>
+  </nav>}
+  <div className="settings-stack-content">
     {activeTab==='budget'&&(data?<div className="settings-grid">
      <LayoutItems group="budgetSettings" items={{
       salary:<SalarySettings data={data} save={save} busy={busy}/>,
@@ -75,7 +75,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
      }}/>
     </div>:<section className="panel"><p className="empty">Данные бюджета пока недоступны.</p></section>)}
     {activeTab==='payments'&&<div className="settings-single"><ApplePaySettings refreshBudget={refreshBudget}/></div>}
-    {activeTab==='appearance'&&<div className="settings-single"><AppearanceSettings/></div>}
+    {activeTab==='appearance'&&<AppearanceSettings/>}
     {activeTab==='personalization'&&<div className="settings-single"><DashboardSettings/></div>}
     {activeTab==='data'&&<div className="settings-single">
      <section className="panel settings-data">
@@ -120,7 +120,6 @@ export default function Preferences({data,save,busy,refreshBudget}:{
       {connection&&<p className="hint" role="status">{connection}</p>}
      </section>
     </div>}
-   </div>
   </div>
- </>;
+ </div>;
 }

@@ -8,7 +8,6 @@ import {
  type StatCard,type StatScreen,type StatSource,
 } from './stat-cards';
 import {useInlineLayout} from './inline-layout';
-import AppearanceSettings from './AppearanceSettings';
 import StatDesigner,{StatTile} from './StatDesigner';
 
 type Props={page:string;editing:boolean;onEditingChange:(value:boolean)=>void;children:ReactNode;statSource:StatSource};
@@ -17,13 +16,13 @@ type DesignContext={
  cards:StatCard[];source:StatSource;page:string;
 };
 const ScreenCustomization=createContext<DesignContext|null>(null);
-type Sheet={page:string;kind:'gallery'|'appearance';id?:string};
+type Sheet={page:string;id?:string};
 
-export function CustomizeScreenButton(){
+export function CustomizeScreenButton({label='Настроить'}:{label?:string}={}){
  const editor=useContext(ScreenCustomization);
  if(!editor||editor.editing)return null;
  return <button type="button" className="customize-launch secondary" onClick={editor.begin}>
-  <SlidersHorizontal size={16} aria-hidden="true"/> Настроить
+  <SlidersHorizontal size={16} aria-hidden="true"/> {label}
  </button>;
 }
 
@@ -34,7 +33,7 @@ export function WidgetToolbar(){
  return <div className="widget-toolbar">
   <div className="widget-toolbar-actions">
    <button type="button" className="secondary" onClick={editor.add}><Plus size={17} aria-hidden="true"/> Виджет</button>
-   <button type="button" className="quiet" onClick={editor.appearance}>Оформление</button>
+   <button type="button" className="quiet" onClick={editor.appearance}>Внешний вид</button>
    <button type="button" className="primary widget-done" onClick={editor.finish}><Check size={16} aria-hidden="true"/> Готово</button>
   </div>
   {hiddenTitle?<div className="widget-undo" role="status"><span>Убран «{hiddenTitle}»</span>
@@ -86,10 +85,10 @@ export default function InlineCustomizer({page,editing,onEditingChange,children,
   const title=layoutEntries(key).find(([item])=>item===id)?.[1];
   return title?[{group:key,id,title,section:label}]:[];
  }));
- const openSheet=(kind:Sheet['kind'],id?:string)=>{
+ const openSheet=(id?:string)=>{
   trigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
   setError('');
-  setSheet({page,kind,id});
+  setSheet({page,id});
  };
  function restore(group:Group,id:string){
   const current=readLayouts(),layout=getLayout(group,current);
@@ -106,7 +105,7 @@ export default function InlineCustomizer({page,editing,onEditingChange,children,
  const initial=sheet?.id?cards.find(card=>card.id===sheet.id):undefined;
  return <ScreenCustomization.Provider value={{
   page,editing,cards,source:statSource,begin:()=>onEditingChange(true),finish:()=>onEditingChange(false),
-  add:()=>openSheet('gallery'),appearance:()=>openSheet('appearance'),edit:id=>openSheet('gallery',id),
+  add:()=>openSheet(),appearance:()=>{onEditingChange(false);location.hash='settings/appearance'},edit:openSheet,
  }}>
   {children}
   {open&&<dialog ref={dialog} className="customize-dialog widget-sheet" aria-labelledby="widget-sheet-title"
@@ -117,12 +116,11 @@ export default function InlineCustomizer({page,editing,onEditingChange,children,
     if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)setSheet(null);
    }}>
    <header className="customize-heading">
-    <h2 id="widget-sheet-title">{sheet.kind==='appearance'?'Оформление':initial?'Настроить виджет':'Добавить виджет'}</h2>
+    <h2 id="widget-sheet-title">{initial?'Настроить виджет':'Добавить виджет'}</h2>
     <button type="button" className="quiet customize-close" autoFocus aria-label="Закрыть" onClick={()=>setSheet(null)}><X size={21}/></button>
    </header>
    <div className="customize-content">
-    {sheet.kind==='appearance'?<AppearanceSettings embedded/>:
-     <StatDesigner source={statSource} initial={initial} catalogEnabled={!!statScreen} hidden={hidden} onRestore={restore} onSave={saveCard}/>}
+    <StatDesigner source={statSource} initial={initial} catalogEnabled={!!statScreen} hidden={hidden} onRestore={restore} onSave={saveCard}/>
     {error&&<p className="customize-error" role="alert">{error}</p>}
    </div>
   </dialog>}
