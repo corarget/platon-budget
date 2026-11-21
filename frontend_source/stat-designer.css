@@ -315,7 +315,7 @@ html {-webkit-text-size-adjust:100%;text-size-adjust:100%}
  .widget-toolbar-actions button {min-height:44px;padding-inline:8px;font-size:var(--ui-label)}
  .widget-toolbar .widget-done {grid-column:1/-1;margin:0}
  .widget-controls .widget-control {min-height:40px;padding:6px 9px}
- .customize-dialog.widget-sheet {width:100%;max-width:none;max-height:93dvh;margin:0 0 0;align-self:end;border-radius:22px 22px 0 0}
+ .customize-dialog.widget-sheet {position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:93dvh;margin:0;border-radius:22px 22px 0 0}
  .widget-sheet .customize-heading {padding:14px 16px}
  .widget-sheet .customize-content {max-height:calc(93dvh - 72px);padding:14px 16px max(18px,env(safe-area-inset-bottom))}
  .inline-picker-sheet {position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:88dvh;margin:0;padding:0 16px max(16px,env(safe-area-inset-bottom));border-radius:22px 22px 0 0;border-bottom:0}
