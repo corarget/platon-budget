@@ -1,4 +1,4 @@
-import {CustomizeScreenButton} from './InlineCustomizer';
+import {CustomizeScreenButton,ScreenStats} from './InlineCustomizer';
 import {LayoutItems,type LayoutTarget} from './LayoutItems';
 import {hasVisibleItems,readChoice,visibleItems} from './personalization';
 import {useMemo,useState,type FormEvent} from 'react';
@@ -53,6 +53,7 @@ function Analytics({data,hours}:{data:Data,hours:HoursOverview|null}){
     <button type="button" aria-pressed={preset==='custom'} onClick={()=>{setPreset('custom');setSelected(null)}}>Свой период</button>
    </div>
   </div></header>
+  <ScreenStats/>
   {preset==='custom'&&<section className="extended-card"><div className="form-grid"><label>С даты<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>По дату<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div></section>}
   <div className="extended-grid personalized-grid">
   <LayoutItems group="analytics" items={{

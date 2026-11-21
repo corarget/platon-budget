@@ -2,9 +2,10 @@ import {useState,type DragEvent} from 'react';
 import {ArrowDown,ArrowUp,GripVertical} from 'lucide-react';
 import {canHide,canMoveItem,layoutGroups,type Group,type Layout} from './personalization';
 
-export default function WidgetList({group,layout,onChange}:{
+export default function WidgetList({group,layout,filter,onChange}:{
  group:Group;
  layout:Layout;
+ filter?:string;
  onChange:(next:Layout)=>void;
 }){
  const [dragging,setDragging]=useState<string|null>(null);
@@ -29,6 +30,7 @@ export default function WidgetList({group,layout,onChange}:{
   {order.map(id=>{
    const index=movable.indexOf(id);
    const label=layoutGroups[group].find(([key])=>key===id)?.[1]??id;
+   if(filter&&!label.toLocaleLowerCase('ru').includes(filter))return null;
    const active=!hidden.includes(id);
    const editable=canHide(group,id);
    return <li key={id} className="widget-row" data-dragging={dragging===id||undefined}
@@ -38,7 +40,7 @@ export default function WidgetList({group,layout,onChange}:{
      onDragStart={event=>{event.dataTransfer.setData('text/plain',id);event.dataTransfer.effectAllowed='move';setDragging(id)}}
      onDragEnd={()=>setDragging(null)}>{index>=0&&<GripVertical size={16}/>}</span>
     <label className="widget-visibility">
-     <span>{label}</span>
+     <span>{label}<small>{active?'На экране':'Скрыто'}</small></span>
      <input className="widget-switch" type="checkbox" role="switch" checked={active} disabled={!editable}
       onChange={event=>onChange({...layout,hidden:event.target.checked?hidden.filter(key=>key!==id):[...hidden,id]})}/>
     </label>

@@ -3,6 +3,7 @@ import {ChartNoAxesCombined,Clock3,LayoutDashboard,MoreHorizontal,Settings2,Shop
 import {layoutGroups,subscribeLayouts,visibleItems} from './personalization';
 import {InlineLayoutProvider,useInlineLayout} from './inline-layout';
 import InlineCustomizer from './InlineCustomizer';
+import type {StatSource} from './stat-cards';
 
 const sections = [
  {id:'overview', title:'Обзор', href:'#overview', Icon:LayoutDashboard},
@@ -36,7 +37,7 @@ function NavigationLink({id,page,onNavigate,onClose,compact=false}:{id:string;pa
  </a>;
 }
 
-export default function TrackerShell({page,onNavigate,children}:{page:string;onNavigate:(section:string)=>void;children:ReactNode}) {
+export default function TrackerShell({page,onNavigate,children,statSource}:{page:string;onNavigate:(section:string)=>void;children:ReactNode;statSource:StatSource}) {
  const [editing,setEditing]=useState(false);
  const [moreOpen,setMoreOpen]=useState(false);
  const [,refresh]=useState(0);
@@ -53,7 +54,7 @@ export default function TrackerShell({page,onNavigate,children}:{page:string;onN
  />;
 
  return <InlineLayoutProvider editing={editing}>
-  <InlineCustomizer page={page} editing={editing} onEditingChange={setEditing}>
+  <InlineCustomizer page={page} editing={editing} onEditingChange={setEditing} statSource={statSource}>
   <div className="ledger-shell" data-layout-editing={editing||undefined}>
    <aside className="ledger-sidebar">
     <a className="ledger-brand" href="#overview" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)onNavigate('overview')}} aria-label="Platon, обзор">
