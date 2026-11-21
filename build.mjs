@@ -61,7 +61,7 @@ const shoppingModule = [
   "    },",
   "  });",
   "}",
-].join(\"\\n\");
+].join("\n");
 await writeFile(new URL("src/shopping-assets.generated.mjs", root), shoppingModule);
 
 const buildConfig = new URL("config/", root);
