@@ -1,4 +1,4 @@
-import {useState,type LucideIcon} from 'react';
+import {useState} from 'react';
 import {Database,Palette,SlidersHorizontal,Smartphone,Wallet} from 'lucide-react';
 import {today,type Data,readPreference,setPreference} from './domain';
 import {requestJSON} from './hour-outbox';
@@ -11,7 +11,7 @@ import FinanceSettings from './FinanceSettings';
 import DashboardSettings from './DashboardSettings';
 
 type SettingsTab='budget'|'payments'|'data'|'appearance'|'personalization';
-const sections:{id:SettingsTab,label:string,description:string,Icon:LucideIcon}[]=[
+const sections=[
  {id:'budget',label:'Бюджет',description:'Зарплата, лимиты и резерв',Icon:Wallet},
  {id:'payments',label:'Apple Pay',description:'Импорт покупок с телефона',Icon:Smartphone},
  {id:'data',label:'Данные',description:'Подключения и резервные копии',Icon:Database},
