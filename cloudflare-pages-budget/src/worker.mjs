@@ -160,6 +160,7 @@ export default {
       if (!await authenticated(request, key, env.DB)) {
         return shell.has(path) || setup || shopping || devices ? redirectToConnect() : json({ error: "Открой трекер через личную ссылку." }, 401);
       }
+      if (devices && !await authenticatedMaster(request, key)) return json({ error: "Подключать новые устройства может только владелец." }, 403);
       if (setup) {
         const imported = await env.DB?.prepare("SELECT 1 AS imported FROM app_state WHERE id = 1").first()
           .catch(error => { if (!String(error?.message).includes("no such table")) throw error; return null; });
@@ -178,6 +179,7 @@ export default {
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
       if (path === "/api/ui-settings") return await handleUiSettings(request, env.DB);
       if (path === "/api/devices/pair") {
+        if (!await authenticatedMaster(request, key)) return json({ error: "Подключать новые устройства может только владелец." }, 403);
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });
         checkOrigin(request);
         return await createPairing(env.DB);
