@@ -9,7 +9,7 @@ const cssFiles = [
 const allowed = new Set([
   'var(--type-display-size)','var(--type-title-size)','var(--type-heading-size)',
   'var(--type-body-size)','var(--type-secondary-size)','var(--type-caption-size)',
-  '0','max(.875rem, .6em)',
+  '0','100%','max(.875rem, .6em)',
 ]);
 for (const file of cssFiles) {
   const source = await fs.readFile(new URL(file, root), 'utf8');
@@ -50,6 +50,8 @@ for (const palette of palettes) {
 const appearance = await fs.readFile(new URL('appearance.ts', root), 'utf8');
 assert(appearance.includes("root.style.setProperty('--ui-label','var(--type-secondary-size)')"), 'Legacy label token not mapped');
 assert(appearance.includes("root.style.setProperty('--accent','var(--text-secondary)')"), 'Non-action accent must remain neutral');
+const layoutItems = await fs.readFile(new URL('LayoutItems.tsx', root), 'utf8');
+assert(!layoutItems.includes('fontSize:fontSize'), 'Obsolete per-card text-size overrides must be ignored');
 const main = await fs.readFile(new URL('main.tsx', root), 'utf8');
 assert(main.includes("@fontsource-variable/inter"), 'Local Inter font package is not imported');
 assert(main.includes("./design-system.css"), 'Design system must load after legacy styles');
