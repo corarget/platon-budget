@@ -25,6 +25,10 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             frontend_source/package-lock.json
+      - name: Refresh lockfiles for patched versions
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm install --package-lock-only --prefix frontend_source --ignore-scripts
       - run: npm ci
       - run: npm ci --prefix frontend_source
       - name: Report dependency advisories
@@ -44,10 +48,8 @@ jobs:
             }
           }
           NODE
-      - name: Apply compatible security updates
+      - name: Verify patched dependencies
         run: |
-          npm audit fix
-          npm audit fix --prefix frontend_source
           npm audit --audit-level=moderate
           npm audit --prefix frontend_source --audit-level=moderate
       - name: Commit updated lockfiles to the pull request branch
