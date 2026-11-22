@@ -10,11 +10,6 @@ const digest = async text => Array.from(
   byte => byte.toString(16).padStart(2, "0"),
 ).join("");
 
-const deliveryTable = `CREATE TABLE IF NOT EXISTS apple_pay_delivery (
-  id INTEGER PRIMARY KEY CHECK (id = 1), received_at TEXT NOT NULL,
-  status TEXT NOT NULL, detail TEXT
-) STRICT`;
-
 async function ensureTables(db) {
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS apple_pay_key (
@@ -25,7 +20,6 @@ async function ensureTables(db) {
       currency TEXT, merchant TEXT NOT NULL,
       state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','posted','discarded'))
     ) STRICT`),
-    db.prepare(deliveryTable),
   ]);
 }
 
@@ -40,18 +34,9 @@ function moneyAmount(value, fractionalDigits = 2) {
 }
 
 function readPurchase(body) {
-  const providedCode = typeof body?.currency === "string" ? body.currency.trim().toUpperCase() : "";
-  if (providedCode && !/^[A-Z]{3}$/.test(providedCode)) throw new HttpError(400, "Укажи валюту из трёх букв.");
-  const rawAmount = typeof body?.amount === "string" ? body.amount.trim() : body?.amount;
-  const formatted = typeof rawAmount === "string"
-    ? /^(?:([A-Z]{3}|€)\s*)?(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)(?:\s*([A-Z]{3}|€))?$/i.exec(rawAmount)
-    : null;
-  const amountCodes = formatted ? new Set([formatted[1], formatted[3]].filter(Boolean)
-    .map(code => code === "€" ? "EUR" : code.toUpperCase())) : new Set();
-  if (providedCode) amountCodes.add(providedCode);
-  if (amountCodes.size > 1) throw new HttpError(400, "Валюта суммы отличается от указанной валюты.");
-  const [code] = amountCodes;
-  const amount = moneyAmount(formatted ? formatted[2].replace(/\s/g, "") : rawAmount, code === "BYN" ? 2 : 3);
+  const code = typeof body?.currency === "string" ? body.currency.trim().toUpperCase() : "";
+  if (code && !/^[A-Z]{3}$/.test(code)) throw new HttpError(400, "Укажи валюту из трёх букв.");
+  const amount = moneyAmount(body?.amount, code === "BYN" ? 2 : 3);
   const rawDate = body?.purchasedAt;
   if (typeof rawDate !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:?\d{2})$/.test(rawDate)) {
     throw new HttpError(400, "Передай дату и время покупки в формате ISO 8601.");
@@ -116,26 +101,9 @@ export async function importApplePay(request, db) {
   const authorized = await db.prepare("SELECT 1 AS allowed FROM apple_pay_key WHERE id=1 AND hash=?").bind(hash).first()
     .catch(error => { if (String(error?.message).includes("no such table")) return null; throw error; });
   if (!authorized) throw new HttpError(401, "Ключ Apple Pay недействителен.");
-  await db.prepare(deliveryTable).run();
-  const receivedAt = new Date().toISOString();
-  const record = (status, detail = null) => db.prepare(`INSERT INTO apple_pay_delivery(id,received_at,status,detail)
-      SELECT 1,?,?,? WHERE EXISTS(SELECT 1 FROM apple_pay_key WHERE id=1 AND hash=?)
-      ON CONFLICT(id) DO UPDATE SET received_at=excluded.received_at,status=excluded.status,detail=excluded.detail
-      WHERE excluded.received_at >= apple_pay_delivery.received_at`)
-    .bind(receivedAt, status, detail, hash).run();
-  let result;
-  try {
-    const body = await readJson(request, 2048);
-    result = body?.test === true ? { status: "test", received: true } : await receivePurchase(db, hash, readPurchase(body));
-  } catch (error) {
-    await record("error", error instanceof HttpError ? error.message : "Ошибка обработки на сервере.").catch(() => {});
-    throw error;
-  }
-  await record(result.status).catch(() => {});
-  return json(result);
-}
-
-async function receivePurchase(db, hash, purchase) {
+  const body = await readJson(request, 2048);
+  const purchase = readPurchase(body);
+  if (body?.test === true) return json({ status: "test", received: true });
   const id = await digest(purchase.externalId ? "id:" + purchase.externalId :
     JSON.stringify([purchase.purchasedAt, purchase.amount, purchase.currency, purchase.merchant]));
   await db.prepare(`INSERT INTO apple_pay_events (id,purchased_at,amount,currency,merchant)
@@ -144,20 +112,19 @@ async function receivePurchase(db, hash, purchase) {
     .bind(id, purchase.purchasedAt, purchase.amount, purchase.currency, purchase.merchant, hash).run();
   const event = await db.prepare("SELECT * FROM apple_pay_events WHERE id=?").bind(id).first();
   if (!event) throw new HttpError(401, "Ключ Apple Pay недействителен.");
-  if (event.state !== "pending") return { status: event.state };
-  if (event.currency !== "BYN") return { status: "pending" };
-  return postExpense(db, event, event.amount);
+  if (event.state !== "pending") return json({ status: event.state });
+  if (event.currency !== "BYN") return json({ status: "pending" });
+  return json(await postExpense(db, event, event.amount));
 }
 
 export async function manageApplePay(request, db) {
   if (request.method === "GET") {
     await ensureTables(db);
-    const [key, pending, delivery] = await db.batch([
+    const [key, pending] = await db.batch([
       db.prepare("SELECT 1 AS enabled FROM apple_pay_key WHERE id=1"),
       db.prepare("SELECT id,purchased_at,amount,currency,merchant FROM apple_pay_events WHERE state='pending' ORDER BY purchased_at DESC,id LIMIT 50"),
-      db.prepare("SELECT received_at,status,detail FROM apple_pay_delivery WHERE id=1"),
     ]);
-    return json({ enabled: !!key.results[0], pending: pending.results, delivery: delivery.results[0] ?? null });
+    return json({ enabled: !!key.results[0], pending: pending.results });
   }
   if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET, POST" });
   checkOrigin(request);
@@ -166,10 +133,7 @@ export async function manageApplePay(request, db) {
   if (body?.action === "create") {
     const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
       .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-    await db.batch([
-      db.prepare("INSERT INTO apple_pay_key(id,hash) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET hash=excluded.hash").bind(await digest(key)),
-      db.prepare("DELETE FROM apple_pay_delivery"),
-    ]);
+    await db.prepare("INSERT INTO apple_pay_key(id,hash) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET hash=excluded.hash").bind(await digest(key)).run();
     return json({ enabled: true, key });
   }
   if (body?.action === "revoke") {

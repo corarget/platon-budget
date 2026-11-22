@@ -1,7 +1,6 @@
-import type {LayoutTarget} from './LayoutItems';
-import {useState,type ReactNode} from 'react';
+import {useState} from 'react';
 import {Plus, RotateCcw, Trash2} from 'lucide-react';
-import {budgetMonth, money,currencyLabel, monthLabel, today, type Category, type Data} from './domain';
+import {budgetMonth, money, monthLabel, today, type Category, type Data} from './domain';
 import {categoryColor} from './chart-utils';
 
 type Draft = {id:number, original:string|null, name:string, limit:string, archived:boolean};
@@ -30,14 +29,14 @@ export function updateCategories(data:Data,key:string,drafts:Draft[]):Data {
  return {...data,transactions,months:{...data.months,[key]:{...budgetMonth(data.months,key),categories}}};
 }
 
-type SettingsProps={layoutTarget?:LayoutTarget;widgetControls?:ReactNode;data:Data,save:(data:Data)=>Promise<boolean>,busy:boolean};
+type SettingsProps={data:Data,save:(data:Data)=>Promise<boolean>,busy:boolean};
 
-export default function BudgetLimits({data,save,busy,layoutTarget,widgetControls}:SettingsProps) {
+export default function BudgetLimits({data,save,busy}:SettingsProps) {
  const now=today().slice(0,7);
  const [month,setMonth]=useState(now);
  const [notice,setNotice]=useState('');
  const keys=[...new Set([...Object.keys(data.months),now,month])].sort().reverse();
- return <section {...layoutTarget} className={'panel settings-budget'+(widgetControls?' has-widget-controls':'')}>{widgetControls}
+ return <section className="panel settings-budget">
   <header className="settings-panel-heading">
    <h2>Категории и лимиты</h2>
    <label>Месяц<select value={month} disabled={busy} onChange={event=>{setMonth(event.target.value);setNotice('')}}>
@@ -108,7 +107,7 @@ function LimitEditor({data,save,busy,month}:SettingsProps&{month:string}) {
    {archived.length>0&&<details className="settings-disclosure limit-archive">
     <summary>Архив · {archived.length}</summary>
     <p className="hint">Расходы остаются в истории. Эти категории скрыты при вводе.</p>
-    {archived.map(row=><div className="fact" key={row.id}><span>{row.name}{Number(row.limit)>0&&' · '+money(Number(row.limit))+' '+currencyLabel()}</span>
+    {archived.map(row=><div className="fact" key={row.id}><span>{row.name}{Number(row.limit)>0&&' · '+money(Number(row.limit))+' BYN'}</span>
      <button type="button" className="quiet" aria-label={'Вернуть '+row.name} onClick={()=>update(row.id,{archived:false})}><RotateCcw size={15}/> Вернуть</button></div>)}
    </details>}
    <div className="settings-actions">

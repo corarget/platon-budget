@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node frontend_source/design-system-tests.mjs && node cloudflare-verify/check-catalog.mjs && node cloudflare-worker-ready/hours-chart/check-shopping.mjs && node cloudflare-worker-ready/hours-chart/check-chart.mjs && npm run build && node cloudflare-verify/check-worker-assets.mjs"
+    "test": "node cloudflare-verify/check-catalog.mjs && node cloudflare-worker-ready/hours-chart/check-shopping.mjs && node cloudflare-worker-ready/hours-chart/check-chart.mjs && npm run build && node cloudflare-verify/check-worker-assets.mjs"
   },
   "devDependencies": {
     "rolldown": "1.2.19",

@@ -11,7 +11,6 @@ const produce = "/catalog/ovoshi-frukty-griby-zelen-yagody";
 const grains = "/catalog/makarony-krupy-muka/krupy-bobovye";
 const sweets = "/catalog/konditerskie-izdeliya/konfety-shokolad-pasty";
 const categories = [
-  [/\bflash\b|энергетик|энергетич/u, null, "energetiki"],
   [/чипс|lays|lay s|pringles/u, null, "sneki-i-zakuski"],
   [/пельмен|вареник|равиол/u, "/catalog/green-kitchen/pelmeni-vareniki-ravioli/", "polufabrikati"],
   [/морожен|пломбир|эскимо/u, null, "morozhenoe"],
