@@ -218,6 +218,10 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible {
   color: var(--text-primary) !important;
 }
 
+.trend-day[data-today="true"] .trend-day-spot i {
+  background: var(--plot-today) !important;
+}
+
 .stat-bars>span {
   background: var(--plot) !important;
 }
