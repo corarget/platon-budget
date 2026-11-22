@@ -11,6 +11,7 @@ import FinanceSettings from './FinanceSettings';
 import {LayoutItems} from './LayoutItems';
 import TrackerDialog from './TrackerDialog';
 import type {StatSource} from './stat-cards';
+import ShareLinkSettings from './ShareLinkSettings';
 
 type SettingsTab='budget'|'payments'|'data'|'appearance'|'personalization';
 const sections=[
@@ -89,6 +90,7 @@ export default function Preferences({data,save,busy,loading,refreshBudget,initia
     {activeTab==='data'&&<div className="settings-single">
      <section className="panel settings-data">
       <h2>Данные</h2>
+      <ShareLinkSettings/>
       {data&&<details className="settings-disclosure">
        <summary>Деньги до первой зарплаты</summary>
        <p className="hint">Укажи, если начинал учёт с денег, которые уже были на повседневные траты.</p>
