@@ -1,3 +1,4 @@
+import {settingsHref} from './tracker-route';
 import {CustomizeScreenButton,useBoardWidgets} from './InlineCustomizer';
 import {useState,type ReactNode} from 'react';
 import {CalendarDays,Clock3,Plus,ShoppingCart,Wallet} from 'lucide-react';
@@ -78,7 +79,7 @@ export default function Overview({budget,hours,shoppingCount,addExpense,pending,
        bills:<Figure label="Предстоит оплатить">{byn(finance?.bills??null)}</Figure>,
        reserve:<Figure label="Резерв">{byn(finance?.reserve??null)}</Figure>,
       }}/></dl>
-      <a href="#settings/budget">Настроить план до зарплаты</a>
+      <a href={settingsHref('budget')}>Настроить план до зарплаты</a>
      </details>,
     }}/>
    </section>,

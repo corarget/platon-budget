@@ -1,6 +1,6 @@
-import {CustomizeScreenButton} from './InlineCustomizer';
-import {useEffect,useState} from 'react';
-import {ChevronLeft,ChevronRight,Database,Palette,SlidersHorizontal,Smartphone,Wallet} from 'lucide-react';
+import InlineCustomizer,{CustomizeScreenButton,WidgetToolbar} from './InlineCustomizer';
+import {useRef,useState,type ReactNode} from 'react';
+import {ChevronLeft,ChevronRight,Database,Palette,SlidersHorizontal,Smartphone,Wallet,X} from 'lucide-react';
 import {today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
 import QuickDate from './QuickDate';
@@ -11,6 +11,9 @@ import AppearanceSettings from './AppearanceSettings';
 import FinanceSettings from './FinanceSettings';
 import DashboardSettings from './DashboardSettings';
 import {LayoutItems} from './LayoutItems';
+import {InlineLayoutProvider} from './inline-layout';
+import TrackerDialog from './TrackerDialog';
+import type {StatSource} from './stat-cards';
 
 type SettingsTab='budget'|'payments'|'data'|'appearance'|'personalization';
 const sections=[
@@ -21,25 +24,34 @@ const sections=[
  {id:'personalization',label:'Поведение',description:'Стартовая страница, вкладки и уведомления',Icon:SlidersHorizontal},
 ] as const;
 
-const currentSection=()=>location.hash.split('/')[1]??'';
-
-export default function Preferences({data,save,busy,refreshBudget}:{
+export default function Preferences({data,save,busy,loading,refreshBudget,initialTab,onClose,notice,statSource}:{
  data:Data|null;
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
+ loading:boolean;
  refreshBudget:()=>void;
+ initialTab:string;
+ onClose:()=>void;
+ notice:ReactNode;
+ statSource:StatSource;
 }) {
- const [tab,setTab]=useState(currentSection);
- const [openingDate,setOpeningDate]=useState(data?.cash?.openingDate||today());
+ const [tab,setTab]=useState(initialTab);
+ const [editing,setEditing]=useState(false);
+ const content=useRef<HTMLDivElement>(null);
+ const heading=useRef<HTMLHeadingElement>(null);
+ const [chosenDate,setOpeningDate]=useState<string>();
+ const openingDate=chosenDate??data?.cash?.openingDate??today();
  const [connection,setConnection]=useState('');
  const [connecting,setConnecting]=useState(false);
- useEffect(()=>{
-  const update=()=>setTab(currentSection());
-  window.addEventListener('hashchange',update);
-  return ()=>window.removeEventListener('hashchange',update);
- },[]);
  const selected=sections.find(section=>section.id===tab);
  const activeTab:SettingsTab|undefined=selected?.id;
+
+ function selectTab(next:string){
+  setTab(next);
+  setEditing(false);
+  content.current?.scrollTo(0,0);
+  heading.current?.focus({preventScroll:true});
+ }
 
  function download(){
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
@@ -50,21 +62,27 @@ export default function Preferences({data,save,busy,refreshBudget}:{
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
 
- return <div className={'settings-stack'+(activeTab==='budget'?' settings-stack-wide':'')}>
-  <header className="settings-stack-heading">
-   {selected&&<a href="#settings" className="settings-back" aria-label="Назад к настройкам">
+ return <InlineLayoutProvider editing={editing}>
+ <InlineCustomizer page="settings" editing={editing} onEditingChange={setEditing} onAppearance={()=>selectTab('appearance')} statSource={statSource}>
+ <TrackerDialog id="tracker-settings" className="tracker-settings-dialog" labelledBy="tracker-settings-title" onClose={onClose}>
+  <header className="tracker-dialog-heading">
+   {selected&&<button type="button" className="tracker-icon-button" onClick={()=>selectTab('')} aria-label="Назад к настройкам">
     <ChevronLeft size={22} aria-hidden="true"/>
-   </a>}
-   <h1>{selected?.label??'Настройки'}</h1>
-   {(!selected||activeTab==='budget')&&<CustomizeScreenButton label={selected?'Изменить расположение':'Настроить экран'}/>}
+   </button>}
+   <h2 id="tracker-settings-title" ref={heading} tabIndex={-1}>{selected?.label??'Настройки'}</h2>
+   <button type="button" className="tracker-icon-button" aria-label="Закрыть настройки" onClick={onClose}><X size={20} aria-hidden="true"/></button>
   </header>
+  <div className="tracker-settings-content" ref={content} data-layout-editing={editing||undefined}>
+  <div className={'settings-stack'+(activeTab==='budget'?' settings-stack-wide':'')}>
+  {notice}
+  <WidgetToolbar/>
   {!selected&&<nav className="settings-directory" aria-label="Разделы настроек">
-   <LayoutItems group="settings" items={Object.fromEntries(sections.map(({id,label,description,Icon})=>[id,<a href={'#settings/'+id}
+   <LayoutItems group="settings" items={Object.fromEntries(sections.map(({id,label,description,Icon})=>[id,<button type="button" onClick={()=>selectTab(id)}
     className="settings-directory-row">
     <span className="settings-directory-icon"><Icon size={19} aria-hidden="true"/></span>
     <span className="settings-directory-label"><strong>{label}</strong><small>{description}</small></span>
     <ChevronRight className="settings-directory-chevron" size={19} aria-hidden="true"/>
-   </a>]))}/>
+   </button>]))}/>
   </nav>}
   <div className="settings-stack-content">
     {activeTab==='budget'&&(data?<div className="settings-grid">
@@ -73,7 +91,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
       finance:<FinanceSettings data={data} save={save} busy={busy}/>,
       limits:<BudgetLimits data={data} save={save} busy={busy}/>,
      }}/>
-    </div>:<section className="panel"><p className="empty">Данные бюджета пока недоступны.</p></section>)}
+    </div>:<section className="panel"><p className="empty" role="status">{loading?'Загружаю бюджет…':'Данные бюджета пока недоступны.'}</p></section>)}
     {activeTab==='payments'&&<div className="settings-single"><ApplePaySettings refreshBudget={refreshBudget}/></div>}
     {activeTab==='appearance'&&<AppearanceSettings/>}
     {activeTab==='personalization'&&<div className="settings-single"><DashboardSettings/></div>}
@@ -105,7 +123,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
         setConnecting(true);setConnection('');
         try{
          await requestJSON('./hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})},30000);
-         setConnection('Источник подключён. Обнови раздел «Время».');
+         setConnection('Источник подключён. Обнови раздел «Часы».');
         }catch(error){setConnection((error as Error).message)}
         finally{setConnecting(false)}
        }}>
@@ -121,5 +139,10 @@ export default function Preferences({data,save,busy,refreshBudget}:{
      </section>
     </div>}
   </div>
- </div>;
+  {(!selected||activeTab==='budget')&&<div className="tracker-settings-customize"><CustomizeScreenButton label="Изменить расположение"/></div>}
+  </div>
+  </div>
+ </TrackerDialog>
+ </InlineCustomizer>
+ </InlineLayoutProvider>;
 }

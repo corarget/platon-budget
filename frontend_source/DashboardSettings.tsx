@@ -4,7 +4,7 @@ import {getDisplayPreferences,setPreference,readPreference,type DisplayPreferenc
 
 type Behavior={compact?:boolean;notifications?:boolean};
 type StartPage='overview'|'analytics'|'planning'|'hours'|'money'|'shopping';
-const startPages=layoutGroups.navigation.filter(([id])=>id!=='settings');
+const startPages=layoutGroups.navigation;
 const defaultViews=[
  {key:'moneyStartView',label:'Вкладка в расходах',options:[['entry','Запись'],['report','Статистика'],['history','Все расходы']]},
  {key:'hoursStartView',label:'Вкладка в рабочем времени',options:[['today','Запись'],['report','Статистика'],['journal','Все записи']]},

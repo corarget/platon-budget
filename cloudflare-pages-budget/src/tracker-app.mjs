@@ -10,6 +10,7 @@ export const trackerScripts = {
 const stylesheet = [stylePath, "/assets/platon-tracker.css", trackerScripts.styleOriginal];
 const scripts = [
   scriptPath,
+  "/assets/platon-tracker.js",
   trackerScripts.original,
   "/assets/index-TQ9kY0oO-tracker-v2.js",
   "/assets/index-TQ9kY0oO-spend-v1.js",

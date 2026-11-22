@@ -1,6 +1,6 @@
 import {startAppearance} from './appearance';
 import {startUiSettingsSync} from './ui-settings-sync';
-import {canHide,getLayout,layoutGroups,readLayouts,saveLayouts,splitMobileNavigation,subscribeLayouts,type Group} from './personalization';
+import {canHide,getLayout,layoutGroups,readLayouts,saveLayouts,splitNavigation,subscribeLayouts,type Group} from './personalization';
 
 startAppearance();
 startUiSettingsSync();
@@ -11,7 +11,8 @@ function startShoppingLayout(){
 
  const navLinks=Array.from(document.querySelectorAll<HTMLAnchorElement>('.ledger-nav [data-layout-nav]'));
  const mobileMenu=document.getElementById('shopping-more-toggle');
- const moreGrid=document.querySelector<HTMLElement>('#shopping-more .mobile-more-grid');
+ const desktopMenu=document.getElementById('shopping-more-desktop');
+ const moreGrid=document.querySelector<HTMLElement>('#shopping-more .tracker-more-links');
  const mobileLinks=new Map(navLinks.map(link=>{
   const copy=link.cloneNode(true) as HTMLAnchorElement;
   delete copy.dataset.layoutNav;
@@ -36,21 +37,27 @@ function startShoppingLayout(){
      ?element.querySelector<HTMLElement>('.shopping-summary')
      :target;
     if(visibleElement)visibleElement.hidden=hidden.includes(id);
-    if(group!=='shoppingList')target.parentElement?.append(target);
+    if(group!=='shoppingList'&&group!=='navigation')target.parentElement?.append(target);
    }
    if(group==='navigation'){
     const visible=order.filter(id=>!hidden.includes(id));
-    const {primary,secondary}=splitMobileNavigation(visible);
-    if(mobileMenu)mobileMenu.hidden=secondary.length===0;
-    document.querySelector<HTMLElement>('.ledger-nav')?.style.setProperty('--nav-items',String(visible.length));
-    mobileMenu?.classList.toggle('is-active',secondary.includes('shopping'));
+    const {primary,secondary}=splitNavigation(visible);
+    for(const toggle of [mobileMenu,desktopMenu]){
+     if(!toggle)continue;
+     toggle.hidden=secondary.length===0;
+     toggle.classList.toggle('is-active',secondary.includes('shopping'));
+    }
     for(const id of order){
+     const desktop=navLinks.find(link=>link.dataset.layoutNav===id);
+     if(desktop){
+      desktop.hidden=!primary.includes(id);
+      if(!desktop.hidden)desktopMenu?.before(desktop);
+     }
      const link=mobileLinks.get(id);
      if(!link)continue;
      link.classList.toggle('is-active',id==='shopping');
      link.classList.toggle('mobile-more-link',secondary.includes(id));
-     if(id==='settings')mobileMenu?.after(link);
-     else if(primary.includes(id))mobileMenu?.before(link);
+     if(primary.includes(id))mobileMenu?.before(link);
      else if(secondary.includes(id))moreGrid?.append(link);
      else link.remove();
     }
@@ -135,18 +142,20 @@ function startShoppingLayout(){
  }
 
  function startMoreMenu(){
-  const toggle=document.getElementById('shopping-more-toggle');
-  const backdrop=document.getElementById('shopping-more');
+  const dialog=document.querySelector<HTMLDialogElement>('#shopping-more');
   const close=document.getElementById('shopping-more-close');
-  if(!toggle||!backdrop||!close)return;
-  const setOpen=(open:boolean)=>{
-   backdrop.hidden=!open;
-   toggle.setAttribute('aria-expanded',String(open));
-  };
-  toggle.addEventListener('click',()=>setOpen(backdrop.hidden));
-  close.addEventListener('click',()=>setOpen(false));
-  backdrop.addEventListener('click',event=>{if(event.target===backdrop)setOpen(false)});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!backdrop.hidden)setOpen(false)});
+  if(!dialog||!close)return;
+  let trigger:HTMLElement|null=null;
+  for(const toggle of [mobileMenu,desktopMenu])toggle?.addEventListener('click',()=>{
+   trigger=toggle;
+   toggle.setAttribute('aria-expanded','true');
+   dialog.showModal();
+  });
+  close.addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('click',event=>{
+   if(event.target===dialog||(event.target instanceof Element&&event.target.closest('a')))dialog.close();
+  });
+  dialog.addEventListener('close',()=>trigger?.setAttribute('aria-expanded','false'));
  }
 
  update();

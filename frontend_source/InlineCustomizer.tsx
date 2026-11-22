@@ -9,8 +9,9 @@ import {
 } from './stat-cards';
 import {useInlineLayout} from './inline-layout';
 import StatDesigner,{StatTile} from './StatDesigner';
+import {settingsHref} from './tracker-route';
 
-type Props={page:string;editing:boolean;onEditingChange:(value:boolean)=>void;children:ReactNode;statSource:StatSource};
+type Props={page:string;editing:boolean;onEditingChange:(value:boolean)=>void;children:ReactNode;statSource:StatSource;onAppearance?:()=>void};
 type DesignContext={
  editing:boolean;begin:()=>void;finish:()=>void;add:()=>void;appearance:()=>void;edit:(id:string)=>void;
  cards:StatCard[];source:StatSource;page:string;
@@ -62,7 +63,7 @@ export function useBoardWidgets(page:StatScreen){
  }};
 }
 
-export default function InlineCustomizer({page,editing,onEditingChange,children,statSource}:Props){
+export default function InlineCustomizer({page,editing,onEditingChange,children,statSource,onAppearance}:Props){
  const [sheet,setSheet]=useState<Sheet|null>(null);
  const [layouts,setLayouts]=useState(readLayouts);
  const [statLayouts,setStatLayouts]=useState(readStatLayouts);
@@ -84,7 +85,8 @@ export default function InlineCustomizer({page,editing,onEditingChange,children,
  const statScreen=isStatScreen(page)?page:null;
  const cards=statScreen?statLayouts[statScreen]??[]:[];
  if(!screen)return children;
- const groups:[Group,string][]=[...screen.groups.map(([key,label])=>[key,label] as [Group,string]),['navigation','Меню']];
+ const groups:[Group,string][]=screen.groups.map(([key,label]):[Group,string]=>[key,label]);
+ if(page!=='settings')groups.push(['navigation','Меню']);
  const hidden=groups.flatMap(([key,label])=>getLayout(key,layouts).hidden.flatMap(id=>{
   const title=layoutEntries(key).find(([item])=>item===id)?.[1];
   return title?[{group:key,id,title,section:label}]:[];
@@ -109,7 +111,11 @@ export default function InlineCustomizer({page,editing,onEditingChange,children,
  const initial=sheet?.id?cards.find(card=>card.id===sheet.id):undefined;
  return <ScreenCustomization.Provider value={{
   page,editing,cards,source:statSource,begin:()=>onEditingChange(true),finish:()=>onEditingChange(false),
-  add:()=>openSheet(),appearance:()=>{onEditingChange(false);location.hash='settings/appearance'},edit:openSheet,
+  add:()=>openSheet(),appearance:()=>{
+   onEditingChange(false);
+   if(onAppearance)onAppearance();
+   else location.hash=settingsHref('appearance');
+  },edit:openSheet,
  }}>
   {children}
   {open&&<dialog ref={dialog} className="customize-dialog widget-sheet" aria-labelledby="widget-sheet-title"

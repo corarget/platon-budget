@@ -4,7 +4,7 @@ type Item = readonly [id: string, label: string];
 const items = <T extends readonly Item[]>(...entries:T) => entries;
 
 export const layoutGroups = {
- navigation:items(['overview','Обзор'],['money','Деньги'],['hours','Время'],['analytics','Аналитика'],['planning','План'],['shopping','Покупки'],['settings','Настройки']),
+ navigation:items(['overview','Обзор'],['hours','Часы'],['money','Деньги'],['analytics','Аналитика'],['planning','План'],['shopping','Покупки']),
  overviewHeader:items(['date','Сегодняшняя дата'],['add','Быстрое добавление расхода']),
  overview:items(['safe','Безопасно доступно сегодня'],['week','Расходы за 7 дней'],['recent','Последние расходы'],['work','Работа и доход'],['simulator','Симулятор покупки'],['shopping','Список покупок']),
  overviewSafe:items(['amount','Дневной лимит'],['payday','Следующая выплата'],['available','Остаток до выплаты'],['forecast','Прогноз при текущем темпе'],['details','Состав лимита']),
@@ -69,9 +69,11 @@ export function moveWidget(group:Group,layout:Layout,available:string[],id:strin
  return {...layout,order:layout.order.map(item=>positions.includes(item)?next[index++]:item)};
 }
 
-export function splitMobileNavigation(menu:string[]) {
- const primary=menu.filter(id=>id!=='settings').slice(0,3);
- const secondary=menu.filter(id=>id!=='settings'&&!primary.includes(id));
+const primaryNavigation = new Set(['overview','hours','money']);
+
+export function splitNavigation(menu:string[]) {
+ const primary=menu.filter(id=>primaryNavigation.has(id));
+ const secondary=menu.filter(id=>!primaryNavigation.has(id));
  return {primary,secondary};
 }
 
@@ -106,7 +108,7 @@ export function canMoveItem(group:Group,id:string) {
 }
 
 export function canHide(group:Group,id:string) {
- return !(group==='navigation'&&id==='settings'||
+ return !(group==='navigation'&&primaryNavigation.has(id)||
   group==='settings'&&(id==='personalization'||id==='appearance')||
   group==='shopping'&&id==='list');
 }

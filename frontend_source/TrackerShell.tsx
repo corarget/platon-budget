@@ -1,32 +1,33 @@
-import {useEffect,useState,type CSSProperties,type ReactNode} from 'react';
-import {ChartNoAxesCombined,Clock3,LayoutDashboard,MoreHorizontal,Settings2,ShoppingCart,Target,Wallet} from 'lucide-react';
-import {layoutGroups,splitMobileNavigation,subscribeLayouts,visibleItems} from './personalization';
+import {useEffect,useState,type ReactNode} from 'react';
+import {ChartNoAxesCombined,Clock3,LayoutDashboard,MoreHorizontal,Settings,ShoppingCart,Target,Wallet,X} from 'lucide-react';
+import {splitNavigation,subscribeLayouts,visibleItems} from './personalization';
 import {InlineLayoutProvider,useInlineLayout} from './inline-layout';
 import InlineCustomizer,{WidgetToolbar} from './InlineCustomizer';
+import TrackerDialog from './TrackerDialog';
 import {useWidgetHold} from './WidgetGesture';
+import {settingsHref} from './tracker-route';
 import type {StatSource} from './stat-cards';
 
 const sections = [
  {id:'overview', title:'Обзор', href:'#overview', Icon:LayoutDashboard},
  {id:'analytics', title:'Аналитика', href:'#analytics', Icon:ChartNoAxesCombined},
  {id:'planning', title:'План', href:'#planning', Icon:Target},
- {id:'hours', title:'Время', href:'#hours', Icon:Clock3},
+ {id:'hours', title:'Часы', href:'#hours', Icon:Clock3},
  {id:'money', title:'Деньги', href:'#money', Icon:Wallet},
  {id:'shopping', title:'Покупки', href:'/shopping', Icon:ShoppingCart},
- {id:'settings', title:'Настройки', href:'#settings', Icon:Settings2},
 ] as const;
 
-function NavigationLink({id,page,onNavigate,onClose,compact=false}:{id:string;page:string;onNavigate:(section:string)=>void;onClose?:()=>void;compact?:boolean}){
+function NavigationLink({id,page,siblings,onNavigate,onClose,compact=false}:{id:string;page:string;siblings:string[];onNavigate:(section:string)=>void;onClose?:()=>void;compact?:boolean}){
  const {editing,openPicker}=useInlineLayout();
  const item=sections.find(section=>section.id===id);
  if(!item)return null;
  const {title,href,Icon}=item;
  return <a href={href} className={(page===id?'is-active ':'')+(compact?'mobile-more-link':'')}
-  aria-current={page===id?'page':undefined}
+  aria-label={title} aria-current={page===id?'page':undefined}
   onClick={event=>{
    if(editing){
     event.preventDefault();
-    openPicker('navigation',id,layoutGroups.navigation.map(([key])=>key));
+    openPicker('navigation',id,siblings);
     return;
    }
    if(id==='shopping'){onClose?.();return}
@@ -38,21 +39,28 @@ function NavigationLink({id,page,onNavigate,onClose,compact=false}:{id:string;pa
  </a>;
 }
 
-export default function TrackerShell({page,onNavigate,children,statSource}:{page:string;onNavigate:(section:string)=>void;children:ReactNode;statSource:StatSource}) {
+export default function TrackerShell({page,onNavigate,children,statSource,settingsOpen}:{page:string;onNavigate:(section:string)=>void;children:ReactNode;statSource:StatSource;settingsOpen:boolean}) {
  const [editing,setEditing]=useState(false);
  const [moreOpen,setMoreOpen]=useState(false);
  const hold=useWidgetHold(!editing,()=>setEditing(true));
  const [,refresh]=useState(0);
  useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
- const menu=visibleItems('navigation');
- const {primary,secondary}=splitMobileNavigation(menu);
+ const {primary,secondary}=splitNavigation(visibleItems('navigation'));
  const moreActive=secondary.some(id=>id===page);
 
  useEffect(()=>{setEditing(false);setMoreOpen(false)},[page]);
 
  const navLink=(id:string,compact=false,onClose?:()=>void)=><NavigationLink
-  id={id} page={page} compact={compact} onNavigate={onNavigate} onClose={onClose}
+  id={id} page={page} siblings={compact?secondary:primary} compact={compact} onNavigate={onNavigate} onClose={onClose}
  />;
+ const moreButton=secondary.length>0&&<button type="button" className={moreActive?'tracker-more is-active':'tracker-more'}
+  aria-label="Ещё" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={()=>setMoreOpen(true)}>
+  <MoreHorizontal size={20} aria-hidden="true"/><span>Ещё</span>
+ </button>;
+ const settingsButton=<button type="button" className="tracker-icon-button" aria-label="Настройки" title="Настройки"
+  aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={()=>{location.hash=settingsHref()}}>
+  <Settings size={21} strokeWidth={1.8} aria-hidden="true"/>
+ </button>;
 
  return <InlineLayoutProvider editing={editing}>
   <InlineCustomizer page={page} editing={editing} onEditingChange={setEditing} statSource={statSource}>
@@ -64,30 +72,30 @@ export default function TrackerShell({page,onNavigate,children,statSource}:{page
     <a className="ledger-brand" href="#overview" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)onNavigate('overview')}} aria-label="Platon, обзор">
      <strong>platon<span>.</span></strong>
     </a>
-    <nav className="ledger-nav" aria-label="Разделы трекера" style={{'--nav-items':menu.length} as CSSProperties}>
-     {menu.map(id=><div className="ledger-nav-item" key={id}>{navLink(id)}</div>)}
+    <div className="tracker-mobile-settings">{settingsButton}</div>
+    <nav className="ledger-nav" aria-label="Разделы трекера">
+     {primary.map(id=><div className="ledger-nav-item" key={id}>{navLink(id)}</div>)}
+     {moreButton&&<div className="ledger-nav-item">{moreButton}</div>}
     </nav>
    </aside>
    <main className="ledger-content">
+    <div className="tracker-topbar">{settingsButton}</div>
     <WidgetToolbar/>
     {children}
    </main>
    <nav className="mobile-nav" aria-label="Основные разделы">
-    {primary.map(id=><NavigationLink key={id} id={id} page={page} onNavigate={onNavigate}/>)}
-    {secondary.length>0&&<button type="button" className={moreActive?'is-active':''} aria-expanded={moreOpen} onClick={()=>setMoreOpen(value=>!value)}>
-     <MoreHorizontal size={20} aria-hidden="true"/><span>Ещё</span>
-    </button>}
-    {navLink('settings')}
+    {primary.map(id=><NavigationLink key={id} id={id} page={page} siblings={primary} onNavigate={onNavigate}/>)}
+    {moreButton}
    </nav>
-   {moreOpen&&<div className="mobile-more-backdrop" onClick={()=>setMoreOpen(false)}>
-    <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="Дополнительные разделы" onClick={event=>event.stopPropagation()}>
-     <div className="mobile-sheet-handle"/>
-     <div className="mobile-sheet-heading"><h2>Разделы</h2><button type="button" aria-label="Закрыть" onClick={()=>setMoreOpen(false)}>×</button></div>
-     <div className="mobile-more-grid">
-      {secondary.map(id=><div className="mobile-more-item" key={id}>{navLink(id,true,()=>setMoreOpen(false))}</div>)}
-     </div>
-    </section>
-   </div>}
+   {moreOpen&&<TrackerDialog id="tracker-more" className="tracker-more-dialog" labelledBy="tracker-more-title" onClose={()=>setMoreOpen(false)}>
+    <header className="tracker-dialog-heading">
+     <h2 id="tracker-more-title">Ещё разделы</h2>
+     <button type="button" className="tracker-icon-button" aria-label="Закрыть" onClick={()=>setMoreOpen(false)}><X size={20} aria-hidden="true"/></button>
+    </header>
+    <div className="tracker-more-links">
+     {secondary.map(id=><div key={id}>{navLink(id,true,()=>setMoreOpen(false))}</div>)}
+    </div>
+   </TrackerDialog>}
   </div>
  </InlineCustomizer>
  </InlineLayoutProvider>;

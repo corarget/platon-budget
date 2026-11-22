@@ -9,7 +9,13 @@ import './redesign.css';
 import './stat-designer.css';
 import './settings.css';
 import './interactive-layout.css';
-startAppearance();
-startUiSettingsSync();
-registerApp();
-createRoot(document.getElementById('root')!).render(<App/>);
+const root=document.getElementById('root');
+const shoppingSettings=document.getElementById('shopping-settings-root');
+if(root){
+ startAppearance();
+ startUiSettingsSync();
+ registerApp();
+ createRoot(root).render(<App/>);
+}else if(shoppingSettings){
+ createRoot(shoppingSettings).render(<App settingsOnly/>);
+}
