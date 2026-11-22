@@ -16,3 +16,4 @@
  .home-categories>div{grid-template-columns:88px minmax(60px,1fr) auto;gap:8px}.home-earning{grid-template-columns:1fr}.home-earning small{margin-top:-10px}
  #expense-form .chips{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#expense-form .chips button{min-height:60px;padding:6px 2px;font-size:var(--type-caption-size)}
 }
+
