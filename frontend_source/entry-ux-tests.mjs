@@ -168,7 +168,7 @@ tree=m.render(Money,mp);
 historyNode=m.walk(tree).find(n=>n.type===m.load('./ExpenseHistory').default);
 historyView=historyRunner.render(HistoryComponent,historyNode.props);
 assert.ok(historyRunner.walk(historyView).some(n=>n.type==='h2'&&n.props.children==='Журнал расходов'));
-workspaceHeader(m,tree).props.onSelect('report');
+workspaceHeader(m,tree).props.onSelect('history');
 tree=m.render(Money,mp);
 const report=m.walk(tree).find(n=>n.type===m.load('./ExpenseReport').default);
 assert.equal(report.props.period.start,month+'-01');
