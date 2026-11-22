@@ -1,4 +1,5 @@
 import React from 'react';
+import '@fontsource-variable/inter';
 import {createRoot} from 'react-dom/client';
 import App from './FreshApp';
 import {registerApp} from './pwa';
