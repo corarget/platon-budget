@@ -24,4 +24,21 @@ jobs:
             frontend_source/package-lock.json
       - run: npm ci
       - run: npm ci --prefix frontend_source
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/root-audit.json || true
+          npm audit --prefix frontend_source --json > /tmp/frontend-audit.json || true
+          node - <<'NODE'
+          const fs = require('node:fs');
+          for (const file of ['/tmp/root-audit.json', '/tmp/frontend-audit.json']) {
+            const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+            console.log('\n' + file);
+            for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+              console.log(name + ': ' + item.severity + '; affected ' + item.range + '; fix=' + JSON.stringify(item.fixAvailable));
+              for (const advisory of item.via || []) {
+                if (typeof advisory === 'object') console.log('  ' + advisory.title + ' — ' + advisory.url);
+              }
+            }
+          }
+          NODE
       - run: npm test
