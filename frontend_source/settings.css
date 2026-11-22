@@ -134,7 +134,7 @@ html:has(.tracker-dialog[open]) {overflow:hidden}
 .appearance-preview figcaption small {font-size:var(--type-secondary-size);color:var(--muted)}
 .appearance-preview-app {
  display:grid;gap:11px;min-width:0;padding:13px;border:1px solid var(--line);
- border-radius:calc(var(--radius) * .82);background:var(--panel);color:var(--ink);
+ border-radius:var(--radius-control);background:var(--panel);color:var(--ink);
 }
 .appearance-preview-header {display:flex;align-items:center;gap:9px;min-width:0}
 .appearance-preview-mark {
