@@ -40,6 +40,7 @@ export function isColor(value:unknown):value is string {
 
 export const minFontSize=12;
 export const maxFontSize=20;
+export const spacingScale = [4,8,12,16,24,40,56,88,128] as const;
 
 export function readAppearance():Appearance {
  try {
@@ -57,7 +58,7 @@ export function readAppearance():Appearance {
    font:saved?.font==='serif'||saved?.font==='mono'?saved.font:'system',
    textSize:fontSize>=16?'large':'normal',fontSize,
    width:saved?.width==='narrow'||saved?.width==='wide'?saved.width:'standard',
-   spacing:Number.isInteger(saved?.spacing)?[4,8,12,16,24,40,56,88,128].reduce((best,n)=>Math.abs(n-saved.spacing)<Math.abs(best-saved.spacing)?n:best,16):saved?.density==='compact'?12:saved?.density==='spacious'?24:defaultAppearance.spacing,
+   spacing:Number.isInteger(saved?.spacing)?spacingScale.reduce((best,n)=>Math.abs(n-saved.spacing)<Math.abs(best-saved.spacing)?n:best,16):saved?.density==='compact'?12:saved?.density==='spacious'?24:defaultAppearance.spacing,
    shadow:saved?.shadow==='none'||saved?.shadow==='elevated'?saved.shadow:'soft',
    cardBorder:saved?.cardBorder==='none'||saved?.cardBorder==='visible'?saved.cardBorder:'subtle',
   };

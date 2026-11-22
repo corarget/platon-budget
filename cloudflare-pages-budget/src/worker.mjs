@@ -143,6 +143,8 @@ export default {
     const shopping = path === "/shopping" || path === "/shopping/";
     const devices = path === "/devices";
     try {
+      if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+      if (path === "/favicon.ico") return new Response(null, { status: 302, headers: { Location: new URL("/favicon.png", url).toString(), "Cache-Control": "public, max-age=86400" } });
       if (/^\/_worker(?:\.|\/|$)/i.test(decodeURIComponent(path))) return new Response(null, { status: 404 });
       if (!shell.has(path) && !api.has(path) && !privateAsset && !setup && !shopping && !devices && path !== "/connect") {
         return await env.ASSETS.fetch(request);

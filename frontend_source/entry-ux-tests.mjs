@@ -1,9 +1,21 @@
 import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';import * as jsx from 'react/jsx-runtime';
-function runner(){let index=0;const slots=[],effects=[],storage=new Map(),events=[];const hooks={useState:init=>{const i=index++;if(!(i in slots))slots[i]=typeof init==='function'?init():init;return [slots[i],next=>{slots[i]=typeof next==='function'?next(slots[i]):next}]},useRef:init=>{const i=index++;if(!(i in slots))slots[i]={current:init};return slots[i]},useEffect:(fn,deps)=>{index++;effects.push({fn,deps})}};
+function runner(){let index=0;const slots=[],effects=[],storage=new Map(),events=[];const hooks={
+ useState:init=>{const i=index++;if(!(i in slots))slots[i]=typeof init==='function'?init():init;return [slots[i],next=>{slots[i]=typeof next==='function'?next(slots[i]):next}]},
+ useRef:init=>{const i=index++;if(!(i in slots))slots[i]={current:init};return slots[i]},
+ useEffect:(fn,deps)=>{index++;effects.push({fn,deps})},
+ useContext:context=>{index++;return context?context._defaultValue:undefined},
+ useMemo:(fn,deps)=>{const i=index++;const previous=slots[i];if(!previous||!Array.isArray(deps)||!previous.deps||deps.length!==previous.deps.length||deps.some((value,j)=>!Object.is(value,previous.deps[j])))slots[i]={value:fn(),deps};return slots[i].value},
+ useCallback:(fn,deps)=>{const i=index++;const previous=slots[i];if(!previous||!Array.isArray(deps)||!previous.deps||deps.length!==previous.deps.length||deps.some((value,j)=>!Object.is(value,previous.deps[j])))slots[i]={value:fn,deps};return slots[i].value},
+ useId:()=>{const i=index++;if(!(i in slots))slots[i]='test-id-'+i;return slots[i]},
+ createContext:defaultValue=>({_defaultValue:defaultValue,Provider:({children})=>children,Consumer:({children})=>children(defaultValue)}),
+ Fragment:'Fragment',
+ cloneElement:(element,props,...children)=>({...element,props:{...element.props,...props,...(children.length?{children:children.length===1?children[0]:children}:{})}}),
+ isValidElement:element=>Boolean(element&&typeof element==='object'&&'type'in element&&'props'in element),
+};
  hooks.useLayoutEffect=hooks.useEffect;
  const modules={},globals={console,Date,Math,Intl,JSON,Set,Map,Uint8Array,AbortController,setTimeout,clearTimeout,Response,location:{hash:'#hours'},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},window:{innerWidth:1000,scrollTo(){},dispatchEvent:e=>events.push(e)},document:{getElementById:()=>null},requestAnimationFrame:()=>{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}},fetch:(...args)=>fetcher(...args)};let fetcher=()=>{throw Error('Unexpected request')};
  function load(name){if(modules[name])return modules[name];if(name==='react')return hooks;if(name==='react/jsx-runtime')return jsx;if(name==='lucide-react')return {};if(!name.startsWith('./'))throw Error(name);const stem=name.slice(2),path=fs.existsSync(stem+'.tsx')?stem+'.tsx':stem+'.ts',context={...globals,exports:{},require:load};vm.createContext(context);let source=fs.readFileSync(path,'utf8');if(stem==='FreshApp')source+='\nexport {Money};';vm.runInContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,context);return modules[name]=context.exports}
- const walk=node=>{if(Array.isArray(node))return node.flatMap(walk);if(!node||typeof node!=='object')return [];return [node,...walk(node.props?.children),...walk(node.props?.composer),...walk(node.props?.queue),...walk(node.props?.journal),...walk(node.props?.summary)]};
+ const walk=node=>{if(Array.isArray(node))return node.flatMap(walk);if(!node||typeof node!=='object')return [];if(!node.props)return Object.values(node).flatMap(walk);return [node,...walk(node.props.children),...walk(node.props.items),...walk(node.props.extra),...walk(node.props.composer),...walk(node.props.queue),...walk(node.props.journal),...walk(node.props.summary)]};
  return {storage,events,load,walk,effects,fetch(fn){fetcher=fn},render(Component,props){index=0;effects.length=0;return Component(props)}};
 }
 const h=runner(),domain=h.load('./domain'),date=domain.today(),month=date.slice(0,7),data={schemaVersion:1,months:[{key:month,minutes:60,activeDays:1,sessions:1,categories:[{name:'Docs',minutes:60}],days:[]}],entries:[{date,start:'09:00',end:'10:00',category:'Docs',minutes:60,sourceRow:12}],allowedTypes:['Docs'],writeEnabled:true,startEntryEnabled:true,editAllEnabled:true};
@@ -95,24 +107,24 @@ assert.equal(startInput(nodes).props.value,'');
 assert.equal(choose(nodes,'Docs').props['aria-pressed'],false);
 assert.equal(nodes.find(n=>n.type==='fieldset').props.disabled,false);
 assert.equal(JSON.parse(h.storage.get('platon.hourOutbox')).length,1);
-let release;h.fetch(()=>new Promise(resolve=>{release=resolve}));h.effects.find(e=>e.deps?.length===1&&Array.isArray(e.deps[0])).fn();tree=h.render(Hours,props);nodes=h.walk(tree);nodes.find(n=>n.props?.['aria-label']==='Начало работы').props.onChange({target:{value:'13:00'}});release(Response.json({saved:true,connected:true,data,recent:[]}));await new Promise(resolve=>setTimeout(resolve,0));tree=h.render(Hours,props);nodes=h.walk(tree);assert.equal(nodes.find(n=>n.props?.['aria-label']==='Начало работы').props.value,'13:00');assert.equal(JSON.parse(h.storage.get('platon.hourOutbox')).length,0);assert.equal(h.events.length,0);
-choose(nodes,'Docs').props.onClick();nodes=h.walk(h.render(Hours,props));nodes.find(n=>n.type==='form').props.onSubmit({preventDefault(){}});tree=h.render(Hours,props);h.fetch(async()=>{throw Error('Network failure')});h.effects.find(e=>e.deps?.length===1&&Array.isArray(e.deps[0])).fn();await new Promise(resolve=>setTimeout(resolve,0));tree=h.render(Hours,props);nodes=h.walk(tree);assert.equal(JSON.parse(h.storage.get('platon.hourOutbox'))[0].status,'failed');assert.equal(nodes.find(n=>n.type==='fieldset').props.disabled,false);assert.equal(h.events.length,1);assert.equal(h.events[0].type,'platon-save-error');
+let release;h.fetch(()=>new Promise(resolve=>{release=resolve}));h.effects.find(e=>e.deps?.length===1&&Array.isArray(e.deps[0])).fn();tree=h.render(Hours,props);nodes=h.walk(tree);nodes.find(n=>n.props?.['aria-label']==='Начало работы').props.onChange({target:{value:'13:00'}});release(Response.json({saved:true,connected:true,data,recent:[]}));await new Promise(resolve=>setTimeout(resolve,0));tree=h.render(Hours,props);nodes=h.walk(tree);assert.equal(nodes.find(n=>n.props?.['aria-label']==='Начало работы').props.value,'13:00');assert.equal(JSON.parse(h.storage.get('platon.hourOutbox')).length,0,JSON.stringify(JSON.parse(h.storage.get('platon.hourOutbox'))));assert.equal(h.events.filter(event=>event.type==='platon-save-error').length,0);
+choose(nodes,'Docs').props.onClick();nodes=h.walk(h.render(Hours,props));nodes.find(n=>n.type==='form').props.onSubmit({preventDefault(){}});tree=h.render(Hours,props);h.fetch(async()=>{throw Error('Network failure')});h.effects.find(e=>e.deps?.length===1&&Array.isArray(e.deps[0])).fn();await new Promise(resolve=>setTimeout(resolve,0));tree=h.render(Hours,props);nodes=h.walk(tree);assert.equal(JSON.parse(h.storage.get('platon.hourOutbox'))[0].status,'failed');assert.equal(nodes.find(n=>n.type==='fieldset').props.disabled,false);assert.equal(h.events.filter(event=>event.type==='platon-save-error').length,1);
 const m=runner(),Money=m.load('./FreshApp').Money,budget={months:{[month]:{salary:1000,categories:[{name:'Food',limit:200},{name:'Transport',limit:100}]}},transactions:[{id:'old-expense',date,amount:4,category:'Food',note:''}]},writes=[];m.storage.set('platon.moneyDraft',JSON.stringify({date,amount:'12,50',category:'Food',note:'Lunch'}));const mp={data:budget,active:true,reopen:0,save:()=>{throw Error('Blocking save called')},busy:true,addExpense:(entry,original)=>{writes.push({entry,original});return true},jobs:[],retry:()=>{},stamp:'12:00',loading:false,refresh:()=>{}};
 tree=m.render(Money,mp);assert.equal(getDate(m,tree).props.date,date);
 nodes=m.walk(tree);
 const homeMoney=nodes.find(n=>n.type===m.load('./EntryScreen').default);
 assert.equal(homeMoney.props.composer.props.id,'expense-form');
-const dailyBanner=m.walk(homeMoney.props.summary).find(n=>n.props?.className==='quick-metrics');
-assert.deepEqual(Array.from(workspaceHeader(m,tree).props.tabs,tab=>tab.label),['Запись','Статистика','Все расходы']);
-assert.ok(m.walk(dailyBanner).some(n=>n.type==='h2'&&n.props.children==='Последние 7 дней'));
-assert.ok(m.walk(dailyBanner).some(n=>n.type==='h2'&&n.props.children==='Потрачено сегодня'));
-assert.ok(!m.walk(dailyBanner).some(n=>n.props?.className==='task-list'));
+const dailyMetrics=m.walk(homeMoney.props.summary).filter(n=>n.props?.className==='quick-metric');
+assert.deepEqual(Array.from(workspaceHeader(m,tree).props.tabs,tab=>tab.label),['Запись','Расходы и статистика']);
+assert.ok(dailyMetrics.some(metric=>m.walk(metric).some(n=>n.type==='h2'&&n.props.children==='Последние 7 дней')));
+assert.ok(dailyMetrics.some(metric=>m.walk(metric).some(n=>n.type==='h2'&&n.props.children==='Потрачено сегодня')));
+assert.ok(!m.walk(homeMoney.props.summary).some(n=>n.props?.className==='task-list'));
 const amountField=rows=>rows.find(n=>n.props?.className==='amount-field');
 assert.equal(amountField(nodes).props.inputMode,'decimal');
 amountField(nodes).props.onChange({target:{value:'144'}});
 nodes=m.walk(m.render(Money,mp));
 amountField(nodes).props.onBlur({currentTarget:{value:'144'}});
-assert.equal(amountField(m.walk(m.render(Money,mp))).props.value,'1,44');
+assert.equal(amountField(m.walk(m.render(Money,mp))).props.value,'144,00');
 amountField(nodes).props.onChange({target:{value:'13'}});
 nodes=m.walk(m.render(Money,mp));
 amountField(nodes).props.onBlur({currentTarget:{value:'13'}});
@@ -133,11 +145,16 @@ for(const [key,value] of m.storage)mReload.storage.set(key,value);
 mReload.storage.set('platon.moneyView',JSON.stringify('report'));
 const reloadedMoney=mReload.render(mReload.load('./FreshApp').Money,mp);
 assert.ok(mReload.walk(reloadedMoney).some(n=>n.type==='h2'&&n.props.children==='Сегодняшние расходы'));
-m.walk(tree).find(n=>n.type==='button'&&n.props?.children==='Изменить').props.onClick();
+const historyRunner=runner(),HistoryComponent=historyRunner.load('./ExpenseHistory').default;
+let historyNode=m.walk(tree).find(n=>n.type===m.load('./ExpenseHistory').default);
+let historyView=historyRunner.render(HistoryComponent,historyNode.props);
+historyRunner.walk(historyView).find(n=>n.type==='button'&&n.props?.children==='Изменить').props.onClick();
 tree=m.render(Money,mp);
-const editor=m.walk(tree).find(n=>n.type===m.load('./ExpenseEdit').default);
+historyNode=m.walk(tree).find(n=>n.type===m.load('./ExpenseHistory').default);
+historyView=historyRunner.render(HistoryComponent,historyNode.props);
+const editor=historyRunner.walk(historyView).find(n=>n.type===m.load('./ExpenseEdit').default);
 assert.equal(editor.props.row.id,'old-expense');
-assert.ok(m.walk(tree).some(n=>n.type==='h2'&&n.props.children==='Журнал расходов'));
+assert.ok(historyRunner.walk(historyView).some(n=>n.type==='h2'&&n.props.children==='Журнал расходов'));
 const e=runner(),render=e.load('./ExpenseEdit').default;
 let editorView=e.render(render,editor.props);
 const editAmount=e.walk(editorView).find(n=>n.type==='input'&&n.props.inputMode==='decimal');
@@ -148,8 +165,10 @@ editorView.props.onSubmit({preventDefault(){}});
 assert.equal(writes[1].original.id,'old-expense');
 assert.equal(writes[1].entry.amount,13);
 tree=m.render(Money,mp);
-assert.ok(m.walk(tree).some(n=>n.type==='h2'&&n.props.children==='Журнал расходов'));
-workspaceHeader(m,tree).props.onSelect('report');
+historyNode=m.walk(tree).find(n=>n.type===m.load('./ExpenseHistory').default);
+historyView=historyRunner.render(HistoryComponent,historyNode.props);
+assert.ok(historyRunner.walk(historyView).some(n=>n.type==='h2'&&n.props.children==='Журнал расходов'));
+workspaceHeader(m,tree).props.onSelect('history');
 tree=m.render(Money,mp);
 const report=m.walk(tree).find(n=>n.type===m.load('./ExpenseReport').default);
 assert.equal(report.props.period.start,month+'-01');

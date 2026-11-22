@@ -6,7 +6,7 @@ type Pending = {id:string;merchant:string;purchased_at:string;amount:number;curr
 type Delivery = {received_at:string;status:'test'|'pending'|'posted'|'discarded'|'error';detail:string|null};
 type Settings = {enabled:boolean;pending:Pending[];delivery?:Delivery|null};
 const deliveryLabels:Record<Delivery['status'],string> = {
- test:'Тестовый запрос дошёл',
+ test:'Тест связи пройден — покупка не импортирована',
  pending:'Покупка ждёт уточнения суммы',
  posted:'Покупка добавлена в расходы',
  discarded:'Покупка исключена из импорта',
@@ -65,6 +65,7 @@ export default function ApplePaySettings({refreshBudget}:{refreshBudget:()=>void
    {state.delivery?<p className="hint">{displayDate.format(new Date(state.delivery.received_at))}{state.delivery.detail?' · '+state.delivery.detail:''}</p>:
     <p className="hint">Запусти «ApplePay-Budget» вручную на iPhone, затем нажми «Обновить» здесь.</p>}
   </div>}
+  {state?.delivery?.status==='test'&&<p className="hint">Это только проверка соединения: расход не создаётся. Для импорта реальных покупок автоматизация должна отправлять данные транзакции без поля <code>test</code>.</p>}
   {state&&<div className="settings-actions">
    <button type="button" className="secondary" disabled={busy}
     onClick={()=>{if(!state.enabled||confirm('Заменить ключ? В «Командах» нужно будет обновить его.'))update('create');}}>

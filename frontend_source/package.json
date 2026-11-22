@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build && node finalize.mjs",
     "check": "tsc --noEmit",
-    "test": "node tests.mjs"
+    "test": "node tests.mjs && node background-save-tests.mjs && node entry-ux-tests.mjs && node finance-tests.mjs && node manual-edit-tests.mjs && node open-entry-tests.mjs && node open-write-tests.mjs && node paycycle-tests.mjs && node sheet-sync-tests.mjs && node task-tests.mjs && node type-create-tests.mjs && node layout-tests.mjs"
   },
   "dependencies": {
     "lucide-react": "1.31.0",
@@ -17,6 +17,6 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "typescript": "5.9.3",
-    "vite": "8.0.13"
+    "vite": "8.3.8"
   }
 }

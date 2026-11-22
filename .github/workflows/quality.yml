@@ -1,0 +1,65 @@
+name: Quality checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend_source/package-lock.json
+      - name: Refresh lockfiles for patched versions
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm install --package-lock-only --prefix frontend_source --ignore-scripts
+      - run: npm ci
+      - run: npm ci --prefix frontend_source
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/root-audit.json || true
+          npm audit --prefix frontend_source --json > /tmp/frontend-audit.json || true
+          node - <<'NODE'
+          const fs = require('node:fs');
+          for (const file of ['/tmp/root-audit.json', '/tmp/frontend-audit.json']) {
+            const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+            console.log('\n' + file);
+            for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+              console.log(name + ': ' + item.severity + '; affected ' + item.range + '; fix=' + JSON.stringify(item.fixAvailable));
+              for (const advisory of item.via || []) {
+                if (typeof advisory === 'object') console.log('  ' + advisory.title + ' — ' + advisory.url);
+              }
+            }
+          }
+          NODE
+      - name: Verify patched dependencies
+        run: |
+          npm audit --audit-level=moderate
+          npm audit --prefix frontend_source --audit-level=moderate
+      - name: Commit updated lockfiles to the pull request branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json frontend_source/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update vulnerable dependencies"
+            git push origin HEAD:${{ github.event.pull_request.head.ref }}
+          fi
+      - run: npm test
