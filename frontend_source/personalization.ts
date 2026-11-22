@@ -119,11 +119,12 @@ function normalize(group:Group,value:unknown):Layout {
  const saved=value as Partial<Layout>;
  const order=Array.isArray(saved.order)?saved.order.filter(id=>defaults.order.includes(id)):[];
  const hidden=Array.isArray(saved.hidden)?saved.hidden.filter(id=>defaults.order.includes(id)&&canHide(group,id)):[];
- const validSizes:CardSize[]=['auto','quarter','third','half','two-thirds','three-quarters','full'];
- const sizes=Object.fromEntries(Object.entries(saved.sizes&&typeof saved.sizes==='object'?saved.sizes:{}).filter(([id,size])=>defaults.order.includes(id)&&validSizes.includes(size as CardSize))) as Record<string,CardSize>;
- const heights=Object.fromEntries(Object.entries(saved.heights&&typeof saved.heights==='object'?saved.heights:{}).filter(([id,height])=>defaults.order.includes(id)&&Number.isInteger(height)&&Number(height)>=1&&Number(height)<=5)) as Record<string,number>;
- const fontSizes=Object.fromEntries(Object.entries(saved.fontSizes&&typeof saved.fontSizes==='object'?saved.fontSizes:{}).filter(([id,size])=>defaults.order.includes(id)&&Number.isInteger(size)&&Number(size)>=12&&Number(size)<=20)) as Record<string,number>;
- const paddings=Object.fromEntries(Object.entries(saved.paddings&&typeof saved.paddings==='object'?saved.paddings:{}).filter(([id,padding])=>defaults.order.includes(id)&&Number.isInteger(padding)&&[8,12,16,24,40].includes(Number(padding)))) as Record<string,number>;
+ const oldSizes=saved.sizes&&typeof saved.sizes==='object'?saved.sizes:{};
+ const sizes=Object.fromEntries(Object.entries(oldSizes).filter(([id])=>defaults.order.includes(id)).map(([id,size])=>[id,size==='full'?'full':size==='auto'?'auto':'half'])) as Record<string,CardSize>;
+ // Phase 4 migration: preserve order/visibility and usable desktop width; obsolete per-card height, text and padding values are intentionally ignored.
+ const heights:Record<string,number>={};
+ const fontSizes:Record<string,number>={};
+ const paddings:Record<string,number>={};
  const oldPinned=isStatScreen(group)&&!order.some(id=>id.startsWith('stat:'))?defaults.order.filter(id=>id.startsWith('stat:')):[];
  return {order:[...new Set([...oldPinned,...order,...defaults.order])],hidden:[...new Set(hidden)],sizes,heights,fontSizes,paddings};
 }
