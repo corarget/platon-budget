@@ -12,7 +12,8 @@ import { devicesPage, createPairing } from "./pairing.mjs";
 import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
-const shell = new Set(["/", "/index", "/index.html"]);
+const shell = new Set(["/", "/index", "/index.html", "/expenses", "/expenses/history", "/hours", "/hours/log", "/analytics", "/plan"]);
+const settingsRoute = path => /^\/settings(?:\/(?:appearance|screens|budget|hours|data|behavior))?\/?$/.test(path);
 const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings", "/api/ui-settings", "/api/share-link"]);
 const MAX_UI_SETTINGS_BYTES = 96_000;
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -143,6 +144,7 @@ export default {
     const setup = path === "/setup";
     const shopping = path === "/shopping" || path === "/shopping/";
     const devices = path === "/devices";
+    if (settingsRoute(path)) shell.add(path);
     try {
       if (/^\/_worker(?:\.|\/|$)/i.test(decodeURIComponent(path))) return new Response(null, { status: 404 });
       if (!shell.has(path) && !api.has(path) && !privateAsset && !setup && !shopping && !devices && path !== "/connect") {
