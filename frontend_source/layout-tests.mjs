@@ -22,7 +22,7 @@ function load(file, stubs = {}) {
 const { spacingScale } = load('appearance.ts');
 assert.deepEqual([...spacingScale], [4, 8, 12, 16, 24, 40, 56, 88, 128]);
 
-const { adjacentMovable } = load('personalization.ts', {
+const { adjacentMovable, layoutGroups } = load('personalization.ts', {
   './stat-cards': {
     isStatScreen: () => false,
     readStatLayouts: () => ({}),
@@ -31,6 +31,9 @@ const { adjacentMovable } = load('personalization.ts', {
   },
   './appearance': { spacingScale },
 });
+
+assert.equal(layoutGroups.hoursMonth.some(([id]) => id === 'earnings'), false);
+assert.equal(layoutGroups.hoursFigures.some(([id]) => id === 'earnings'), false);
 
 const cases = [
   ['moneyEntry', ['journal', 'today', 'lastWeek'], 'today', 'up', null],
