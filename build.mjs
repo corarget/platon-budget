@@ -26,12 +26,16 @@ try {
 } finally {
   await appearanceBuild.close();
 }
+const fontAssets = Object.fromEntries(frontend.output
+  .filter(file => file.type === "asset" && /\.(woff2?|ttf|otf)$/.test(file.fileName))
+  .map(file => ["/" + file.fileName, Buffer.from(file.source).toString("base64")]));
 const clientModule = `
 export const scriptPath = ${JSON.stringify("/" + script.fileName)};
 export const stylePath = ${JSON.stringify("/" + style.fileName)};
 export const javascript = ${JSON.stringify(script.code)};
 export const css = ${JSON.stringify(style.source)};
 export const appearance = ${JSON.stringify(appearance)};
+export const fontAssets = ${JSON.stringify(fontAssets)};
 `;
 
 

@@ -26,7 +26,7 @@ function Figure({label,children,layoutTarget}:{label:string;children:ReactNode;l
 function Change({current,previous}:{current:number;previous:number|null}) {
  if(previous===null||previous===0)return null;
  const delta=Math.round((current/previous-1)*100);
- return <small className="finance-comparison">{delta===0?'Без изменений':(delta>0?'+':'')+delta+'%'}</small>;
+ return <small className="finance-comparison" data-tone={delta>0?'warning':delta<0?'success':'neutral'}>{delta===0?'Без изменений':(delta>0?'+':'')+delta+'%'}</small>;
 }
 
 export default function Overview({budget,hours,shoppingCount,addExpense,pending,onHistory}:{
