@@ -13,10 +13,10 @@ const allowed = new Set([
 ]);
 for (const file of cssFiles) {
   const source = await fs.readFile(new URL(file, root), 'utf8');
-  for (const [, value] of source.matchAll(/font-size\s*:\s*([^;]+);/g)) {
+  for (const [, value] of source.matchAll(/font-size\s*:\s*([^;}]+)[;}]/g)) {
     assert(allowed.has(value.trim()), file + ': unexpected font-size token ' + value.trim());
   }
-  for (const [, value] of source.matchAll(/font-weight\s*:\s*(\d{3})\s*;/g)) {
+  for (const [, value] of source.matchAll(/font-weight\s*:\s*(\d{3})\s*[;}]/g)) {
     assert(['400','500','600','700'].includes(value), file + ': unsupported font weight ' + value);
   }
 }
