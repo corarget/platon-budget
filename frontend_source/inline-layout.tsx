@@ -5,7 +5,7 @@ import {
  type CardSize,type Group,type Layout,
 } from './personalization';
 import {isWidgetGroup} from './personalization';
-import {readAppearance} from './appearance';
+import {readAppearance,spacingScale} from './appearance';
 
 type PickerState={group:Group;id:string;available:string[]};
 type InlineLayoutContextValue={
@@ -194,9 +194,9 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
       <output>{currentPadding} px</output></div>
      <label className="inline-picker-range">
       <span><small>Плотнее</small><small>Свободнее</small></span>
-      <input type="range" min={0} max={4} step={1} value={[8,12,16,24,40].reduce((best,value,index,all)=>Math.abs(value-currentPadding)<Math.abs(all[best]-currentPadding)?index:best,0)}
+      <input type="range" min={0} max={spacingScale.length-1} step={1} value={spacingScale.reduce((best,value,index,all)=>Math.abs(value-currentPadding)<Math.abs(all[best]-currentPadding)?index:best,0)}
        aria-label="Внутренние отступы карточки"
-       onChange={event=>setPadding([8,12,16,24,40][Number(event.target.value)])}/>
+       onChange={event=>setPadding(spacingScale[Number(event.target.value)])}/>
      </label>
     </section>}
 
