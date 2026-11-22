@@ -183,7 +183,6 @@ export default function FreshHours({budget,active,reopen,onOverview}:{budget:Dat
    <div className="panel-heading"><h2>За месяц</h2><span>{monthLabel(today().slice(0,7))}</span></div>
    <LayoutItems group="hoursMonth" items={{
     total:<strong className="hours-month-number">{data?dur(current?.minutes||0):'—'}</strong>,
-    earnings:<dl className="hours-overview-totals"><div><dt>Оценка заработка</dt><dd>{data?Math.round((current?.minutes||0)/60)*3+' €':'—'}</dd></div></dl>,
     days:<dl className="hours-overview-totals"><div><dt>Рабочих дней</dt><dd>{data?current?.activeDays||0:'—'}</dd></div></dl>,
     average:<dl className="hours-overview-totals"><div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round((current?.minutes||0)/Math.max(current?.activeDays||0,1))):'—'}</dd></div></dl>,
    }}/>
@@ -227,7 +226,6 @@ export default function FreshHours({budget,active,reopen,onOverview}:{budget:Dat
       total:<div><dt>Всего за месяц</dt><dd>{dur(month.minutes)}</dd></div>,
       days:<div><dt>Рабочих дней</dt><dd>{month.activeDays}</dd></div>,
       average:<div><dt>В среднем за рабочий день</dt><dd>{dur(Math.round(month.minutes/Math.max(1,month.activeDays)))}</dd></div>,
-      earnings:<div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*3} €</dd></div>,
      }}/></dl>
     </section>,
      chart:<section className="panel hours-display">
