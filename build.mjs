@@ -27,7 +27,7 @@ try {
   await appearanceBuild.close();
 }
 const fontAssets = Object.fromEntries(frontend.output
-  .filter(file => file.type === "asset" && /\\.(woff2?|ttf|otf)$/.test(file.fileName))
+  .filter(file => file.type === "asset" && /\.(woff2?|ttf|otf)$/.test(file.fileName))
   .map(file => ["/" + file.fileName, Buffer.from(file.source).toString("base64")]));
 const clientModule = `
 export const scriptPath = ${JSON.stringify("/" + script.fileName)};
