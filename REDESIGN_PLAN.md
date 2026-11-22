@@ -51,4 +51,4 @@
 
 ## Phase 1 known verification limitation
 
-This execution environment can edit GitHub and query Cloudflare, but cannot run the repository's npm build or an authenticated browser session. The PR includes build-time checks and a browser-side audit entry point; merge/deploy must wait for the CI build and browser screenshots to be reviewed. No production deployment is claimed by this PR.
+GitHub Actions runs the repository's npm build and regression suite for this PR. An authenticated browser session is not available in this execution environment, so the runtime computed-style audit and requested 390×844 / 1440×900 screenshots remain a merge/deploy gate. No production deployment is claimed by this PR.
