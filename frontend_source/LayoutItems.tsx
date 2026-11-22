@@ -34,17 +34,8 @@ export function LayoutItems<G extends Group>({group,items,extra,onSelect}:{
   if(!available.includes(id))return null;
   const label=layoutEntries(group).find(([key])=>key===id)?.[1]??id;
   const height=layout.heights?.[id]??1;
-  const fontSize=layout.fontSizes?.[id];
-  const padding=layout.paddings?.[id];
   const style={
    ...(height>1?{'--inline-card-min-height':(160+(height-1)*72)+'px'}:{}),
-   ...(fontSize?{
-    '--text-size':fontSize+'px',
-    '--ui-label':Math.max(12,fontSize-1)+'px',
-    '--ui-control':fontSize+'px',
-    fontSize:fontSize+'px',
-   }:{}),
-   ...(padding?{'--card-pad':padding+'px'}:{}),
   } as CSSProperties;
   const target:LayoutTarget={
    'data-inline-group':group,
