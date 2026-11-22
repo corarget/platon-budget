@@ -1,5 +1,6 @@
 import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { redeemPairing } from "./pairing.mjs";
+import { redeemShareLink } from "./share-link.mjs";
 
 const encoder = new TextEncoder();
 const cookieName = "__Host-platon";
@@ -16,9 +17,9 @@ export function sessionKey(secret) {
 function sessionFromCookie(request) {
   const cookie = request.headers.get("Cookie")?.split(";").map(part => part.trim())
     .find(part => part.startsWith(cookieName + "="))?.slice(cookieName.length + 1);
-  const modern = /^(\\d{10,12})\\.(owner|shared)\\.(\\d+)\\.([0-9a-f]{64})$/.exec(cookie ?? "");
+  const modern = /^(\d{10,12})\.(owner|shared)\.(\d+)\.([0-9a-f]{64})$/.exec(cookie ?? "");
   if (modern) return { expires: modern[1], role: modern[2], generation: modern[3], signature: modern[4], legacy: false };
-  const legacy = /^(\\d{10,12})\\.([0-9a-f]{64})$/.exec(cookie ?? "");
+  const legacy = /^(\d{10,12})\.([0-9a-f]{64})$/.exec(cookie ?? "");
   if (legacy) return { expires: legacy[1], role: "owner", generation: "0", signature: legacy[2], legacy: true };
   return null;
 }
