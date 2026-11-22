@@ -5,6 +5,7 @@ import App from './FreshApp';
 import {registerApp} from './pwa';
 import {startAppearance} from './appearance';
 import {startUiSettingsSync} from './ui-settings-sync';
+import {migrateLegacyRoute} from './tracker-route';
 import './ledger.css';
 import './redesign.css';
 import './stat-designer.css';
