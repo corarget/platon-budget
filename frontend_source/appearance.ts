@@ -123,8 +123,8 @@ function applyAppearance(settings:Appearance) {
  root.style.setProperty('--accent','var(--text-secondary)');
  const spacingScale=[4,8,12,16,24,32];
  const spacing=spacingScale.reduce((best,value)=>Math.abs(value-settings.spacing)<Math.abs(best-settings.spacing)?value:best,16);
- root.style.setProperty('--gap',spacing+'px');
- root.style.setProperty('--card-pad',spacing+'px');
+ root.style.setProperty('--gap',(spacing/16)+'rem');
+ root.style.setProperty('--card-pad',(spacing/16)+'rem');
  root.style.setProperty('--radius',settings.corners==='square'?'var(--radius-control)':'var(--radius-card)');
  root.style.setProperty('--control-radius','var(--radius-control)');
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#171615':'#f5f4f2');
