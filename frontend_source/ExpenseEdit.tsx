@@ -25,7 +25,7 @@ export default function ExpenseEdit({row, months, save, close}: {
   if (save({...row, amount: value, date, category, note}, row)) close();
  }}>
   <div className="form-grid">
-   <label>Сумма, BYN<input inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} onBlur={event => setAmount(normalizeExpenseAmount(event.currentTarget.value))} required/></label>
+   <label>Сумма, BYN<input inputMode="numeric" value={amount} onChange={event => setAmount(event.target.value)} onBlur={event => setAmount(normalizeExpenseAmount(event.currentTarget.value))} required/></label>
    <QuickDate date={date} onChange={value=>{setDate(value);setError('')}}/>
   </div>
   <label>Категория<select value={category} onChange={event => setCategory(event.target.value)}>

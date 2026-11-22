@@ -1,10 +1,8 @@
-import { authenticated, authenticatedMaster, connect, sessionKey } from "./auth.mjs";
-import { handleShareLink } from "./share-link.mjs";
+import { authenticated, connect, sessionKey } from "./auth.mjs";
 import { sealToken } from "./token.mjs";
 import { setupPage } from "./setup-page.mjs";
 import { handleHours } from "./hours.mjs";
-import { serveUiAsset, withTrackerExtras } from "./ui-assets.generated.mjs";
-import { serveShoppingAsset, shoppingPage } from "./shopping-assets.generated.mjs";
+import { serveUiAsset, withTrackerExtras, shoppingPage } from "./ui-assets.generated.mjs";
 import { serveTrackerApp, trackerScripts } from "./tracker-app.mjs";
 import { handleShopping, searchCatalogs } from "./shopping.mjs";
 import { importApplePay, manageApplePay } from "./apple-pay.mjs";
@@ -12,11 +10,8 @@ import { devicesPage, createPairing } from "./pairing.mjs";
 import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
-const shell = new Set(["/", "/index", "/index.html", "/expenses", "/expenses/history", "/hours", "/hours/log", "/analytics", "/plan"]);
-const settingsRoute = path => /^\/settings(?:\/(?:appearance|screens|budget|hours|data|behavior))?\/?$/.test(path);
-const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings", "/api/ui-settings", "/api/share-link"]);
-const MAX_UI_SETTINGS_BYTES = 96_000;
-const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const shell = new Set(["/", "/index", "/index.html"]);
+const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings"]);
 
 async function handleBudget(request, db) {
   if (request.method === "GET") {
@@ -33,43 +28,6 @@ async function handleBudget(request, db) {
   ).bind(JSON.stringify(update.data), update.revision).run();
   if (result.meta.changes !== 1) {
     throw new HttpError(409, "Бюджет изменён на другом устройстве. Обнови страницу перед сохранением.");
-  }
-  return json({ revision: update.revision + 1 });
-}
-
-async function handleUiSettings(request, db) {
-  await db.prepare(`
-    CREATE TABLE IF NOT EXISTS ui_settings (
-      id INTEGER PRIMARY KEY CHECK (id = 1),
-      revision INTEGER NOT NULL,
-      data TEXT NOT NULL CHECK (json_valid(data))
-    ) STRICT
-  `).run();
-  await db.prepare("INSERT OR IGNORE INTO ui_settings (id, revision, data) VALUES (1, 0, '{}')").run();
-
-  if (request.method === "GET") {
-    const current = await db.prepare("SELECT revision, data FROM ui_settings WHERE id = 1").first();
-    return json({ revision: current.revision, data: JSON.parse(current.data) });
-  }
-  if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET, POST" });
-
-  const update = await readJson(request, MAX_UI_SETTINGS_BYTES);
-  const allowed = new Set(["appearance", "layouts", "statCards", "preferences"]);
-  if (!isRecord(update) || !Number.isSafeInteger(update.revision) || update.revision < 0 ||
-      !isRecord(update.data) || Object.keys(update.data).some(key => !allowed.has(key)) ||
-      Object.entries(update.data).some(([key, value]) => key !== "preferences" && !isRecord(value)) ||
-      (update.data.preferences !== undefined && !isRecord(update.data.preferences))) {
-    throw new HttpError(400, "Некорректные настройки интерфейса.");
-  }
-  const payload = JSON.stringify(update.data);
-  if (new TextEncoder().encode(payload).byteLength > MAX_UI_SETTINGS_BYTES) {
-    throw new HttpError(413, "Настройки интерфейса слишком большие.");
-  }
-  const result = await db.prepare(
-    "UPDATE ui_settings SET revision = revision + 1, data = ? WHERE id = 1 AND revision = ?",
-  ).bind(payload, update.revision).run();
-  if (result.meta.changes !== 1) {
-    throw new HttpError(409, "Настройки изменились на другом устройстве. Повтори синхронизацию.");
   }
   return json({ revision: update.revision + 1 });
 }
@@ -137,14 +95,13 @@ function redirectToConnect() {
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
     const privateAsset = path.startsWith("/assets/") && path !== "/assets/connect.js";
     const setup = path === "/setup";
     const shopping = path === "/shopping" || path === "/shopping/";
     const devices = path === "/devices";
-    if (settingsRoute(path)) shell.add(path);
     try {
       if (/^\/_worker(?:\.|\/|$)/i.test(decodeURIComponent(path))) return new Response(null, { status: 404 });
       if (!shell.has(path) && !api.has(path) && !privateAsset && !setup && !shopping && !devices && path !== "/connect") {
@@ -159,10 +116,9 @@ export default {
       const key = await sessionKey(accessKey);
       if (path === "/connect") return await connect(request, accessKey, key, env.DB);
 
-      if (!await authenticated(request, key, env.DB)) {
+      if (!await authenticated(request, key)) {
         return shell.has(path) || setup || shopping || devices ? redirectToConnect() : json({ error: "Открой трекер через личную ссылку." }, 401);
       }
-      if (devices && !await authenticatedMaster(request, key)) return json({ error: "Подключать новые устройства может только владелец." }, 403);
       if (setup) {
         const imported = await env.DB?.prepare("SELECT 1 AS imported FROM app_state WHERE id = 1").first()
           .catch(error => { if (!String(error?.message).includes("no such table")) throw error; return null; });
@@ -174,30 +130,15 @@ export default {
         return shopping ? shoppingPage(request.method) : devicesPage();
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
-      if (path === "/api/share-link") {
-        if (!await authenticatedMaster(request, key)) {
-          if (request.method === "GET") return json({ active: true, managed: false, url: null });
-          return json({ error: "Только владелец может управлять ссылкой доступа." }, 403);
-        }
-        if (request.method === "POST") checkOrigin(request);
-        const response = await handleShareLink(request, env.DB, accessKey);
-        if (request.method === "GET") {
-          const body = await response.json();
-          return json({ ...body, managed: true });
-        }
-        return response;
-      }
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
-      if (path === "/api/ui-settings") return await handleUiSettings(request, env.DB);
       if (path === "/api/devices/pair") {
-        if (!await authenticatedMaster(request, key)) return json({ error: "Подключать новые устройства может только владелец." }, 403);
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });
         checkOrigin(request);
         return await createPairing(env.DB);
       }
       if (path === "/api/shopping/price") {
         if (request.method !== "GET") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET" });
-        return await searchCatalogs(url, env.AI, env.DB, ctx);
+        return await searchCatalogs(url);
       }
       if (path === "/setup/import") {
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });
@@ -209,8 +150,6 @@ export default {
         if (privateAsset) {
           const tracker = serveTrackerApp(path, request.method);
           if (tracker) return tracker;
-          const shoppingAsset = serveShoppingAsset(path, request.method);
-          if (shoppingAsset) return shoppingAsset;
           const ui = serveUiAsset(path, request.method);
           if (ui) return ui;
         }

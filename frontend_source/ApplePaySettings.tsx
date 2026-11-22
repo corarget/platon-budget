@@ -3,15 +3,7 @@ import {money} from './domain';
 import {requestJSON} from './hour-outbox';
 
 type Pending = {id:string;merchant:string;purchased_at:string;amount:number;currency:string|null};
-type Delivery = {received_at:string;status:'test'|'pending'|'posted'|'discarded'|'error';detail:string|null};
-type Settings = {enabled:boolean;pending:Pending[];delivery?:Delivery|null};
-const deliveryLabels:Record<Delivery['status'],string> = {
- test:'Тестовый запрос дошёл',
- pending:'Покупка ждёт уточнения суммы',
- posted:'Покупка добавлена в расходы',
- discarded:'Покупка исключена из импорта',
- error:'Сервер получил запрос с ошибкой',
-};
+type Settings = {enabled:boolean;pending:Pending[]};
 const displayDate = new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Minsk',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const endpoint = '/api/apple-pay/settings';
 
@@ -60,11 +52,6 @@ export default function ApplePaySettings({refreshBudget}:{refreshBudget:()=>void
     onClick={()=>load().catch(error=>setMessage(error.message))}>Обновить</button>
   </div>
   <p className="hint">Оплаты в BYN добавляются в расходы как «Apple Pay». Для остальных покупок укажи сумму списания в BYN.</p>
-  {state?.enabled&&<div className="apple-pay-delivery" aria-live="polite">
-   <b>{state.delivery?deliveryLabels[state.delivery.status]:'Запросов от команды пока нет'}</b>
-   {state.delivery?<p className="hint">{displayDate.format(new Date(state.delivery.received_at))}{state.delivery.detail?' · '+state.delivery.detail:''}</p>:
-    <p className="hint">Запусти «ApplePay-Budget» вручную на iPhone, затем нажми «Обновить» здесь.</p>}
-  </div>}
   {state&&<div className="settings-actions">
    <button type="button" className="secondary" disabled={busy}
     onClick={()=>{if(!state.enabled||confirm('Заменить ключ? В «Командах» нужно будет обновить его.'))update('create');}}>
@@ -89,7 +76,7 @@ export default function ApplePaySettings({refreshBudget}:{refreshBudget:()=>void
     <li>Тело запроса: JSON. Добавь <code>amount</code> (число из «Ввода команды → Сумма»), <code>merchant</code> (текст из «Ввода команды → Продавец»), <code>purchasedAt</code> (отформатированная дата) и <code>currency</code> (код фактической валюты, если доступен).</li>
    </ol>
    <p className="hint">Если команда получает только сумму, оставь поле <code>currency</code> пустым. Укажи <code>BYN</code> вручную, только если все оплаты этой автоматизации в BYN.</p>
-   <p className="hint">Если собираешь команду вручную, для проверки отправь JSON <code>{'{"test":true}'}</code>. После проверки убери поле <code>test</code>, чтобы покупки сохранялись.</p>
+   <p className="hint">Для проверки можно добавить логическое поле <code>test</code> со значением <code>true</code>. Ответ <code>status: test</code> подтверждает приём, а в бюджет такая покупка не попадает. После проверки убери поле <code>test</code>.</p>
   </details>
   {!!state?.pending.length&&<div className="apple-pay-pending">
    <h3>Уточнить сумму в BYN</h3>

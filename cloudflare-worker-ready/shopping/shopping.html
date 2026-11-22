@@ -1,65 +1,37 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f4f2"><title>Покупки · Platon</title>
-<script src="/assets/platon-appearance-v1.js"></script>
+<meta name="theme-color" content="#13171f"><title>Покупки · Platon</title>
 <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/assets/platon-tracker.css">
-<link rel="stylesheet" href="/assets/shopping-v16.css"><script type="module" src="/assets/shopping-v16.js"></script><script type="module" src="/assets/platon-tracker.js"></script></head>
-<body><div class="ledger-shell">
-<aside class="ledger-sidebar">
-<a class="ledger-brand" href="/#overview" aria-label="Platon, обзор"><strong>platon<span>.</span></strong></a>
-<div class="tracker-mobile-settings"><a class="tracker-icon-button" href="#~settings" aria-label="Настройки" title="Настройки" aria-haspopup="dialog"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.7 3.5h4.6l.5 2.4 2 .9 2.1-.9 2.3 4-1.7 1.6v2.2l1.7 1.6-2.3 4-2.1-.8-2 .8-.5 2.4H9.7l-.5-2.4-2-.8-2.1.8-2.3-4 1.7-1.6v-2.2L2.8 9.9l2.3-4 2.1.9 2-.9.5-2.4Z"/><circle cx="12" cy="12.5" r="3"/></svg></a></div>
-<nav class="ledger-nav" aria-label="Разделы трекера">
-<a data-layout-nav="overview" aria-label="Обзор" href="/#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Обзор</span></a>
-<a data-layout-nav="analytics" href="/#analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19v-7m5 7V8m6 11V4m5 15v-9"/></svg><span>Аналитика</span></a>
-<a data-layout-nav="planning" href="/#planning"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>План</span></a>
-<a data-layout-nav="hours" aria-label="Часы" href="/#hours"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Часы</span></a>
-<a data-layout-nav="money" aria-label="Деньги" href="/#money"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 12h5m-5 0a2 2 0 1 0 0 4h5"/></svg><span>Деньги</span></a>
-<a data-layout-nav="shopping" href="/shopping" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h10l4-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span>Покупки</span></a>
-<button type="button" id="shopping-more-desktop" class="tracker-more" aria-label="Ещё" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Ещё</span></button>
-</nav>
-</aside>
-<main id="shopping-app" class="ledger-content shopping-page">
-<div class="tracker-topbar"><a class="tracker-icon-button" href="#~settings" aria-label="Настройки" title="Настройки" aria-haspopup="dialog"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.7 3.5h4.6l.5 2.4 2 .9 2.1-.9 2.3 4-1.7 1.6v2.2l1.7 1.6-2.3 4-2.1-.8-2 .8-.5 2.4H9.7l-.5-2.4-2-.8-2.1.8-2.3-4 1.7-1.6v-2.2L2.8 9.9l2.3-4 2.1.9 2-.9.5-2.4Z"/><circle cx="12" cy="12.5" r="3"/></svg></a></div>
-<header class="workspace-heading"><div class="workspace-title">
-<h1>Покупки</h1><button type="button" class="secondary customize-launch" id="shopping-customize-toggle">Настроить</button>
-</div></header>
-<div class="widget-toolbar" id="shopping-widget-toolbar" hidden>
-<div class="widget-toolbar-actions"><button type="button" class="secondary" id="shopping-widget-gallery">＋ Виджет</button>
-<button type="button" class="primary widget-done" id="shopping-widget-done">Готово</button></div>
-</div>
-<dialog class="customize-dialog widget-sheet" id="shopping-customize" aria-labelledby="shopping-customize-title">
-<header class="customize-heading"><h2 id="shopping-customize-title">Добавить виджет</h2>
-<button type="button" class="quiet customize-close" data-close-shopping-customizer aria-label="Закрыть" autofocus>×</button></header>
-<div class="customize-content"><div id="shopping-widgets"></div><p class="customize-error" id="shopping-customize-error" role="alert" hidden>Настройки не сохранились.</p></div>
-</dialog>
+<link rel="stylesheet" href="/assets/shopping-v9.css"><script type="module" src="/assets/shopping-v12.js"></script></head>
+<body><div class="fresh-app">
+<header class="app-rail"><a class="wordmark" href="/"><img src="/icons/icon-192.png" alt="">platon<span>.</span></a>
+<nav aria-label="Разделы трекера">
+<a href="/#hours" aria-label="Время"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Время</span></a>
+<a href="/#money" aria-label="Деньги"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 12h5m-5 0a2 2 0 1 0 0 4h5"/></svg><span>Деньги</span></a>
+<a href="/shopping" class="active" aria-current="page" aria-label="Покупки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h10l4-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span>Покупки</span></a>
+<a href="/#settings" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7m4 0h7M3 18h13m4 0h1M3 12h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Настройки</span></a>
+</nav></header>
+<main id="shopping-app" class="shopping-page">
+<header class="page-heading"><h1>Покупки</h1></header>
 <div class="shopping-layout">
-<section data-layout-shopping="list" class="panel shopping-list" aria-labelledby="shopping-list-title">
-<div class="panel-heading"><h2 id="shopping-list-title">Список покупок</h2><span data-layout-shoppingList="count" class="muted" id="shopping-check-count"></span></div>
+<div class="shopping-list-column">
+<section class="panel shopping-add-panel">
+<header class="workspace-form-head"><h2>Добавить продукт</h2></header>
 <form id="shopping-add" class="shopping-form">
-<label>Что купить?<input name="name" required maxlength="100" autocomplete="off"></label>
+<label>Продукт<input name="name" required maxlength="100" autocomplete="off"></label>
 <button type="submit" class="primary">Добавить</button>
 </form>
 <p id="shopping-status" class="shopping-status" role="status"></p>
+</section>
+<section class="panel shopping-list"><div class="panel-heading"><h2>Список покупок</h2><span class="muted" id="shopping-check-count"></span></div>
 <div id="shopping-rows"></div><p class="hint" id="shopping-empty">Загружаю список…</p></section>
-<aside data-layout-shopping="summary" class="shopping-cart" aria-label="Корзина">
+</div>
+<aside class="shopping-cart" aria-label="Корзина">
 <section class="panel shopping-summary">
-<div class="panel-heading"><h2>Вся корзина</h2></div>
-<div data-layout-shoppingSummary="total"><output id="shopping-total">—</output><p id="shopping-total-note" class="muted">По позициям с ценой · без доставки</p></div>
-<div data-layout-shoppingSummary="left" class="fact"><span>Осталось купить</span><b id="shopping-left">—</b></div>
+<h2>Вся корзина</h2><output id="shopping-total">—</output><p id="shopping-total-note" class="muted">По позициям с ценой · без доставки</p>
+<div class="fact"><span>Осталось купить</span><b id="shopping-left">—</b></div>
 <p class="hint">Цены из каталогов Минска. Источник и дата указаны у товара.</p>
 </section>
 <button type="button" class="shopping-clear" id="shopping-clear" disabled>Очистить корзину</button>
 </aside></div>
-<dialog id="shopping-editor-dialog" class="shopping-editor-dialog" aria-labelledby="shopping-editor-title">
-<div class="shopping-editor-shell"><div class="shopping-editor-heading"><div><h2 id="shopping-editor-title">Редактировать товар</h2><p>Название, количество и цена</p></div><button type="button" class="quiet" data-action="close-dialog" aria-label="Закрыть редактор">×</button></div><div id="shopping-editor-content"></div></div>
-</dialog>
-</main>
-<nav class="mobile-nav" aria-label="Основные разделы">
-<button type="button" id="shopping-more-toggle" class="tracker-more" aria-label="Ещё" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Ещё</span></button>
-</nav>
-<dialog class="tracker-dialog tracker-more-dialog" id="shopping-more" aria-labelledby="shopping-more-title">
-<div class="tracker-dialog-body">
-<header class="tracker-dialog-heading"><h2 id="shopping-more-title">Ещё разделы</h2><button type="button" class="tracker-icon-button" id="shopping-more-close" aria-label="Закрыть">×</button></header>
-<div class="tracker-more-links"></div>
-</div></dialog>
-</div><div id="shopping-settings-root"></div></body></html>
+</main></div></body></html>
