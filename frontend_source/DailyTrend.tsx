@@ -1,5 +1,6 @@
 import {useRef,useState,type CSSProperties,type KeyboardEvent} from 'react';
 import {dayLabel} from './DayCalendar';
+import {today} from './domain';
 import type {LayoutTarget} from './LayoutItems';
 
 type TrendPoint = {date:string;amount:number};
@@ -43,6 +44,7 @@ export default function DailyTrend({days,label,ceiling,selected,onSelect,formatA
  const current=points.find(point=>point.date===(preview||selected));
  const tabStop=points.find(point=>point.date===selected)?.date||points.at(-1)!.date;
  const xLabelStep=Math.max(1,Math.ceil(points.length/5));
+ const todayDate=today();
 
  function navigate(event:KeyboardEvent<HTMLButtonElement>,index:number) {
   const last=points.length-1;
@@ -75,7 +77,7 @@ export default function DailyTrend({days,label,ceiling,selected,onSelect,formatA
       const focused=current?.date===date;
       const last=points.length-1;
       const showLabel=index===0||index===last||(index%xLabelStep===0&&last-index>=xLabelStep);
-      return <button type="button" className={'trend-day'+(focused?' is-current':'')} data-chart-index={index}
+      return <button type="button" className={'trend-day'+(focused?' is-current':'')} data-chart-index={index} data-today={date===todayDate?'true':undefined}
        key={date} tabIndex={date===tabStop?0:-1} aria-pressed={date===selected}
        aria-label={dayLabel(date)+' · '+formatAmount(amount)} title={dayLabel(date)+' · '+formatAmount(amount)}
        onPointerEnter={event=>{if(event.pointerType!=='touch')setPreview(date)}} onPointerLeave={()=>setPreview(null)}
