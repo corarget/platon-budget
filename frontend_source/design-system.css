@@ -204,7 +204,7 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible {
   color: var(--danger);
 }
 
-:is(.positive, .is-positive, [data-tone="success"]) {
+:is(.warning, .is-warning, [data-tone="warning"]) {\n  color: var(--warning);\n}\n\n:is(.positive, .is-positive, [data-tone="success"]) {
   color: var(--success);
 }
 
