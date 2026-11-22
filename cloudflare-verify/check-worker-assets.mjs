@@ -85,6 +85,15 @@ try {
     const css = await mf.dispatchFetch(host + "/" + style,{headers});
     assert.match(css.headers.get("Content-Type"),/^text\/css/);
     const clientCss = await css.text();
+    const fontRefs = [...clientCss.matchAll(/url\\(([^)]+\\.woff2(?:\\?[^)]*)?)\\)/g)];
+    assert.ok(fontRefs.length > 0, "local Inter font files must be referenced by the bundled stylesheet");
+    for (const [, reference] of fontRefs) {
+      const fontUrl = new URL(reference.replace(/^["']|["']$/g, ""), host + "/" + style);
+      const fontResponse = await mf.dispatchFetch(fontUrl.href, { headers });
+      assert.equal(fontResponse.status, 200, "local font asset " + fontUrl.pathname);
+      assert.match(fontResponse.headers.get("Content-Type"), /^font\\/woff2/);
+      assert.ok((await fontResponse.arrayBuffer()).byteLength > 1000, "font asset must contain binary font data");
+    }
     assert.match(clientCss,/\.overview-metrics/);
     assert.match(clientCss,/\.entry-composer/);
     assert.match(clientCss,/\.date-popover/);
