@@ -113,6 +113,8 @@ function applyAppearance(settings:Appearance) {
  root.dataset.contentWidth=settings.width;
  root.dataset.shadow=settings.shadow;
  root.dataset.cardBorder=settings.cardBorder;
+ const typeScale=1+(Math.min(20,Math.max(12,settings.fontSize))-14)*.025;
+ root.style.setProperty('--type-scale',String(typeScale));
  root.style.setProperty('--ui-label','var(--type-secondary-size)');
  root.style.setProperty('--ui-control','var(--type-body-size)');
  root.style.setProperty('--text-size','var(--type-body-size)');
