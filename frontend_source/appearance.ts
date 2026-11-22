@@ -114,16 +114,19 @@ function applyAppearance(settings:Appearance) {
  root.dataset.shadow=settings.shadow;
  root.dataset.cardBorder=settings.cardBorder;
  root.style.setProperty('--text-size',settings.fontSize+'px');
- root.style.setProperty('--ui-label',Math.max(12,settings.fontSize-1)+'px');
- root.style.setProperty('--ui-control',settings.fontSize+'px');
+ root.style.setProperty('--ui-label','var(--type-secondary-size)');
+ root.style.setProperty('--ui-control','var(--type-body-size)');
+ root.style.setProperty('--text-size','var(--type-body-size)');
  root.style.setProperty('--action',choice);
  root.style.setProperty('--action-ink',ink);
  root.style.setProperty('--action-hover',mix(choice,ink==='#ffffff'?'#000000':'#ffffff',.14));
- root.style.setProperty('--accent',readableAccent(choice,dark?'#2c2928':'#f0eeeb',dark));
- root.style.setProperty('--gap',settings.spacing+'px');
- root.style.setProperty('--card-pad',settings.spacing+'px');
- root.style.setProperty('--radius',settings.corners==='square'?'8px':settings.corners==='rounded'?'28px':'19px');
- root.style.setProperty('--control-radius',settings.corners==='square'?'7px':settings.corners==='rounded'?'17px':'13px');
+ root.style.setProperty('--accent','var(--text-secondary)');
+ const spacingScale=[4,8,12,16,24,32];
+ const spacing=spacingScale.reduce((best,value)=>Math.abs(value-settings.spacing)<Math.abs(best-settings.spacing)?value:best,16);
+ root.style.setProperty('--gap',spacing+'px');
+ root.style.setProperty('--card-pad',spacing+'px');
+ root.style.setProperty('--radius',settings.corners==='square'?'var(--radius-control)':'var(--radius-card)');
+ root.style.setProperty('--control-radius','var(--radius-control)');
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#171615':'#f5f4f2');
 }
 
