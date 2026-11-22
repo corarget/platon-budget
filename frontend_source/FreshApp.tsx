@@ -12,7 +12,7 @@ import ExpenseHistory from './ExpenseHistory';
 import {emptyFilter,type ExpenseFilter} from './finance';
 import WorkspaceHeader from './WorkspaceHeader';
 import {periodBalance,spendingPeriods} from './paycycle';
-import Preferences from './Preferences';
+import Preferences from './PhaseFourPreferences';
 import {changesTrackerScreen,readTrackerRoute,settingsHref} from './tracker-route';
 import ExpenseEdit from './ExpenseEdit';
 import {normalizeExpenseAmount} from './expense-amount';
