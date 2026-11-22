@@ -79,10 +79,9 @@ export default function FreshApp({settingsOnly=false}:{settingsOnly?:boolean}={}
   if(page===section)setReopen(value=>value+1);
  }
  function closeSettings(){
-  if(history.state?.trackerSettingsOverlay){history.back();return}
-  const {screen}=readTrackerRoute();
-  history.replaceState(history.state,'',location.pathname+location.search+screen);
+  history.pushState({},'', '/');
   setSettings(null);
+  setPage('overview');
  }
  useEffect(()=>{
   if(settingsOnly||!data)return;
