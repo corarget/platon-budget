@@ -12,7 +12,7 @@ import ExpenseHistory from './ExpenseHistory';
 import {emptyFilter,type ExpenseFilter} from './finance';
 import WorkspaceHeader from './WorkspaceHeader';
 import {periodBalance,spendingPeriods} from './paycycle';
-import Preferences from './Preferences';
+import Preferences from './PhaseFourPreferences';
 import {changesTrackerScreen,readTrackerRoute,settingsHref} from './tracker-route';
 import ExpenseEdit from './ExpenseEdit';
 import {normalizeExpenseAmount} from './expense-amount';
@@ -79,10 +79,9 @@ export default function FreshApp({settingsOnly=false}:{settingsOnly?:boolean}={}
   if(page===section)setReopen(value=>value+1);
  }
  function closeSettings(){
-  if(history.state?.trackerSettingsOverlay){history.back();return}
-  const {screen}=readTrackerRoute();
-  history.replaceState(history.state,'',location.pathname+location.search+screen);
+  history.pushState({},'', '/');
   setSettings(null);
+  setPage('overview');
  }
  useEffect(()=>{
   if(settingsOnly||!data)return;
