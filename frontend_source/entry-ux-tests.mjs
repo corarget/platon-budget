@@ -118,7 +118,7 @@ const dailyMetrics=m.walk(homeMoney.props.summary).filter(n=>n.props?.className=
 assert.deepEqual(Array.from(workspaceHeader(m,tree).props.tabs,tab=>tab.label),['Запись','Расходы и статистика']);
 assert.ok(dailyMetrics.some(metric=>m.walk(metric).some(n=>n.type==='h2'&&n.props.children==='Последние 7 дней')));
 assert.ok(dailyMetrics.some(metric=>m.walk(metric).some(n=>n.type==='h2'&&n.props.children==='Потрачено сегодня')));
-assert.ok(!m.walk(dailyBanner).some(n=>n.props?.className==='task-list'));
+assert.ok(!m.walk(homeMoney.props.summary).some(n=>n.props?.className==='task-list'));
 const amountField=rows=>rows.find(n=>n.props?.className==='amount-field');
 assert.equal(amountField(nodes).props.inputMode,'decimal');
 amountField(nodes).props.onChange({target:{value:'144'}});
