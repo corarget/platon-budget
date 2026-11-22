@@ -105,7 +105,7 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
  function setPadding(padding:number){
   if(!picker||!isWidgetGroup(picker.group))return;
   const layout=getLayout(picker.group),paddings={...(layout.paddings||{})};
-  if(padding===Math.round(readAppearance().spacing*1.05))delete paddings[picker.id];else paddings[picker.id]=padding;
+  if(padding===readAppearance().spacing)delete paddings[picker.id];else paddings[picker.id]=padding;
   save(picker.group,{...layout,paddings});
  }
  function resetCard(){
@@ -126,7 +126,7 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
  const currentSize=layout&&picker?(layout.sizes?.[picker.id]??'auto'):'auto';
  const appearance=readAppearance();
  const defaultFontSize=appearance.fontSize;
- const defaultPadding=Math.round(appearance.spacing*1.05);
+ const defaultPadding=appearance.spacing;
  const currentFontSize=layout&&picker?(layout.fontSizes?.[picker.id]??defaultFontSize):defaultFontSize;
  const currentPadding=layout&&picker?(layout.paddings?.[picker.id]??defaultPadding):defaultPadding;
  const currentHeight=layout&&picker?(layout.heights?.[picker.id]??1):1;
@@ -159,7 +159,7 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
        width:previewWidth+'%',fontSize:currentFontSize+'px',padding:currentPadding+'px',
        minHeight:(104+(currentHeight-1)*20)+'px',
       }}>
-       <span>МОИ РАСХОДЫ</span><strong>128,50 BYN</strong><small>За последние 7 дней</small>
+       <span>МОИ РАСХОДЫ</span><strong>Сумма из ваших данных</strong><small>За последние 7 дней</small>
        <i aria-hidden="true"/>
       </div>
      </div>
@@ -194,9 +194,9 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
       <output>{currentPadding} px</output></div>
      <label className="inline-picker-range">
       <span><small>Плотнее</small><small>Свободнее</small></span>
-      <input type="range" min={12} max={32} step={1} value={currentPadding}
+      <input type="range" min={0} max={4} step={1} value={[8,12,16,24,40].reduce((best,value,index,all)=>Math.abs(value-currentPadding)<Math.abs(all[best]-currentPadding)?index:best,0)}
        aria-label="Внутренние отступы карточки"
-       onChange={event=>setPadding(Number(event.target.value))}/>
+       onChange={event=>setPadding([8,12,16,24,40][Number(event.target.value)])}/>
      </label>
     </section>}
 

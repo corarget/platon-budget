@@ -1,4 +1,3 @@
-import {CustomizeScreenButton} from './InlineCustomizer';
 import type {LucideIcon} from 'lucide-react';
 import {RefreshCw} from 'lucide-react';
 
@@ -18,7 +17,7 @@ export default function WorkspaceHeader<T extends string>({
  return <header className="workspace-heading">
   <div className="workspace-title">
    <h1>{title}</h1>
-   <div className="screen-actions"><CustomizeScreenButton/>{sync&&<button type="button" className="sync-status" aria-label={'Обновить '+title}
+   <div className="screen-actions">{sync&&<button type="button" className="sync-status" aria-label={'Обновить '+title}
     title={syncText} aria-busy={sync.loading} onClick={sync.refresh}>
     <RefreshCw size={16} aria-hidden="true"/><span>{syncText}</span>
    </button>}</div>

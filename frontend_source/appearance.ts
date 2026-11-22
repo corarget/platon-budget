@@ -31,7 +31,7 @@ export const appearanceKey = 'platon.appearance.v1';
 export const defaultAppearance:Appearance = {
  mode:'light',accent:'orange',custom:accents[0].color,
  density:'comfortable',corners:'soft',navigation:'full',motion:'full',font:'system',textSize:'normal',fontSize:14,width:'standard',
- spacing:18,shadow:'soft',cardBorder:'subtle',
+ spacing:16,shadow:'soft',cardBorder:'subtle',
 };
 
 export function isColor(value:unknown):value is string {
@@ -57,7 +57,7 @@ export function readAppearance():Appearance {
    font:saved?.font==='serif'||saved?.font==='mono'?saved.font:'system',
    textSize:fontSize>=16?'large':'normal',fontSize,
    width:saved?.width==='narrow'||saved?.width==='wide'?saved.width:'standard',
-   spacing:Number.isInteger(saved?.spacing)?Math.min(32,Math.max(10,saved.spacing)):saved?.density==='compact'?12:saved?.density==='spacious'?26:defaultAppearance.spacing,
+   spacing:Number.isInteger(saved?.spacing)?[4,8,12,16,24,40,56,88,128].reduce((best,n)=>Math.abs(n-saved.spacing)<Math.abs(best-saved.spacing)?n:best,16):saved?.density==='compact'?12:saved?.density==='spacious'?24:defaultAppearance.spacing,
    shadow:saved?.shadow==='none'||saved?.shadow==='elevated'?saved.shadow:'soft',
    cardBorder:saved?.cardBorder==='none'||saved?.cardBorder==='visible'?saved.cardBorder:'subtle',
   };
@@ -121,7 +121,7 @@ function applyAppearance(settings:Appearance) {
  root.style.setProperty('--action-hover',mix(choice,ink==='#ffffff'?'#000000':'#ffffff',.14));
  root.style.setProperty('--accent',readableAccent(choice,dark?'#2c2928':'#f0eeeb',dark));
  root.style.setProperty('--gap',settings.spacing+'px');
- root.style.setProperty('--card-pad',Math.round(settings.spacing*1.05)+'px');
+ root.style.setProperty('--card-pad',settings.spacing+'px');
  root.style.setProperty('--radius',settings.corners==='square'?'8px':settings.corners==='rounded'?'28px':'19px');
  root.style.setProperty('--control-radius',settings.corners==='square'?'7px':settings.corners==='rounded'?'17px':'13px');
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#171615':'#f5f4f2');

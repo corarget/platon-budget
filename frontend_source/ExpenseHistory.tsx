@@ -64,7 +64,7 @@ export default function ExpenseHistory({transactions,initialFilter,renderExpense
   </div>
   <div className="journal-days">{groupByDay(results.slice(0,limit)).map(([day,items])=>
    <section className="journal-day" key={day}>
-    <header><h3>{dayLabel(day)} {day.slice(0,4)}</h3><LayoutItems group="moneyHistory" items={{dayTotal:<b>{money(sum(items))} {currencyLabel()}</b>}}/></header>
+    <header><h3>{dayLabel(day)} {day.slice(0,4)}</h3><b>{money(sum(results.filter(row=>row.date===day)))} {currencyLabel()}</b></header>
     <div className="record-list">{items.map(item=>renderExpense(item,true))}</div>
    </section>)}
    {results.length>limit&&<button type="button" className="secondary" onClick={()=>setLimit(value=>value+pageSize)}>Показать ещё</button>}

@@ -61,7 +61,7 @@ export default function AppearanceSettings(){
  }
  function changeDensity(value:Appearance['density']){
   setResetBackup(null);
-  apply({...settings,density:value,spacing:value==='compact'?12:value==='spacious'?26:18});
+  apply({...settings,density:value,spacing:value==='compact'?12:value==='spacious'?24:16});
  }
  function changeColor(value:string){
   setCode(value);
@@ -170,7 +170,7 @@ export default function AppearanceSettings(){
    <div className="appearance-subcontrol">
     <strong>Расстояние между блоками</strong>
     <label className="appearance-spacing-control"><span>Тесно</span>
-     <input type="range" min={10} max={32} step={1} value={settings.spacing} aria-label="Расстояние между блоками" onChange={event=>option('spacing',Number(event.target.value))}/>
+     <input type="range" min={0} max={4} step={1} value={[8,12,16,24,40].reduce((best,value,index,all)=>Math.abs(value-settings.spacing)<Math.abs(all[best]-settings.spacing)?index:best,0)} aria-label="Расстояние между блоками" onChange={event=>option('spacing',[8,12,16,24,40][Number(event.target.value)])}/>
      <output>{settings.spacing} px</output>
     </label>
    </div>

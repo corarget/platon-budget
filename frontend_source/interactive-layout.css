@@ -198,3 +198,23 @@ html:has(.inline-picker-sheet[open]) {overflow:hidden}
  .tracker-mobile-settings {display:flex;align-items:center;gap:7px;margin-inline-start:auto}
  .tracker-mobile-settings .customize-launch {min-height:42px;padding:6px 10px;font-size:12px}
 }
+
+/* Keep the expense report, filters, and entries inside the available viewport. */
+.ledger-shell,.ledger-content,.money-report,.finance-journal,.finance-journal>*,.journal-days,.journal-day {min-width:0;max-width:100%}
+.money-report {display:grid;gap:16px;margin-bottom:24px}
+.money-report>*,.finance-journal .journal-header,.finance-journal .history-filters {min-width:0;max-width:100%}
+.finance-journal .journal-day>header {gap:8px;flex-wrap:wrap}
+.finance-journal .journal-day>header b {margin-left:auto;overflow-wrap:anywhere;text-align:right}
+.finance-journal .record-line,.finance-journal .record-summary {min-width:0}
+.finance-journal .record-summary {overflow-wrap:anywhere}
+.finance-journal :is(input,select,button) {max-width:100%}
+@media(max-width:1100px) {
+ .finance-journal {grid-template-columns:minmax(0,1fr)}
+ .finance-journal .history-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .finance-journal .history-actions {grid-column:1/-1}
+}
+@media(max-width:760px) {
+ .finance-journal .history-filters {grid-template-columns:minmax(0,1fr)}
+ .finance-journal .history-actions {grid-column:auto}
+ .finance-journal .journal-day {padding:0 12px 8px}
+}

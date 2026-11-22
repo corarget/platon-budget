@@ -1,6 +1,6 @@
 import {hasVisibleItems,readChoice,subscribeLayouts} from './personalization';
 import {LayoutItems} from './LayoutItems';
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {CalendarRange,ChartNoAxesColumnIncreasing,Clock3,List,SquarePen,Wallet} from 'lucide-react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {CalendarRange,List,SquarePen,Wallet} from 'lucide-react';
 import FreshHours from './FreshHours';
 import TrackerShell from './TrackerShell';
 import Overview,{type HoursOverview} from './Overview';
@@ -129,7 +129,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
    const [,requested]=readTrackerRoute().screen.split('/');
    const next=requested==='entry'||requested==='report'||requested==='history'
     ?requested:readChoice('moneyStartView',['entry','report','history'],'entry');
-   setView(next);
+   setView(next==='report'?'history':next);
    setHistoryFilter(emptyFilter);
    setEdit(null);
   };
@@ -161,8 +161,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  const outbox=jobs.length>0&&<section className="outbox" aria-label="Отправка бюджета">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div><b>{money(job.entry.amount)} {currencyLabel()} · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется':'Ожидает отправки'}</span></div>{job.status==='failed'&&<button type="button" className="secondary mini" onClick={()=>retry(job.id)}>Повторить</button>}</div>)}</section>;
  return <><WorkspaceHeader title="Расходы" tabs={[
   {id:'entry',label:'Запись',icon:SquarePen},
-  {id:'report',label:'Статистика',icon:ChartNoAxesColumnIncreasing},
-  {id:'history',label:'Все расходы',icon:List},
+  {id:'history',label:'Расходы и статистика',icon:List},
  ]} active={view} onSelect={changeView} sync={{loading,stamp,refresh}}/>
  {view!=='entry'&&outbox}
 
@@ -175,21 +174,21 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
    today:<div className="quick-metric"><Wallet size={16} aria-hidden="true"/><h2>Потрачено сегодня</h2><strong>{money(todaySpent)} <small>{currencyLabel()}</small></strong></div>,
    lastWeek:<div className="quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>Последние 7 дней</h2><strong>{money(week.total)} <small>{currencyLabel()}</small></strong></div>,
    period:<CashPeriodCard data={data} date={today()}/>,
-   days:<ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);changeView('report')}}/>,
+   days:<ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);changeView('history')}}/>,
   }}/>
  </aside>}/>}
- {active&&view==='history'&&<ExpenseHistory key={JSON.stringify(historyFilter)} transactions={data.transactions} initialFilter={historyFilter}
-  renderExpense={renderExpense} closeEditor={()=>setEdit(null)}/>}
- {view==='report'&&(()=>{
+ {view==='history'&&(()=>{
   const periods=spendingPeriods(data,today());
   const period=periods.find(item=>item.start===periodStart)||periods[0];
-  if(!period)return <section className="panel"><p className="empty">Здесь появится статистика расходов.</p></section>;
+  if(!period)return null;
   const rows=data.transactions.filter(row=>row.date>=period.start&&row.date<=period.end);
   const limits=budgetMonth(data.months,period.start.slice(0,7)).categories;
-  return <ExpenseReport key={period.start} period={period} periods={periods} rows={rows}
+  return <div className="money-report"><ExpenseReport key={period.start} period={period} periods={periods} rows={rows}
    limits={limits} balance={periodBalance(data,period,sum(rows))} onPeriod={setPeriodStart}
-   onCategory={category=>{changeView('history');setHistoryFilter({...emptyFilter,category,from:period.start,to:period.end})}}/>;
+   onCategory={category=>{setHistoryFilter({...emptyFilter,category,from:period.start,to:period.end})}}/></div>;
  })()}
+ {active&&view==='history'&&<ExpenseHistory key={JSON.stringify(historyFilter)} transactions={data.transactions} initialFilter={historyFilter}
+  renderExpense={renderExpense} closeEditor={()=>setEdit(null)}/>}
 
 
 </>;

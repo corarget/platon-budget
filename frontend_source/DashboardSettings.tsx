@@ -6,7 +6,7 @@ type Behavior={compact?:boolean;notifications?:boolean};
 type StartPage='overview'|'analytics'|'planning'|'hours'|'money'|'shopping';
 const startPages=layoutGroups.navigation;
 const defaultViews=[
- {key:'moneyStartView',label:'Вкладка в расходах',options:[['entry','Запись'],['report','Статистика'],['history','Все расходы']]},
+ {key:'moneyStartView',label:'Вкладка в расходах',options:[['entry','Запись'],['history','Расходы и статистика']]},
  {key:'hoursStartView',label:'Вкладка в рабочем времени',options:[['today','Запись'],['report','Статистика'],['journal','Все записи']]},
  {key:'analyticsPeriod',label:'Период аналитики',options:[['month','Этот месяц'],['week','7 дней'],['previous','Прошлый месяц']]},
  {key:'hoursReportDisplay',label:'Вид статистики часов',options:[['calendar','Календарь'],['trend','График']]},
