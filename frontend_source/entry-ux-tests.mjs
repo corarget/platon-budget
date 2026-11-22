@@ -124,7 +124,7 @@ assert.equal(amountField(nodes).props.inputMode,'decimal');
 amountField(nodes).props.onChange({target:{value:'144'}});
 nodes=m.walk(m.render(Money,mp));
 amountField(nodes).props.onBlur({currentTarget:{value:'144'}});
-assert.equal(amountField(m.walk(m.render(Money,mp))).props.value,'1,44');
+assert.equal(amountField(m.walk(m.render(Money,mp))).props.value,'144,00');
 amountField(nodes).props.onChange({target:{value:'13'}});
 nodes=m.walk(m.render(Money,mp));
 amountField(nodes).props.onBlur({currentTarget:{value:'13'}});
