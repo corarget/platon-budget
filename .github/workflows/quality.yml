@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify:
@@ -15,6 +15,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -41,4 +44,20 @@ jobs:
             }
           }
           NODE
+      - name: Apply compatible security updates
+        run: |
+          npm audit fix
+          npm audit fix --prefix frontend_source
+          npm audit --audit-level=moderate
+          npm audit --prefix frontend_source --audit-level=moderate
+      - name: Commit updated lockfiles to the pull request branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json frontend_source/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update vulnerable dependencies"
+            git push origin HEAD:${{ github.event.pull_request.head.ref }}
+          fi
       - run: npm test
