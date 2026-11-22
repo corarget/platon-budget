@@ -131,7 +131,7 @@ function normalize(group:Group,value:unknown):Layout {
  const sizes=Object.fromEntries(Object.entries(saved.sizes&&typeof saved.sizes==='object'?saved.sizes:{}).filter(([id,size])=>defaults.order.includes(id)&&validSizes.includes(size as CardSize))) as Record<string,CardSize>;
  const heights=Object.fromEntries(Object.entries(saved.heights&&typeof saved.heights==='object'?saved.heights:{}).filter(([id,height])=>defaults.order.includes(id)&&Number.isInteger(height)&&Number(height)>=1&&Number(height)<=5)) as Record<string,number>;
  const fontSizes=Object.fromEntries(Object.entries(saved.fontSizes&&typeof saved.fontSizes==='object'?saved.fontSizes:{}).filter(([id,size])=>defaults.order.includes(id)&&Number.isInteger(size)&&Number(size)>=12&&Number(size)<=20)) as Record<string,number>;
- const paddings=Object.fromEntries(Object.entries(saved.paddings&&typeof saved.paddings==='object'?saved.paddings:{}).filter(([id,padding])=>defaults.order.includes(id)&&Number.isInteger(padding)&&[...spacingScale].includes(Number(padding)))) as Record<string,number>;
+ const paddings=Object.fromEntries(Object.entries(saved.paddings&&typeof saved.paddings==='object'?saved.paddings:{}).filter(([id,padding])=>defaults.order.includes(id)&&Number.isInteger(padding)&&spacingScale.some(value=>value===Number(padding)))) as Record<string,number>;
  const oldPinned=isStatScreen(group)&&!order.some(id=>id.startsWith('stat:'))?defaults.order.filter(id=>id.startsWith('stat:')):[];
  return {order:[...new Set([...oldPinned,...order,...defaults.order])],hidden:[...new Set(hidden)],sizes,heights,fontSizes,paddings};
 }
