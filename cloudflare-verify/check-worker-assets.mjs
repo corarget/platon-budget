@@ -98,7 +98,7 @@ try {
         viewport.document.body.innerHTML = '<section class="entry-composer"><header class="entry-composer-title">Записать расход</header></section>';
         viewport.eval(appearanceJs);
         const title = viewport.document.querySelector(".entry-composer-title");
-        assert.equal(viewport.getComputedStyle(title).borderRadius, "17px", `rounded expense title at ${width}px`);
+        assert.equal(viewport.getComputedStyle(title).borderRadius, "12px", `control radius token at ${width}px`);
       } finally {
         await viewport.happyDOM.close();
       }
