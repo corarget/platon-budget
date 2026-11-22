@@ -2,9 +2,8 @@ import {useEffect,useState,type ReactNode} from 'react';
 import {ChartNoAxesCombined,Clock3,LayoutDashboard,MoreHorizontal,Settings,ShoppingCart,Target,Wallet,X} from 'lucide-react';
 import {splitNavigation,subscribeLayouts,visibleItems} from './personalization';
 import {InlineLayoutProvider,useInlineLayout} from './inline-layout';
-import InlineCustomizer,{WidgetToolbar} from './InlineCustomizer';
+import InlineCustomizer,{CustomizeScreenButton,WidgetToolbar} from './InlineCustomizer';
 import TrackerDialog from './TrackerDialog';
-import {useWidgetHold} from './WidgetGesture';
 import {settingsHref} from './tracker-route';
 import type {StatSource} from './stat-cards';
 
@@ -42,7 +41,6 @@ function NavigationLink({id,page,siblings,onNavigate,onClose,compact=false}:{id:
 export default function TrackerShell({page,onNavigate,children,statSource,settingsOpen}:{page:string;onNavigate:(section:string)=>void;children:ReactNode;statSource:StatSource;settingsOpen:boolean}) {
  const [editing,setEditing]=useState(false);
  const [moreOpen,setMoreOpen]=useState(false);
- const hold=useWidgetHold(!editing,()=>setEditing(true));
  const [,refresh]=useState(0);
  useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
  const {primary,secondary}=splitNavigation(visibleItems('navigation'));
@@ -64,7 +62,7 @@ export default function TrackerShell({page,onNavigate,children,statSource,settin
 
  return <InlineLayoutProvider editing={editing}>
   <InlineCustomizer page={page} editing={editing} onEditingChange={setEditing} statSource={statSource}>
-  <div className="ledger-shell" data-layout-editing={editing||undefined} {...hold}
+  <div className="ledger-shell" data-layout-editing={editing||undefined}
    onKeyDown={event=>{
     if(editing&&event.key==='Escape'&&!document.querySelector('dialog[open]'))setEditing(false);
    }}>
@@ -72,14 +70,14 @@ export default function TrackerShell({page,onNavigate,children,statSource,settin
     <a className="ledger-brand" href="#overview" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)onNavigate('overview')}} aria-label="Platon, обзор">
      <strong>platon<span>.</span></strong>
     </a>
-    <div className="tracker-mobile-settings">{settingsButton}</div>
+    <div className="tracker-mobile-settings"><CustomizeScreenButton label="Настроить"/>{settingsButton}</div>
     <nav className="ledger-nav" aria-label="Разделы трекера">
      {primary.map(id=><div className="ledger-nav-item" key={id}>{navLink(id)}</div>)}
      {moreButton&&<div className="ledger-nav-item">{moreButton}</div>}
     </nav>
    </aside>
    <main className="ledger-content">
-    <div className="tracker-topbar">{settingsButton}</div>
+    <div className="tracker-topbar"><CustomizeScreenButton/>{settingsButton}</div>
     <WidgetToolbar/>
     {children}
    </main>

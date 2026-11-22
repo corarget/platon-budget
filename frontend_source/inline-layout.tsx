@@ -1,9 +1,11 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
-import {ArrowDown,ArrowUp,ChevronDown,ChevronRight,EyeOff,X} from 'lucide-react';
+import {ArrowDown,ArrowUp,EyeOff,RotateCcw,X} from 'lucide-react';
 import {
  canHide,canMoveItem,canResizeItem,getLayout,layoutEntries,layoutScreens,moveWidget,readLayouts,saveLayouts,subscribeLayouts,
- type CardSize, type Group, type Layout,
+ type CardSize,type Group,type Layout,
 } from './personalization';
+import {isWidgetGroup} from './personalization';
+import {readAppearance} from './appearance';
 
 type PickerState={group:Group;id:string;available:string[]};
 type InlineLayoutContextValue={
@@ -14,15 +16,17 @@ type InlineLayoutContextValue={
  hiddenTitle:string;
 };
 const InlineLayoutContext=createContext<InlineLayoutContextValue>({editing:false,openPicker:()=>{},hideWidget:()=>{},undo:()=>{},hiddenTitle:''});
-const sizeChoices:{id:CardSize;label:string;description:string}[]=[
- {id:'auto',label:'Авто',description:'По умолчанию'},
- {id:'quarter',label:'¼',description:'Узкая карточка'},
- {id:'third',label:'⅓',description:'Треть строки'},
- {id:'half',label:'½',description:'Половина строки'},
- {id:'two-thirds',label:'⅔',description:'Две трети строки'},
- {id:'three-quarters',label:'¾',description:'Широкая карточка'},
- {id:'full',label:'100%',description:'Вся строка'},
+
+const sizeChoices:{id:CardSize;label:string;percent:number}[]=[
+ {id:'auto',label:'Авто',percent:50},
+ {id:'quarter',label:'25%',percent:25},
+ {id:'third',label:'33%',percent:33},
+ {id:'half',label:'50%',percent:50},
+ {id:'two-thirds',label:'67%',percent:67},
+ {id:'three-quarters',label:'75%',percent:75},
+ {id:'full',label:'100%',percent:100},
 ];
+const heightLabels=['Обычная','Чуть выше','Средняя','Высокая','Очень высокая'];
 
 function groupLabel(group:Group){
  return layoutScreens.flatMap<readonly [Group,string]>(screen=>screen.groups)
@@ -52,35 +56,16 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
   const next=readLayouts();
   next[group]=layout;
   const saved=saveLayouts(next);
-  setMessage(saved?'':'Не удалось сохранить изменения. Попробуй ещё раз.');
+  setMessage(saved?'':'Не получилось сохранить. Изменения остались прежними.');
   return saved;
- }
- function replace(nextId:string){
-  if(!picker)return;
-  const {group,id}=picker;
-  if(nextId===id){setPicker(null);return}
-  const layout=getLayout(group);
-  const order=[...layout.order];
-  const from=order.indexOf(id),to=order.indexOf(nextId);
-  if(from<0||to<0)return;
-  const hidden=new Set(layout.hidden);
-  const sizes={...(layout.sizes||{})};
-  if(hidden.has(nextId)&&!canHide(group,id))return;
-  [order[from],order[to]]=[order[to],order[from]];
-  if(hidden.delete(nextId))hidden.add(id);
-  const currentSize=sizes[id],nextSize=sizes[nextId];
-  if(nextSize===undefined)delete sizes[id];else sizes[id]=nextSize;
-  if(currentSize===undefined)delete sizes[nextId];else sizes[nextId]=currentSize;
-  const heights={...(layout.heights||{})},currentHeight=heights[id],nextHeight=heights[nextId];
-  if(nextHeight===undefined)delete heights[id];else heights[id]=nextHeight;
-  if(currentHeight===undefined)delete heights[nextId];else heights[nextId]=currentHeight;
-  if(save(group,{...layout,order,hidden:[...hidden],sizes,heights}))setPicker(null);
  }
  function move(delta:number){
   if(!picker)return;
   const {group,id}=picker,layout=getLayout(group);
   const movable=layout.order.filter(item=>picker.available.includes(item)&&!layout.hidden.includes(item)&&canMoveItem(group,item));
-  const next=moveWidget(group,layout,picker.available,id,movable[movable.indexOf(id)+delta]);
+  const target=movable[movable.indexOf(id)+delta];
+  if(!target)return;
+  const next=moveWidget(group,layout,picker.available,id,target);
   if(next!==layout)save(group,next);
  }
  function hideWidget(group:Group,id:string){
@@ -101,82 +86,148 @@ export function InlineLayoutProvider({editing,children}:{editing:boolean;childre
  }
  function setSize(size:CardSize){
   if(!picker||!canResizeItem(picker.group,picker.id))return;
-  const layout=getLayout(picker.group);
-  const sizes={...(layout.sizes||{})};
+  const layout=getLayout(picker.group),sizes={...(layout.sizes||{})};
   if(size==='auto')delete sizes[picker.id];else sizes[picker.id]=size;
   save(picker.group,{...layout,sizes});
  }
  function setHeight(height:number){
-  if(!picker||!canResizeItem(picker.group,picker.id))return;
+  if(!picker||!isWidgetGroup(picker.group))return;
   const layout=getLayout(picker.group),heights={...(layout.heights||{})};
   if(height<=1)delete heights[picker.id];else heights[picker.id]=Math.min(5,Math.max(1,height));
   save(picker.group,{...layout,heights});
+ }
+ function setFontSize(size:number){
+  if(!picker||!isWidgetGroup(picker.group))return;
+  const layout=getLayout(picker.group),fontSizes={...(layout.fontSizes||{})};
+  if(size===readAppearance().fontSize)delete fontSizes[picker.id];else fontSizes[picker.id]=size;
+  save(picker.group,{...layout,fontSizes});
+ }
+ function setPadding(padding:number){
+  if(!picker||!isWidgetGroup(picker.group))return;
+  const layout=getLayout(picker.group),paddings={...(layout.paddings||{})};
+  if(padding===Math.round(readAppearance().spacing*1.05))delete paddings[picker.id];else paddings[picker.id]=padding;
+  save(picker.group,{...layout,paddings});
+ }
+ function resetCard(){
+  if(!picker||!isWidgetGroup(picker.group))return;
+  const layout=getLayout(picker.group);
+  const sizes={...(layout.sizes||{})},heights={...(layout.heights||{})};
+  const fontSizes={...(layout.fontSizes||{})},paddings={...(layout.paddings||{})};
+  delete sizes[picker.id];delete heights[picker.id];delete fontSizes[picker.id];delete paddings[picker.id];
+  save(picker.group,{...layout,sizes,heights,fontSizes,paddings});
  }
 
  const value={editing,openPicker,hideWidget,undo,hiddenTitle:lastHidden&&getLayout(lastHidden.group).hidden.includes(lastHidden.id)?lastHidden.title:''};
  const layout=picker?getLayout(picker.group):null;
  const groupItems=picker?layoutEntries(picker.group):[];
  const label=picker?(groupItems.find(([key])=>key===picker.id)?.[1]??picker.id):'';
- const options=picker&&layout?layout.order.filter(id=>
-  id!==picker.id&&picker.available.includes(id)&&canMoveItem(picker.group,picker.id)&&
-  canMoveItem(picker.group,id)&&(!layout.hidden.includes(id)||canHide(picker.group,picker.id))):[];
- const movable=layout&&picker?layout.order.filter(id=>picker.available.includes(id)&&!layout.hidden.includes(id)&&canMoveItem(picker.group,id)):[];
- const position=picker&&movable?movable.indexOf(picker.id):-1;
+ const movable=layout&&picker?layout.order.filter(item=>picker.available.includes(item)&&!layout.hidden.includes(item)&&canMoveItem(picker.group,item)):[];
+ const position=picker?movable.indexOf(picker.id):-1;
  const currentSize=layout&&picker?(layout.sizes?.[picker.id]??'auto'):'auto';
+ const appearance=readAppearance();
+ const defaultFontSize=appearance.fontSize;
+ const defaultPadding=Math.round(appearance.spacing*1.05);
+ const currentFontSize=layout&&picker?(layout.fontSizes?.[picker.id]??defaultFontSize):defaultFontSize;
+ const currentPadding=layout&&picker?(layout.paddings?.[picker.id]??defaultPadding):defaultPadding;
  const currentHeight=layout&&picker?(layout.heights?.[picker.id]??1):1;
+ const previewWidth=sizeChoices.find(item=>item.id===currentSize)?.percent??50;
+ const canEditAppearance=!!picker&&isWidgetGroup(picker.group);
+ const canEditWidth=!!picker&&canResizeItem(picker.group,picker.id);
+ const hasOverrides=!!(picker&&layout&&(layout.sizes?.[picker.id]||layout.heights?.[picker.id]||layout.fontSizes?.[picker.id]||layout.paddings?.[picker.id]));
 
  return <InlineLayoutContext.Provider value={value}>
   {children}
   {editing&&picker&&layout&&<dialog ref={dialog} className="inline-picker-sheet" aria-labelledby="inline-picker-title"
    onCancel={event=>{event.preventDefault();setPicker(null)}}
-   onClick={event=>{if(event.target===event.currentTarget){
-    const {left,right,top,bottom}=event.currentTarget.getBoundingClientRect();
+   onClick={event=>{
+    if(event.target!==event.currentTarget)return;
+    const {left,top,right,bottom}=event.currentTarget.getBoundingClientRect();
     if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)setPicker(null);
-   }}}>
+   }}>
    <div className="inline-picker-handle"/>
    <header className="inline-picker-heading">
-    <div><span>{groupLabel(picker.group)}</span><h2 id="inline-picker-title">{label}</h2></div>
-    <button type="button" className="inline-picker-close" aria-label="Закрыть" autoFocus onClick={()=>setPicker(null)}><X size={18}/></button>
+    <div><span>НАСТРОЙКА ЭКРАНА</span><h2 id="inline-picker-title">{label}</h2>
+     <p>Меняй параметры и сразу смотри результат.</p></div>
+    <button type="button" className="inline-picker-close" aria-label="Закрыть" autoFocus onClick={()=>setPicker(null)}><X size={19}/></button>
    </header>
 
-   <section className="inline-picker-section">
-    <div className="inline-picker-section-heading"><div><h3>Положение</h3><p>{position>=0?'Блок '+(position+1)+' из '+movable.length:'Этот блок закреплён на своём месте'}</p></div></div>
-    <div className="inline-picker-position">
-     <button type="button" disabled={position<=0} onClick={()=>move(-1)}><ArrowUp size={17}/> Переместить выше</button>
-     <button type="button" disabled={position<0||position>=movable.length-1} onClick={()=>move(1)}><ArrowDown size={17}/> Переместить ниже</button>
-    </div>
-   </section>
+   <div className="inline-picker-content">
+    {canEditAppearance&&<section className="inline-picker-preview" aria-live="polite">
+     <div className="inline-picker-section-heading"><div><h3>Вот так будет выглядеть</h3><p>Предпросмотр меняется вместе с настройками</p></div></div>
+     <div className="inline-picker-preview-stage">
+      <div className="inline-picker-preview-card" style={{
+       width:previewWidth+'%',fontSize:currentFontSize+'px',padding:currentPadding+'px',
+       minHeight:(104+(currentHeight-1)*20)+'px',
+      }}>
+       <span>МОИ РАСХОДЫ</span><strong>128,50 BYN</strong><small>За последние 7 дней</small>
+       <i aria-hidden="true"/>
+      </div>
+     </div>
+     <small className="inline-picker-preview-note">На телефоне карточки автоматически занимают всю ширину.</small>
+    </section>}
 
-   {canResizeItem(picker.group,picker.id)&&<section className="inline-picker-section">
-    <div className="inline-picker-section-heading"><div><h3>Размер карточки</h3><p>На компьютере меняется ширина, на телефоне — высота и порядок.</p></div></div>
-    <div className="inline-picker-size">
-     {sizeChoices.map(choice=><button type="button" key={choice.id} aria-pressed={currentSize===choice.id} onClick={()=>setSize(choice.id)}>
-      <strong>{choice.label}</strong><small>{choice.description}</small>
-     </button>)}
-    </div>
-    <label className="inline-picker-height"><span><strong>Высота</strong><b>{currentHeight===1?'Авто':currentHeight+' уровня'}</b></span>
-     <input type="range" min={1} max={5} step={1} value={currentHeight} aria-label="Высота карточки" onChange={event=>setHeight(Number(event.target.value))}/>
-     <small>Потяни нижний угол карточки, чтобы изменить размер прямо на экране.</small>
-    </label>
-   </section>}
+    {canEditWidth&&<section className="inline-picker-section">
+     <div className="inline-picker-section-heading"><div><h3>Ширина карточки</h3><p>Выбери, сколько места она займёт на компьютере</p></div></div>
+     <div className="inline-picker-width-grid">
+      {sizeChoices.map(choice=><button type="button" key={choice.id} className="inline-picker-width-choice"
+       aria-pressed={currentSize===choice.id} onClick={()=>setSize(choice.id)}>
+       <span className="inline-picker-width-track"><i style={{width:choice.percent+'%'}}/></span>
+       <strong>{choice.label}</strong>
+       <small>{choice.id==='auto'?'Стандартно':choice.id==='full'?'Вся строка':'Ширина'}</small>
+      </button>)}
+     </div>
+    </section>}
 
-   {!!options.length&&<details className="inline-picker-advanced">
-    <summary><span><strong>Заменить этот блок</strong><small>Поменять его местами с другим блоком</small></span><ChevronDown size={17}/></summary>
-    <div className="inline-picker-options">
-     {options.map(id=>{
-      const optionLabel=groupItems.find(([key])=>key===id)?.[1]??id;
-      const isHidden=layout.hidden.includes(id);
-      return <button type="button" key={id} className="inline-picker-option" onClick={()=>replace(id)}>
-       <span><b>{optionLabel}</b><small>{isHidden?'Скрытый блок':'Поменять местами'}</small></span>
-       <ChevronRight size={17} aria-hidden="true"/>
-      </button>;
-     })}
-    </div>
-   </details>}
-   {message&&<p className="inline-picker-error" role="alert">{message}</p>}
+    {canEditAppearance&&<section className="inline-picker-section">
+     <div className="inline-picker-section-heading"><div><h3>Размер текста</h3><p>Сделай подписи и цифры удобными для чтения</p></div>
+      <output>{currentFontSize} px</output></div>
+     <label className="inline-picker-range">
+      <span><small>Меньше</small><small>Больше</small></span>
+      <input type="range" min={12} max={20} step={1} value={currentFontSize}
+       aria-label="Размер текста карточки" aria-valuetext={currentFontSize+' пикселей'}
+       onChange={event=>setFontSize(Number(event.target.value))}/>
+     </label>
+    </section>}
+
+    {canEditAppearance&&<section className="inline-picker-section">
+     <div className="inline-picker-section-heading"><div><h3>Внутренние отступы</h3><p>Сколько свободного места оставить внутри карточки</p></div>
+      <output>{currentPadding} px</output></div>
+     <label className="inline-picker-range">
+      <span><small>Плотнее</small><small>Свободнее</small></span>
+      <input type="range" min={12} max={32} step={1} value={currentPadding}
+       aria-label="Внутренние отступы карточки"
+       onChange={event=>setPadding(Number(event.target.value))}/>
+     </label>
+    </section>}
+
+    {canEditAppearance&&<section className="inline-picker-section">
+     <div className="inline-picker-section-heading"><div><h3>Высота карточки</h3><p>Если внутри тесно, сделай карточку выше</p></div>
+      <output>{heightLabels[currentHeight-1]}</output></div>
+     <label className="inline-picker-range">
+      <span><small>Обычная</small><small>Выше</small></span>
+      <input type="range" min={1} max={5} step={1} value={currentHeight}
+       aria-label="Высота карточки" onChange={event=>setHeight(Number(event.target.value))}/>
+     </label>
+    </section>}
+
+    {position>=0&&movable.length>1&&<section className="inline-picker-section">
+     <div className="inline-picker-section-heading"><div><h3>Положение</h3><p>Поставь карточку выше или ниже</p></div>
+      <output>{position+1} из {movable.length}</output></div>
+     <div className="inline-picker-position">
+      <button type="button" disabled={position<=0} onClick={()=>move(-1)}><ArrowUp size={17}/> Выше</button>
+      <button type="button" disabled={position>=movable.length-1} onClick={()=>move(1)}><ArrowDown size={17}/> Ниже</button>
+     </div>
+    </section>}
+
+    {message&&<p className="inline-picker-error" role="alert">{message}</p>}
+   </div>
+
    <footer className="inline-picker-footer">
+    {canEditAppearance&&<button type="button" className="inline-picker-reset" disabled={!hasOverrides} onClick={resetCard}>
+     <RotateCcw size={15}/> Вернуть как было
+    </button>}
     <button type="button" className="inline-picker-hide" disabled={!canHide(picker.group,picker.id)}
-     onClick={()=>hideWidget(picker.group,picker.id)}><EyeOff size={16}/> Убрать блок с экрана</button>
+     onClick={()=>hideWidget(picker.group,picker.id)}><EyeOff size={16}/> Убрать карточку</button>
    </footer>
   </dialog>}
  </InlineLayoutContext.Provider>;

@@ -20,7 +20,7 @@ export function LayoutItems<G extends Group>({group,items,extra,onSelect}:{
  extra?:Record<string,ReactNode>;
  onSelect?:(id:string)=>boolean;
 }) {
- const {editing,openPicker,hideWidget}=useInlineLayout();
+ const {editing,openPicker}=useInlineLayout();
  const [,refresh]=useState(0);
  useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
  const layout=getLayout(group);
@@ -34,35 +34,45 @@ export function LayoutItems<G extends Group>({group,items,extra,onSelect}:{
   if(!available.includes(id))return null;
   const label=layoutEntries(group).find(([key])=>key===id)?.[1]??id;
   const height=layout.heights?.[id]??1;
-  const select=()=>{if(!onSelect?.(id))openPicker(group,id,available)};
+  const fontSize=layout.fontSizes?.[id];
+  const padding=layout.paddings?.[id];
+  const style={
+   ...(height>1?{'--inline-card-min-height':(160+(height-1)*72)+'px'}:{}),
+   ...(fontSize?{
+    '--text-size':fontSize+'px',
+    '--ui-label':Math.max(12,fontSize-1)+'px',
+    '--ui-control':fontSize+'px',
+    fontSize:fontSize+'px',
+   }:{}),
+   ...(padding?{'--card-pad':padding+'px'}:{}),
+  } as CSSProperties;
   const target:LayoutTarget={
    'data-inline-group':group,
    'data-inline-item':id,
    'data-inline-size':layout.sizes?.[id],
    'data-inline-height':height>1?String(height):undefined,
-   style:height>1?{'--inline-card-min-height':`${160+(height-1)*72}px`} as CSSProperties:undefined,
+   style:Object.keys(style).length?style:undefined,
    'data-inline-editable':editing?'true':undefined,
   };
   if(editing)Object.assign(target,{
    tabIndex:0,
    'aria-haspopup':'dialog',
-   'aria-label':'Настроить поле: '+label,
+   'aria-label':'Настроить карточку: '+label,
    onClickCapture(event:React.MouseEvent<HTMLElement>){
     if(!(event.target instanceof Element)||event.target.closest('[data-widget-controls]')||event.target.closest('[data-inline-editable]')!==event.currentTarget)return;
     event.preventDefault();
     event.stopPropagation();
-    select();
+    if(!onSelect?.(id))openPicker(group,id,available);
    },
    onKeyDownCapture(event:React.KeyboardEvent<HTMLElement>){
     if(!(event.target instanceof Element)||event.target.closest('[data-widget-controls]')||event.target.closest('[data-inline-editable]')!==event.currentTarget)return;
     if(event.key!=='Enter'&&event.key!==' ')return;
     event.preventDefault();
     event.stopPropagation();
-    select();
+    if(!onSelect?.(id))openPicker(group,id,available);
    },
   });
-  const controls=editing&&isWidgetGroup(group)?<WidgetControls group={group} id={id} title={label} available={available}
-   open={()=>openPicker(group,id,available)} hide={()=>hideWidget(group,id)}/>:undefined;
+  const controls=editing&&isWidgetGroup(group)?<WidgetControls title={label} open={()=>openPicker(group,id,available)}/>:undefined;
   if(isValidElement<LayoutTarget>(content)&&typeof content.type==='string'){
    if(target.style)target.style={...(content.props.style??{}),...target.style};
    if(controls&&['section','article','div'].includes(content.type)){

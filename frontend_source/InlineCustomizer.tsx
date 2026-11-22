@@ -33,16 +33,16 @@ export function WidgetToolbar(){
  if(!editor?.editing)return null;
  return <div className="widget-toolbar">
   <div className="widget-toolbar-copy">
-   <span className="widget-toolbar-kicker">РЕЖИМ РЕДАКТИРОВАНИЯ</span>
-   <strong>Настрой этот экран</strong>
-   <p>Тяни «Переместить», чтобы менять порядок. Потяни нижний угол карточки, чтобы изменить её размер.</p>
+   <span className="widget-toolbar-kicker">НАСТРОЙКА ЭКРАНА</span>
+   <strong>Выбери карточку, которую хочешь изменить</strong>
+   <p>Нажми на карточку или на кнопку «Настроить». Размер, текст и отступы откроются в отдельном окне.</p>
   </div>
   <div className="widget-toolbar-actions">
    <button type="button" className="secondary" onClick={editor.add}><Plus size={17} aria-hidden="true"/> Добавить блок</button>
-   <button type="button" className="quiet" onClick={editor.appearance}>Оформление</button>
+   <button type="button" className="quiet" onClick={editor.appearance}>Общий дизайн</button>
    <button type="button" className="primary widget-done" onClick={editor.finish}><Check size={16} aria-hidden="true"/> Готово</button>
   </div>
-  {hiddenTitle&&<div className="widget-undo" role="status"><span>Скрыт блок «{hiddenTitle}»</span>
+  {hiddenTitle&&<div className="widget-undo" role="status"><span>Скрыта карточка «{hiddenTitle}»</span>
    <button type="button" className="quiet" onClick={undo}><RotateCcw size={15} aria-hidden="true"/> Вернуть</button></div>}
  </div>;
 }

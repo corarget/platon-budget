@@ -1,5 +1,5 @@
 import {settingsHref} from './tracker-route';
-import {CustomizeScreenButton,useBoardWidgets} from './InlineCustomizer';
+import {useBoardWidgets} from './InlineCustomizer';
 import {useState,type ReactNode} from 'react';
 import {CalendarDays,Clock3,Plus,ShoppingCart,Wallet} from 'lucide-react';
 import {cents,money,currencyLabel,parseAmount,readPreference,today,type Data,type Tx} from './domain';
@@ -141,7 +141,7 @@ export default function Overview({budget,hours,shoppingCount,addExpense,pending,
  return <div className={'overview finance-overview'+(compact?' is-compact':'')}>
   <header className="overview-heading finance-heading">
    <div><LayoutItems group="overviewHeader" items={{date:<time dateTime={date}><CalendarDays size={16}/>{fullDate.format(new Date())}</time>}}/><h1>Обзор</h1></div>
-   <div className="screen-actions"><CustomizeScreenButton/><LayoutItems group="overviewHeader" items={{add:<a className="primary finance-add" href="#money/entry"><Plus size={18} aria-hidden="true"/>Расход</a>}}/></div>
+   <div className="screen-actions"><LayoutItems group="overviewHeader" items={{add:<a className="primary finance-add" href="#money/entry"><Plus size={18} aria-hidden="true"/>Расход</a>}}/></div>
   </header>
   {empty?<p className="empty">Все карточки обзора скрыты.</p>:<div className="overview-metrics finance-top finance-secondary">
    <LayoutItems group="overview" items={cards} {...widgets}/>
