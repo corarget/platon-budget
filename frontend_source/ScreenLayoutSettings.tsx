@@ -19,7 +19,7 @@ const sizes:{id:CardSize;label:string}[]=[
 const fontSizes=Array.from({length:9},(_,index)=>index+12);
 const paddingValues=[...spacingScale];
 const heights=[
- {value:1,label:'Авто'},{value:2,label:'Чуть выше'},{value:3,label:'Средняя'},
+ {value:1,label:'Обычная'},{value:2,label:'Чуть выше'},{value:3,label:'Средняя'},
  {value:4,label:'Высокая'},{value:5,label:'Очень высокая'},
 ];
 
