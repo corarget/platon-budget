@@ -1,4 +1,5 @@
-import { authenticated, connect, sessionKey } from "./auth.mjs";
+import { authenticated, authenticatedMaster, connect, sessionKey } from "./auth.mjs";
+import { handleShareLink } from "./share-link.mjs";
 import { sealToken } from "./token.mjs";
 import { setupPage } from "./setup-page.mjs";
 import { handleHours } from "./hours.mjs";
@@ -12,7 +13,7 @@ import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
 const shell = new Set(["/", "/index", "/index.html"]);
-const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings", "/api/ui-settings"]);
+const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings", "/api/ui-settings", "/api/share-link"]);
 const MAX_UI_SETTINGS_BYTES = 96_000;
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -156,7 +157,7 @@ export default {
       const key = await sessionKey(accessKey);
       if (path === "/connect") return await connect(request, accessKey, key, env.DB);
 
-      if (!await authenticated(request, key)) {
+      if (!await authenticated(request, key, env.DB)) {
         return shell.has(path) || setup || shopping || devices ? redirectToConnect() : json({ error: "Открой трекер через личную ссылку." }, 401);
       }
       if (setup) {
@@ -170,6 +171,10 @@ export default {
         return shopping ? shoppingPage(request.method) : devicesPage();
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
+      if (path === "/api/share-link") {
+        if (!await authenticatedMaster(request, key)) return json({ error: "Только владелец может управлять ссылкой доступа." }, 403);
+        return await handleShareLink(request, env.DB, accessKey);
+      }
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
       if (path === "/api/ui-settings") return await handleUiSettings(request, env.DB);
       if (path === "/api/devices/pair") {
