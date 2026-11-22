@@ -173,6 +173,20 @@ button, input, select, textarea, summary, [role="button"] {
   min-height: 2.75rem;
 }
 
+button:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+summary, [role="button"] {
+  min-height: 2.75rem !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select, textarea {
+  min-height: 2.75rem !important;
+}
+
+button:has(> svg:only-child) {
+  min-width: 2.75rem;
+}
+
 button, input, select, textarea {
   font-family: inherit;
   font-size: var(--type-body-size);
