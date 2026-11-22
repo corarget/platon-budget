@@ -218,3 +218,17 @@ html:has(.inline-picker-sheet[open]) {overflow:hidden}
  .finance-journal .history-actions {grid-column:auto}
  .finance-journal .journal-day {padding:0 12px 8px}
 }
+
+/* A compact reading width that leaves room for cards on laptop screens. */
+@media(min-width:761px) {
+ .ledger-shell {--nav-width:188px}
+ .ledger-content {padding:16px 24px 40px}
+ .ledger-sidebar {padding:16px 12px}
+ .ledger-nav {margin-top:16px}
+ .overview-heading,.workspace-heading,.extended-heading {margin-bottom:16px}
+}
+@media(max-width:760px) {
+ .ledger-content {padding:12px 12px 88px}
+ .overview-heading,.workspace-heading,.extended-heading {margin-bottom:12px}
+ .screen-layout-preview-grid {grid-template-columns:minmax(0,1fr)}
+}

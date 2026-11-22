@@ -37,7 +37,7 @@ export const layoutGroups = {
  shopping:items(['list','Список покупок'],['summary','Сводка корзины']),
  shoppingList:items(['count','Счётчик покупок']),
  shoppingSummary:items(['total','Стоимость корзины'],['left','Осталось купить']),
- settings:items(['appearance','Внешний вид'],['budget','Бюджет'],['payments','Apple Pay'],['personalization','Поведение'],['data','Данные']),
+ settings:items(['appearance','Оформление'],['budget','Бюджет'],['payments','Apple Pay'],['data','Данные']),
  budgetSettings:items(['salary','Зарплата'],['finance','План до зарплаты'],['limits','Категории и лимиты']),
 } as const;
 

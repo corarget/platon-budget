@@ -5,7 +5,9 @@ import {Check,ChevronDown,Monitor,Moon,Plus,RotateCcw,Sun,Wallet} from 'lucide-r
 import {
  accents,appearanceKey,defaultAppearance,isColor,maxFontSize,minFontSize,readAppearance,saveAppearance,type Appearance,
 } from './appearance';
-import {currencyLabel,money} from './domain';
+import ScreenLayoutSettings from './ScreenLayoutSettings';
+import DashboardSettings from './DashboardSettings';
+import type {StatSource} from './stat-cards';
 
 const themes=[
  {id:'light',label:'Светлая',description:'Светлый фон',Icon:Sun},
@@ -25,7 +27,7 @@ const corners=[
  {id:'rounded',label:'Скруглённо'},
 ] as const;
 
-export default function AppearanceSettings(){
+export default function AppearanceSettings({statSource}:{statSource:StatSource}){
  const colorId=useId();
  const [settings,setSettings]=useState(readAppearance);
  const [sync,setSync]=useState(getUiSyncStatus);
@@ -86,31 +88,7 @@ export default function AppearanceSettings(){
    {(sync.state==='offline'||sync.state==='error')&&<button type="button" className="quiet" onClick={syncUiSettingsNow} aria-label="Повторить синхронизацию"><RefreshCw size={15}/></button>}
   </div>
 
-  <figure className="appearance-preview">
-   <figcaption><span>Предпросмотр</span><small>Пример главного экрана</small></figcaption>
-   <div className="appearance-preview-app">
-    <header className="appearance-preview-header">
-     <span className="appearance-preview-mark"><Wallet size={17} aria-hidden="true"/></span>
-     <div><small>PLATON</small><strong>Мой бюджет</strong></div>
-     <span className="appearance-preview-dots">•••</span>
-    </header>
-    <div className="appearance-preview-balance">
-     <span>Доступно сегодня</span>
-     <strong>{money(128.5)} {currencyLabel()}</strong>
-     <div className="appearance-preview-progress"><i/></div>
-    </div>
-    <div className="appearance-preview-metrics">
-     <div><span>За неделю</span><strong>{money(284.6)} {currencyLabel()}</strong></div>
-     <div><span>За месяц</span><strong>{money(912.3)} {currencyLabel()}</strong></div>
-    </div>
-    <div className="appearance-preview-footer">
-     <div className="appearance-preview-chart" aria-hidden="true">
-      <i/><i/><i/><i/><i/><i/><i/>
-     </div>
-     <span className="appearance-preview-add"><Plus size={15} aria-hidden="true"/> Добавить расход</span>
-    </div>
-   </div>
-  </figure>
+  <ScreenLayoutSettings source={statSource}/>
 
   <section className="appearance-control-section">
    <div className="appearance-section-heading"><div><h3>Тема</h3><p>Выбери светлое или тёмное оформление</p></div></div>
@@ -153,7 +131,7 @@ export default function AppearanceSettings(){
      onChange={event=>changeSize(Number(event.target.value))}/>
     <span className="appearance-text-large">А</span>
    </div>
-   <div className="appearance-text-sample"><span>Так будет выглядеть текст</span><strong>Расходы за неделю · {money(284.6)} {currencyLabel()}</strong></div>
+   <div className="appearance-text-sample"><span>Так будет выглядеть текст</span><strong>Расходы за неделю</strong></div>
   </section>
 
   <section className="appearance-control-section">
@@ -184,6 +162,8 @@ export default function AppearanceSettings(){
     </div>
    </div>
   </section>
+
+  <details className="appearance-advanced"><summary><span><strong>Поведение и данные</strong><small>Начальная страница, форматы и уведомления</small></span><ChevronDown size={18}/></summary><DashboardSettings/></details>
 
   <details className="appearance-advanced">
    <summary><span><strong>Дополнительные настройки</strong><small>Шрифт, ширина страницы, меню и анимации</small></span><ChevronDown size={18}/></summary>

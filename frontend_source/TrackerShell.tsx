@@ -1,11 +1,9 @@
 import {useEffect,useState,type ReactNode} from 'react';
 import {ChartNoAxesCombined,Clock3,LayoutDashboard,MoreHorizontal,Settings,ShoppingCart,Target,Wallet,X} from 'lucide-react';
 import {splitNavigation,subscribeLayouts,visibleItems} from './personalization';
-import {InlineLayoutProvider,useInlineLayout} from './inline-layout';
-import InlineCustomizer,{CustomizeScreenButton,WidgetToolbar} from './InlineCustomizer';
+import {useInlineLayout} from './inline-layout';
 import TrackerDialog from './TrackerDialog';
 import {settingsHref} from './tracker-route';
-import type {StatSource} from './stat-cards';
 
 const sections = [
  {id:'overview', title:'Обзор', href:'#overview', Icon:LayoutDashboard},
@@ -38,15 +36,14 @@ function NavigationLink({id,page,siblings,onNavigate,onClose,compact=false}:{id:
  </a>;
 }
 
-export default function TrackerShell({page,onNavigate,children,statSource,settingsOpen}:{page:string;onNavigate:(section:string)=>void;children:ReactNode;statSource:StatSource;settingsOpen:boolean}) {
- const [editing,setEditing]=useState(false);
+export default function TrackerShell({page,onNavigate,children,settingsOpen}:{page:string;onNavigate:(section:string)=>void;children:ReactNode;settingsOpen:boolean}) {
  const [moreOpen,setMoreOpen]=useState(false);
  const [,refresh]=useState(0);
  useEffect(()=>subscribeLayouts(()=>refresh(value=>value+1)),[]);
  const {primary,secondary}=splitNavigation(visibleItems('navigation'));
  const moreActive=secondary.some(id=>id===page);
 
- useEffect(()=>{setEditing(false);setMoreOpen(false)},[page]);
+ useEffect(()=>{setMoreOpen(false)},[page]);
 
  const navLink=(id:string,compact=false,onClose?:()=>void)=><NavigationLink
   id={id} page={page} siblings={compact?secondary:primary} compact={compact} onNavigate={onNavigate} onClose={onClose}
@@ -60,25 +57,19 @@ export default function TrackerShell({page,onNavigate,children,statSource,settin
   <Settings size={21} strokeWidth={1.8} aria-hidden="true"/>
  </button>;
 
- return <InlineLayoutProvider editing={editing}>
-  <InlineCustomizer page={page} editing={editing} onEditingChange={setEditing} statSource={statSource}>
-  <div className="ledger-shell" data-layout-editing={editing||undefined}
-   onKeyDown={event=>{
-    if(editing&&event.key==='Escape'&&!document.querySelector('dialog[open]'))setEditing(false);
-   }}>
+ return <div className="ledger-shell">
    <aside className="ledger-sidebar">
     <a className="ledger-brand" href="#overview" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)onNavigate('overview')}} aria-label="Platon, обзор">
      <strong>platon<span>.</span></strong>
     </a>
-    <div className="tracker-mobile-settings"><CustomizeScreenButton label="Настроить"/>{settingsButton}</div>
+    <div className="tracker-mobile-settings">{settingsButton}</div>
     <nav className="ledger-nav" aria-label="Разделы трекера">
      {primary.map(id=><div className="ledger-nav-item" key={id}>{navLink(id)}</div>)}
      {moreButton&&<div className="ledger-nav-item">{moreButton}</div>}
     </nav>
    </aside>
    <main className="ledger-content">
-    <div className="tracker-topbar"><CustomizeScreenButton/>{settingsButton}</div>
-    <WidgetToolbar/>
+    <div className="tracker-topbar">{settingsButton}</div>
     {children}
    </main>
    <nav className="mobile-nav" aria-label="Основные разделы">
@@ -94,7 +85,5 @@ export default function TrackerShell({page,onNavigate,children,statSource,settin
      {secondary.map(id=><div key={id}>{navLink(id,true,()=>setMoreOpen(false))}</div>)}
     </div>
    </TrackerDialog>}
-  </div>
- </InlineCustomizer>
- </InlineLayoutProvider>;
+  </div>;
 }

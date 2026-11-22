@@ -106,7 +106,7 @@ export default function FreshApp({settingsOnly=false}:{settingsOnly?:boolean}={}
  const settingsDialog=settings!==null&&<Preferences key={settings} initialTab={settings} onClose={closeSettings} notice={notice} statSource={statSource} data={data} save={save} busy={busy} loading={budgetLoading} refreshBudget={load}/>;
  if(settingsOnly)return settingsDialog||null;
  return <>
-  <TrackerShell page={page} onNavigate={reopenSection} statSource={statSource} settingsOpen={settingsOpen}>
+  <TrackerShell page={page} onNavigate={reopenSection} settingsOpen={settingsOpen}>
    {settings===null&&notice}
    {page==='overview'&&<Overview budget={data} hours={hoursOverview} shoppingCount={shoppingCount} addExpense={addExpense} pending={new Set(jobs.map(job=>job.id))} onHistory={()=>{location.hash='money/history'}}/>}
    {(page==='analytics'||page==='planning')&&(data

@@ -1,6 +1,5 @@
-import InlineCustomizer,{CustomizeScreenButton,WidgetToolbar} from './InlineCustomizer';
 import {useRef,useState,type ReactNode} from 'react';
-import {ChevronLeft,ChevronRight,Database,Palette,SlidersHorizontal,Smartphone,Wallet,X} from 'lucide-react';
+import {ChevronLeft,ChevronRight,Database,Palette,Smartphone,Wallet,X} from 'lucide-react';
 import {today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
 import QuickDate from './QuickDate';
@@ -9,9 +8,7 @@ import BudgetLimits from './BudgetLimits';
 import ApplePaySettings from './ApplePaySettings';
 import AppearanceSettings from './AppearanceSettings';
 import FinanceSettings from './FinanceSettings';
-import DashboardSettings from './DashboardSettings';
 import {LayoutItems} from './LayoutItems';
-import {InlineLayoutProvider} from './inline-layout';
 import TrackerDialog from './TrackerDialog';
 import type {StatSource} from './stat-cards';
 
@@ -20,8 +17,7 @@ const sections=[
  {id:'budget',label:'Бюджет',description:'Зарплата, лимиты и резерв',Icon:Wallet},
  {id:'payments',label:'Apple Pay',description:'Импорт покупок с телефона',Icon:Smartphone},
  {id:'data',label:'Данные',description:'Подключения и резервные копии',Icon:Database},
- {id:'appearance',label:'Внешний вид',description:'Тема, цвет, карточки и текст',Icon:Palette},
- {id:'personalization',label:'Поведение',description:'Стартовая страница, вкладки и уведомления',Icon:SlidersHorizontal},
+ {id:'appearance',label:'Оформление',description:'Экраны, карточки, тема и поведение',Icon:Palette},
 ] as const;
 
 export default function Preferences({data,save,busy,loading,refreshBudget,initialTab,onClose,notice,statSource}:{
@@ -35,8 +31,7 @@ export default function Preferences({data,save,busy,loading,refreshBudget,initia
  notice:ReactNode;
  statSource:StatSource;
 }) {
- const [tab,setTab]=useState(initialTab);
- const [editing,setEditing]=useState(false);
+ const [tab,setTab]=useState(initialTab==='personalization'?'appearance':initialTab);
  const content=useRef<HTMLDivElement>(null);
  const heading=useRef<HTMLHeadingElement>(null);
  const [chosenDate,setOpeningDate]=useState<string>();
@@ -48,7 +43,6 @@ export default function Preferences({data,save,busy,loading,refreshBudget,initia
 
  function selectTab(next:string){
   setTab(next);
-  setEditing(false);
   content.current?.scrollTo(0,0);
   heading.current?.focus({preventScroll:true});
  }
@@ -62,8 +56,7 @@ export default function Preferences({data,save,busy,loading,refreshBudget,initia
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
 
- return <InlineLayoutProvider editing={editing}>
- <InlineCustomizer page="settings" editing={editing} onEditingChange={setEditing} onAppearance={()=>selectTab('appearance')} statSource={statSource}>
+ return <>
  <TrackerDialog id="tracker-settings" className="tracker-settings-dialog" labelledBy="tracker-settings-title" onClose={onClose}>
   <header className="tracker-dialog-heading">
    {selected&&<button type="button" className="tracker-icon-button" onClick={()=>selectTab('')} aria-label="Назад к настройкам">
@@ -72,10 +65,9 @@ export default function Preferences({data,save,busy,loading,refreshBudget,initia
    <h2 id="tracker-settings-title" ref={heading} tabIndex={-1}>{selected?.label??'Настройки'}</h2>
    <button type="button" className="tracker-icon-button" aria-label="Закрыть настройки" onClick={onClose}><X size={20} aria-hidden="true"/></button>
   </header>
-  <div className="tracker-settings-content" ref={content} data-layout-editing={editing||undefined}>
-  <div className={'settings-stack'+(activeTab==='budget'?' settings-stack-wide':'')}>
+  <div className="tracker-settings-content" ref={content}>
+  <div className={'settings-stack'+(activeTab==='budget'||activeTab==='appearance'?' settings-stack-wide':'')}>
   {notice}
-  <WidgetToolbar/>
   {!selected&&<nav className="settings-directory" aria-label="Разделы настроек">
    <LayoutItems group="settings" items={Object.fromEntries(sections.map(({id,label,description,Icon})=>[id,<button type="button" onClick={()=>selectTab(id)}
     className="settings-directory-row">
@@ -93,8 +85,7 @@ export default function Preferences({data,save,busy,loading,refreshBudget,initia
      }}/>
     </div>:<section className="panel"><p className="empty" role="status">{loading?'Загружаю бюджет…':'Данные бюджета пока недоступны.'}</p></section>)}
     {activeTab==='payments'&&<div className="settings-single"><ApplePaySettings refreshBudget={refreshBudget}/></div>}
-    {activeTab==='appearance'&&<AppearanceSettings/>}
-    {activeTab==='personalization'&&<div className="settings-single"><DashboardSettings/></div>}
+    {activeTab==='appearance'&&<AppearanceSettings statSource={statSource}/>}
     {activeTab==='data'&&<div className="settings-single">
      <section className="panel settings-data">
       <h2>Данные</h2>
@@ -139,10 +130,8 @@ export default function Preferences({data,save,busy,loading,refreshBudget,initia
      </section>
     </div>}
   </div>
-  {(!selected||activeTab==='budget')&&<div className="tracker-settings-customize"><CustomizeScreenButton label="Изменить расположение"/></div>}
   </div>
   </div>
  </TrackerDialog>
- </InlineCustomizer>
- </InlineLayoutProvider>;
+ </>;
 }

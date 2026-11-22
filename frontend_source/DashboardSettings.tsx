@@ -65,7 +65,6 @@ export default function DashboardSettings(){
     <label>Разделитель дробной части<select value={display.separator} onChange={event=>saveDisplay({...display,separator:event.target.value as DisplayPreferences['separator']})}><option value="comma">Запятая · 1 234,56</option><option value="dot">Точка · 1,234.56</option></select></label>
     <label>Знаков после запятой<select value={display.decimals} onChange={event=>saveDisplay({...display,decimals:Number(event.target.value) as 0|2})}><option value={2}>2 знака</option><option value={0}>Без копеек</option></select></label>
    </div>
-   <p className="hint">Пример: {new Intl.NumberFormat(display.separator==='dot'?'en-US':'ru-RU',{minimumFractionDigits:display.decimals,maximumFractionDigits:display.decimals}).format(1234.56*(display.currency==='BYN'?1:display.rate))} {display.currency}</p>
   </section>
   {message&&<p className="hint" role="status">{message}</p>}
  </div>;
