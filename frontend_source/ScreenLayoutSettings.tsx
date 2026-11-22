@@ -4,7 +4,6 @@ import {
  canHide,canMoveItem,canResizeItem,defaultLayout,getLayout,isWidgetGroup,layoutEntries,layoutScreens,
  moveWidget,readLayouts,saveLayouts,subscribeLayouts,type CardSize,type Group,type LayoutScreen,
 } from './personalization';
-import {readAppearance} from './appearance';
 import {isStatScreen,readStatLayouts,statIdFromWidget,subscribeStatCards,writeStatCards,type StatCard,type StatSource} from './stat-cards';
 import StatDesigner from './StatDesigner';
 
@@ -13,7 +12,6 @@ const mainGroup:Partial<Record<LayoutScreen,Group>>={
 };
 const names:Partial<Record<Group,string>>={moneyEntry:'Запись расходов',moneyReport:'Статистика расходов',hoursEntry:'Запись часов',hoursReport:'Статистика часов'};
 const sizes:{id:CardSize;label:string}[]=[{id:'auto',label:'Авто'},{id:'half',label:'Половина'},{id:'full',label:'Вся строка'}];
-const paddingValues=[8,12,16,24,40];
 
 export default function ScreenLayoutSettings({source}:{source:StatSource}){
  const [screen,setScreen]=useState<LayoutScreen>('overview');
@@ -42,11 +40,11 @@ export default function ScreenLayoutSettings({source}:{source:StatSource}){
  }
  function reorder(id:string,target:string){if(canMoveItem(group,id)&&canMoveItem(group,target))save(moveWidget(group,layout,visible,id,target))}
  function size(id:string,value:CardSize){const values={...layout.sizes};if(value==='auto')delete values[id];else values[id]=value;save({...layout,sizes:values})}
- function appearance(id:string,field:'fontSizes'|'paddings'|'heights',value:number){
-  const values={...layout[field]};
-  if(value===(field==='fontSizes'?readAppearance().fontSize:field==='paddings'?readAppearance().spacing:1))delete values[id];
+ function height(id:string,value:number){
+  const values={...layout.heights};
+  if(value===1)delete values[id];
   else values[id]=value;
-  save({...layout,[field]:values});
+  save({...layout,heights:values});
  }
  function saveCard(card:StatCard){
   if(!isStatScreen(screen))return;
@@ -77,10 +75,8 @@ export default function ScreenLayoutSettings({source}:{source:StatSource}){
    </div>
    {!isHidden&&<div className="screen-layout-options">
     {canResizeItem(group,id)&&<label>Ширина<select value={layout.sizes?.[id]??'auto'} onChange={event=>size(id,event.target.value as CardSize)}>{sizes.map(item=><option value={item.id} key={item.id}>{item.label}</option>)}</select></label>}
-    {isWidgetGroup(group)&&<details><summary>Размер текста и отступы</summary><div className="screen-layout-detail">
-     <label>Текст<select value={layout.fontSizes?.[id]??readAppearance().fontSize} onChange={event=>appearance(id,'fontSizes',Number(event.target.value))}>{[14,16,18,20].map(value=><option key={value} value={value}>{value} px</option>)}</select></label>
-     <label>Отступ<select value={layout.paddings?.[id]??readAppearance().spacing} onChange={event=>appearance(id,'paddings',Number(event.target.value))}>{paddingValues.map(value=><option key={value} value={value}>{value} px</option>)}</select></label>
-     <label>Высота<select value={layout.heights?.[id]??1} onChange={event=>appearance(id,'heights',Number(event.target.value))}>{[1,2,3].map(value=><option key={value} value={value}>{value===1?'Авто':value===2?'Выше':'Высокая'}</option>)}</select></label>
+    {isWidgetGroup(group)&&<details><summary>Высота блока</summary><div className="screen-layout-detail">
+     <label>Высота<select value={layout.heights?.[id]??1} onChange={event=>height(id,Number(event.target.value))}>{[1,2,3].map(value=><option key={value} value={value}>{value===1?'Авто':value===2?'Выше':'Высокая'}</option>)}</select></label>
     </div></details>}
     {statCard&&<button type="button" className="secondary mini" onClick={()=>setEditor(statCard)}>Показатель</button>}
    </div>}
