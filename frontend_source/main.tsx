@@ -11,9 +11,13 @@ import './stat-designer.css';
 import './settings.css';
 import './interactive-layout.css';
 import './design-system.css';
+import {auditDesignSystem} from './design-system-audit';
 const root=document.getElementById('root');
 const shoppingSettings=document.getElementById('shopping-settings-root');
 if(root){
+ if(new URLSearchParams(location.search).has('design-audit')){
+  window.addEventListener('load',()=>setTimeout(()=>console.table(auditDesignSystem()),800),{once:true});
+ }
  startAppearance();
  startUiSettingsSync();
  registerApp();
