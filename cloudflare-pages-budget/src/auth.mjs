@@ -1,5 +1,6 @@
 import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { redeemPairing } from "./pairing.mjs";
+import { redeemShareLink } from "./share-link.mjs";
 
 const encoder = new TextEncoder();
 const cookieName = "__Host-platon";
@@ -13,13 +14,40 @@ export function sessionKey(secret) {
   return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
-export async function authenticated(request, key) {
+function sessionFromCookie(request) {
   const cookie = request.headers.get("Cookie")?.split(";").map(part => part.trim())
     .find(part => part.startsWith(cookieName + "="))?.slice(cookieName.length + 1);
-  const match = /^(\d{10,12})\.([0-9a-f]{64})$/.exec(cookie ?? "");
-  if (!match || Number(match[1]) < Date.now() / 1_000) return false;
-  const signature = Uint8Array.from(match[2].match(/../g), part => Number.parseInt(part, 16));
-  return verify(key, signature, "personal-session:" + match[1]);
+  const modern = /^(\d{10,12})\.(owner|shared)\.(\d+)\.([0-9a-f]{64})$/.exec(cookie ?? "");
+  if (modern) return { expires: modern[1], role: modern[2], generation: modern[3], signature: modern[4], legacy: false };
+  const legacy = /^(\d{10,12})\.([0-9a-f]{64})$/.exec(cookie ?? "");
+  if (legacy) return { expires: legacy[1], role: "owner", generation: "0", signature: legacy[2], legacy: true };
+  return null;
+}
+
+export async function authenticated(request, key, db) {
+  const session = sessionFromCookie(request);
+  if (!session || Number(session.expires) < Date.now() / 1_000) return false;
+  const signature = Uint8Array.from(session.signature.match(/../g), part => Number.parseInt(part, 16));
+  const payload = session.legacy
+    ? "personal-session:" + session.expires
+    : "personal-session:" + session.expires + ":" + session.role + ":" + session.generation;
+  if (!await verify(key, signature, payload)) return false;
+  if (session.role === "shared") {
+    if (!db) return false;
+    const current = await db.prepare("SELECT generation FROM share_access_v1 WHERE id=1 AND active=1").first().catch(() => null);
+    return Boolean(current && String(current.generation) === session.generation);
+  }
+  return true;
+}
+
+export async function authenticatedMaster(request, key) {
+  const session = sessionFromCookie(request);
+  if (!session || session.role !== "owner" || Number(session.expires) < Date.now() / 1_000) return false;
+  const signature = Uint8Array.from(session.signature.match(/../g), part => Number.parseInt(part, 16));
+  const payload = session.legacy
+    ? "personal-session:" + session.expires
+    : "personal-session:" + session.expires + ":owner:" + session.generation;
+  return verify(key, signature, payload);
 }
 
 export function connectPage() {
@@ -54,13 +82,17 @@ export async function connect(request, secret, key, db) {
   }
   const expected = await sign(key, "connect:" + secret);
   const master = await verify(key, expected, "connect:" + token);
+  let role = "owner", generation = 0;
   if (!master && !await redeemPairing(db, token)) {
-    throw new HttpError(401, "Личная ссылка недействительна. Создай новую на странице «Подключить телефон» в подключённом браузере.");
+    generation = await redeemShareLink(db, token);
+    if (generation === null) throw new HttpError(401, "Ссылка доступа недействительна или отозвана.");
+    role = "shared";
   }
 
   const expires = String(Math.floor(Date.now() / 1_000) + sessionSeconds);
-  const signature = hex(await sign(key, "personal-session:" + expires));
+  const payload = "personal-session:" + expires + ":" + role + ":" + generation;
+  const signature = hex(await sign(key, payload));
   return json({ connected: true }, 200, {
-    "Set-Cookie": `${cookieName}=${expires}.${signature}; Max-Age=${sessionSeconds}; Path=/; HttpOnly; Secure; SameSite=Lax`,
+    "Set-Cookie": `${cookieName}=${expires}.${role}.${generation}.${signature}; Max-Age=${sessionSeconds}; Path=/; HttpOnly; Secure; SameSite=Lax`,
   });
 }

@@ -1,4 +1,5 @@
-import { authenticated, connect, sessionKey } from "./auth.mjs";
+import { authenticated, authenticatedMaster, connect, sessionKey } from "./auth.mjs";
+import { handleShareLink } from "./share-link.mjs";
 import { sealToken } from "./token.mjs";
 import { setupPage } from "./setup-page.mjs";
 import { handleHours } from "./hours.mjs";
@@ -12,7 +13,7 @@ import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
 const shell = new Set(["/", "/index", "/index.html"]);
-const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings", "/api/ui-settings"]);
+const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings", "/api/ui-settings", "/api/share-link"]);
 const MAX_UI_SETTINGS_BYTES = 96_000;
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -156,9 +157,10 @@ export default {
       const key = await sessionKey(accessKey);
       if (path === "/connect") return await connect(request, accessKey, key, env.DB);
 
-      if (!await authenticated(request, key)) {
+      if (!await authenticated(request, key, env.DB)) {
         return shell.has(path) || setup || shopping || devices ? redirectToConnect() : json({ error: "Открой трекер через личную ссылку." }, 401);
       }
+      if (devices && !await authenticatedMaster(request, key)) return json({ error: "Подключать новые устройства может только владелец." }, 403);
       if (setup) {
         const imported = await env.DB?.prepare("SELECT 1 AS imported FROM app_state WHERE id = 1").first()
           .catch(error => { if (!String(error?.message).includes("no such table")) throw error; return null; });
@@ -170,9 +172,23 @@ export default {
         return shopping ? shoppingPage(request.method) : devicesPage();
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
+      if (path === "/api/share-link") {
+        if (!await authenticatedMaster(request, key)) {
+          if (request.method === "GET") return json({ active: true, managed: false, url: null });
+          return json({ error: "Только владелец может управлять ссылкой доступа." }, 403);
+        }
+        if (request.method === "POST") checkOrigin(request);
+        const response = await handleShareLink(request, env.DB, accessKey);
+        if (request.method === "GET") {
+          const body = await response.json();
+          return json({ ...body, managed: true });
+        }
+        return response;
+      }
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
       if (path === "/api/ui-settings") return await handleUiSettings(request, env.DB);
       if (path === "/api/devices/pair") {
+        if (!await authenticatedMaster(request, key)) return json({ error: "Подключать новые устройства может только владелец." }, 403);
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });
         checkOrigin(request);
         return await createPairing(env.DB);
