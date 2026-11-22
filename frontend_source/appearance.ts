@@ -113,7 +113,6 @@ function applyAppearance(settings:Appearance) {
  root.dataset.contentWidth=settings.width;
  root.dataset.shadow=settings.shadow;
  root.dataset.cardBorder=settings.cardBorder;
- root.style.setProperty('--text-size',settings.fontSize+'px');
  root.style.setProperty('--ui-label','var(--type-secondary-size)');
  root.style.setProperty('--ui-control','var(--type-body-size)');
  root.style.setProperty('--text-size','var(--type-body-size)');
@@ -127,7 +126,7 @@ function applyAppearance(settings:Appearance) {
  root.style.setProperty('--card-pad',(spacing/16)+'rem');
  root.style.setProperty('--radius',settings.corners==='square'?'var(--radius-control)':'var(--radius-card)');
  root.style.setProperty('--control-radius','var(--radius-control)');
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#171615':'#f5f4f2');
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#111b29':'#f2f4f7');
 }
 
 export function saveAppearance(settings:Appearance) {
