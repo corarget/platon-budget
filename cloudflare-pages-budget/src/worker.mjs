@@ -173,9 +173,17 @@ export default {
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
       if (path === "/api/share-link") {
-        if (!await authenticatedMaster(request, key)) return json({ error: "Только владелец может управлять ссылкой доступа." }, 403);
+        if (!await authenticatedMaster(request, key)) {
+          if (request.method === "GET") return json({ active: true, managed: false, url: null });
+          return json({ error: "Только владелец может управлять ссылкой доступа." }, 403);
+        }
         if (request.method === "POST") checkOrigin(request);
-        return await handleShareLink(request, env.DB, accessKey);
+        const response = await handleShareLink(request, env.DB, accessKey);
+        if (request.method === "GET") {
+          const body = await response.json();
+          return json({ ...body, managed: true });
+        }
+        return response;
       }
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
       if (path === "/api/ui-settings") return await handleUiSettings(request, env.DB);
