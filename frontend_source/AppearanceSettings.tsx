@@ -3,7 +3,7 @@ import {Cloud,CloudOff,RefreshCw} from 'lucide-react';
 import {getUiSyncStatus,subscribeUiSync,syncUiSettingsNow} from './ui-settings-sync';
 import {Check,ChevronDown,Monitor,Moon,Plus,RotateCcw,Sun,Wallet} from 'lucide-react';
 import {
- accents,appearanceKey,defaultAppearance,isColor,maxFontSize,minFontSize,readAppearance,saveAppearance,type Appearance,
+ accents,appearanceKey,defaultAppearance,isColor,maxFontSize,minFontSize,readAppearance,saveAppearance,spacingScale,type Appearance,
 } from './appearance';
 import ScreenLayoutSettings from './ScreenLayoutSettings';
 import DashboardSettings from './DashboardSettings';
@@ -148,7 +148,7 @@ export default function AppearanceSettings({statSource}:{statSource:StatSource})
    <div className="appearance-subcontrol">
     <strong>Расстояние между блоками</strong>
     <label className="appearance-spacing-control"><span>Тесно</span>
-     <input type="range" min={0} max={4} step={1} value={[8,12,16,24,40].reduce((best,value,index,all)=>Math.abs(value-settings.spacing)<Math.abs(all[best]-settings.spacing)?index:best,0)} aria-label="Расстояние между блоками" onChange={event=>option('spacing',[8,12,16,24,40][Number(event.target.value)])}/>
+     <input type="range" min={0} max={spacingScale.length-1} step={1} value={spacingScale.reduce((best,value,index,all)=>Math.abs(value-settings.spacing)<Math.abs(all[best]-settings.spacing)?index:best,0)} aria-label="Расстояние между блоками" onChange={event=>option('spacing',spacingScale[Number(event.target.value)])}/>
      <output>{settings.spacing} px</output>
     </label>
    </div>
