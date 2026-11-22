@@ -10,6 +10,7 @@ import './redesign.css';
 import './stat-designer.css';
 import './settings.css';
 import './interactive-layout.css';
+import './design-system.css';
 const root=document.getElementById('root');
 const shoppingSettings=document.getElementById('shopping-settings-root');
 if(root){
