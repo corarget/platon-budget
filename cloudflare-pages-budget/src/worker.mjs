@@ -138,7 +138,7 @@ export default {
       }
       if (path === "/api/shopping/price") {
         if (request.method !== "GET") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET" });
-        return await searchCatalogs(url);
+        return await searchCatalogs(url, env.AI, env.DB);
       }
       if (path === "/setup/import") {
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });
