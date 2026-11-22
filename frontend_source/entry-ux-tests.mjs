@@ -115,7 +115,7 @@ nodes=m.walk(tree);
 const homeMoney=nodes.find(n=>n.type===m.load('./EntryScreen').default);
 assert.equal(homeMoney.props.composer.props.id,'expense-form');
 const dailyBanner=m.walk(homeMoney.props.summary).find(n=>n.props?.className==='quick-metrics');
-assert.deepEqual(Array.from(workspaceHeader(m,tree).props.tabs,tab=>tab.label),['Запись','Статистика','Все расходы']);
+assert.deepEqual(Array.from(workspaceHeader(m,tree).props.tabs,tab=>tab.label),['Запись','Расходы и статистика']);
 assert.ok(m.walk(dailyBanner).some(n=>n.type==='h2'&&n.props.children==='Последние 7 дней'));
 assert.ok(m.walk(dailyBanner).some(n=>n.type==='h2'&&n.props.children==='Потрачено сегодня'));
 assert.ok(!m.walk(dailyBanner).some(n=>n.props?.className==='task-list'));
