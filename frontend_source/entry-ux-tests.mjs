@@ -1,5 +1,17 @@
 import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';import * as jsx from 'react/jsx-runtime';
-function runner(){let index=0;const slots=[],effects=[],storage=new Map(),events=[];const hooks={useState:init=>{const i=index++;if(!(i in slots))slots[i]=typeof init==='function'?init():init;return [slots[i],next=>{slots[i]=typeof next==='function'?next(slots[i]):next}]},useRef:init=>{const i=index++;if(!(i in slots))slots[i]={current:init};return slots[i]},useEffect:(fn,deps)=>{index++;effects.push({fn,deps})}};
+function runner(){let index=0;const slots=[],effects=[],storage=new Map(),events=[];const hooks={
+ useState:init=>{const i=index++;if(!(i in slots))slots[i]=typeof init==='function'?init():init;return [slots[i],next=>{slots[i]=typeof next==='function'?next(slots[i]):next}]},
+ useRef:init=>{const i=index++;if(!(i in slots))slots[i]={current:init};return slots[i]},
+ useEffect:(fn,deps)=>{index++;effects.push({fn,deps})},
+ useContext:context=>{index++;return context?context._defaultValue:undefined},
+ useMemo:(fn,deps)=>{const i=index++;const previous=slots[i];if(!previous||!Array.isArray(deps)||!previous.deps||deps.length!==previous.deps.length||deps.some((value,j)=>!Object.is(value,previous.deps[j])))slots[i]={value:fn(),deps};return slots[i].value},
+ useCallback:(fn,deps)=>{const i=index++;const previous=slots[i];if(!previous||!Array.isArray(deps)||!previous.deps||deps.length!==previous.deps.length||deps.some((value,j)=>!Object.is(value,previous.deps[j])))slots[i]={value:fn,deps};return slots[i].value},
+ useId:()=>{const i=index++;if(!(i in slots))slots[i]='test-id-'+i;return slots[i]},
+ createContext:defaultValue=>({_defaultValue:defaultValue,Provider:({children})=>children,Consumer:({children})=>children(defaultValue)}),
+ Fragment:'Fragment',
+ cloneElement:(element,props,...children)=>({...element,props:{...element.props,...props,...(children.length?{children:children.length===1?children[0]:children}:{})}}),
+ isValidElement:element=>Boolean(element&&typeof element==='object'&&'type'in element&&'props'in element),
+};
  hooks.useLayoutEffect=hooks.useEffect;
  const modules={},globals={console,Date,Math,Intl,JSON,Set,Map,Uint8Array,AbortController,setTimeout,clearTimeout,Response,location:{hash:'#hours'},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},window:{innerWidth:1000,scrollTo(){},dispatchEvent:e=>events.push(e)},document:{getElementById:()=>null},requestAnimationFrame:()=>{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}},fetch:(...args)=>fetcher(...args)};let fetcher=()=>{throw Error('Unexpected request')};
  function load(name){if(modules[name])return modules[name];if(name==='react')return hooks;if(name==='react/jsx-runtime')return jsx;if(name==='lucide-react')return {};if(!name.startsWith('./'))throw Error(name);const stem=name.slice(2),path=fs.existsSync(stem+'.tsx')?stem+'.tsx':stem+'.ts',context={...globals,exports:{},require:load};vm.createContext(context);let source=fs.readFileSync(path,'utf8');if(stem==='FreshApp')source+='\nexport {Money};';vm.runInContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,context);return modules[name]=context.exports}
