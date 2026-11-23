@@ -173,7 +173,7 @@ export async function searchCatalogs(url, ai, db, ctx) {
   ];
   const primary = fetchTargets(initial);
   let alternate = [];
-  if (ai && db && !chooseOffers(wanted, savedPrices, 1)[0]?.eligible) {
+  if (ai && db && wanted.term.length >= 2) {
     await Promise.race([primary, new Promise(resolve => setTimeout(resolve, 160))]);
     if (!chooseOffers(wanted, [...live.values()], 1)[0]?.eligible) {
       const plan = await cataloguePlan(ai, db, wanted.term);
