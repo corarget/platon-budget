@@ -1,3 +1,27 @@
+const keyboardLayout = new Map(Object.entries({
+  q:"й",w:"ц",e:"у",r:"к",t:"е",y:"н",u:"г",i:"ш",o:"щ",p:"з","[":"х","]":"ъ",
+  a:"ф",s:"ы",d:"в",f:"а",g:"п",h:"р",j:"о",k:"л",l:"д",";":"ж","'":"э",
+  z:"я",x:"ч",c:"с",v:"м",b:"и",n:"т",m:"ь",",":"б",".":"ю",
+}));
+const translitWords = new Map([
+  ["moloko","молоко"],["tvorog","творог"],["smetana","сметана"],["yogurt","йогурт"],
+  ["banan","банан"],["banany","бананы"],["yabloko","яблоко"],["yabloki","яблоки"],
+  ["kartoshka","картофель"],["ogurec","огурец"],["pomidor","помидор"],
+  ["safushkin","савушкин"],["savushkin","савушкин"],["savushkin","савушкин"],
+  ["kinder","kinder"],["oreo","oreo"],["snickers","snickers"],
+]);
+function repairInput(value) {
+  const text = String(value ?? "").normalize("NFKC").trim().replace(/\\s+/gu, " ");
+  return text.split(" ").map(word => {
+    const lower = word.toLowerCase();
+    if (translitWords.has(lower)) return translitWords.get(lower);
+    if (/^[a-z;'",.\[\]]+$/u.test(lower)) {
+      const mapped = [...lower].map(char => keyboardLayout.get(char) ?? char).join("");
+      if (/^[а-яё]+$/u.test(mapped)) return mapped;
+    }
+    return word;
+  }).join(" ");
+}
 const normalize = value => value.normalize("NFKC").toLowerCase().replaceAll("ё","е").replaceAll("\u00ad","");
 const fatPattern = /(?<![\p{L}\d.,])(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:%|проц(?:ента?|ентов)?\.?|пр\.?)(?!\p{L})/iu;
 const sizePattern = /(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*(мл|л(?:итр(?:а|ов)?)?|кг|г(?:рамм(?:а|ов)?)?)(?!\p{L})/iu;
@@ -100,7 +124,7 @@ export function readFat(label, props=[]) {
   return Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
 }
 export function parseProductRequest(raw) {
-  const clean=normalize(brandSpelling(raw)).trim();
+  const clean=normalize(brandSpelling(repairInput(raw))).trim();
   const fat=clean.match(fatPattern);
   const size=clean.match(sizePattern);
   const liter=!size && bareLiter.test(clean);
