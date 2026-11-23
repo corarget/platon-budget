@@ -66,3 +66,14 @@ body:has(.shopping-page) .app-rail svg { fill: none; stroke: currentColor; strok
   .shopping-edit { gap: 6px; padding: 10px; }
   .shopping-edit input, .shopping-edit select { padding-inline: 5px; }
 }
+
+.shopping-options{display:grid;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.shopping-options::before{content:"Вариант по умолчанию";color:var(--muted);font-size:12px}
+.shopping-selected-offer,.shopping-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--ink);text-align:left}
+.shopping-selected-offer{border-color:var(--accent);background:var(--accent-soft)}
+.shopping-selected-offer strong,.shopping-option strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.shopping-selected-offer span,.shopping-option span{flex:none;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.shopping-other-options{margin-top:2px}
+.shopping-other-options summary{cursor:pointer;color:var(--accent);font-size:13px;padding:6px 0}
+.shopping-other-options summary::marker{color:var(--accent)}
+.shopping-other-options .shopping-option{margin-top:6px}

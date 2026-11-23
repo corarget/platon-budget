@@ -386,6 +386,18 @@ function initializeShopping() {
       ? offerDescription(quote) + (quote.difference ? " · " + quote.difference : "") : "";
   }
 
+  function conciseOffer(product) {
+    if (!product || product.source === "manual") return "Цена вручную";
+    const raw = String(product.label || "").replace(/\\s+/gu, " ").trim();
+    const brand = String(product.brand || "").trim();
+    const size = product.pack?.milli > 0
+      ? ((product.pack.milli >= 1000 ? product.pack.milli / 1000 : product.pack.milli).toLocaleString("ru-RU") + " " +
+        (product.pack.unit === "kg" ? (product.pack.milli >= 1000 ? "кг" : "г") : (product.pack.milli >= 1000 ? "л" : "мл")))
+      : "";
+    const productName = raw.split(/[,·]/u)[0].trim() || raw;
+    return [brand, productName, size].filter(Boolean).join(" · ");
+  }
+
   function renderOptions(draft, name, { products, unavailable }) {
     const unit = draft.form.elements.unit.value;
     const options = draft.form.querySelector(".shopping-options");
@@ -400,16 +412,42 @@ function initializeShopping() {
     draft.query = name;
     if (!matches.length) {
       options.textContent = products.length ? "Варианты есть, но в другой единице." : missingPrice(unavailable);
+      return;
     }
-    for (const [index, product] of matches.entries()) {
-      const option = document.createElement("button");
-      option.type = "button";
-      option.className = "secondary";
-      option.dataset.action = "select";
-      option.dataset.option = index;
-      option.textContent = offerDescription(product) + (product.difference ? " · " + product.difference : "");
-      options.append(option);
+
+    const best = matches[0];
+    draft.quote = best;
+    draft.selectedName = name;
+    if (draft.form.elements.unit.value === "auto") draft.form.elements.unit.value = best.basis;
+    const selected = document.createElement("button");
+    selected.type = "button";
+    selected.className = "shopping-selected-offer";
+    selected.dataset.action = "select";
+    selected.dataset.option = "0";
+    selected.innerHTML = "<strong>" + esc(conciseOffer(best)) + "</strong><span>" +
+      esc(money(best.priceCents) + "/" + unitLabels[best.basis]) + "</span>";
+    options.append(selected);
+
+    if (matches.length > 1) {
+      const details = document.createElement("details");
+      details.className = "shopping-other-options";
+      const summary = document.createElement("summary");
+      summary.textContent = "Другие варианты (" + (matches.length - 1) + ")";
+      details.append(summary);
+      for (let index = 1; index < matches.length; index++) {
+        const product = matches[index];
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "shopping-option";
+        option.dataset.action = "select";
+        option.dataset.option = String(index);
+        option.innerHTML = "<strong>" + esc(conciseOffer(product)) + "</strong><span>" +
+          esc(money(product.priceCents) + "/" + unitLabels[product.basis]) + "</span>";
+        details.append(option);
+      }
+      options.append(details);
     }
+    renderEditorQuote(draft);
   }
 
   async function findInEditor(draft, button) {
