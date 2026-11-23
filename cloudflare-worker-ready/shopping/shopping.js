@@ -356,7 +356,7 @@ function initializeShopping() {
       <label>Единица<select name="unit"><option value="auto">Авто</option>${unitOptions}</select></label>
       <label>Цена за единицу, BYN<input name="price" value="${manual}" maxlength="9" inputmode="decimal" placeholder="Вручную"></label>
       <div class="shopping-edit-catalog">
-        <button type="button" class="quiet" data-action="find">Найти цены в магазинах</button>
+        <button type="button" class="quiet" data-action="find">Обновить варианты</button>
         <div class="shopping-edit-quote"></div>
         <div class="shopping-options" aria-label="Варианты в магазинах"></div>
       </div>
@@ -376,6 +376,8 @@ function initializeShopping() {
     if (result?.name === item.name) renderOptions(editor, item.name, result);
     render();
     if (!window.matchMedia("(pointer: coarse)").matches) form.elements.name.focus();
+    // Show the best saved/live offer immediately; other variants stay collapsed below it.
+    void findInEditor(editor, form.querySelector('[data-action="find"]')).catch(error => reportEdit(editor, error));
   }
 
   function renderEditorQuote(draft) {
@@ -469,7 +471,7 @@ function initializeShopping() {
     } finally {
       if (lookup === draft.lookup) {
         button.disabled = false;
-        button.textContent = "Найти цены в магазинах";
+        button.textContent = "Обновить варианты";
       }
     }
   }
