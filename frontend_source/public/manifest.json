@@ -1,1 +1,19 @@
-{"id":"./","name":"Platon · Деньги и время","short_name":"Platon","lang":"ru","start_url":"./","scope":"./","display":"standalone","background_color":"#b6a18d","theme_color":"#b6a18d","icons":[{"src":"./icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"./icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
+{
+  "id": "./",
+  "name": "Platon · Деньги и время",
+  "short_name": "Platon",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#b6a18d",
+  "theme_color": "#b6a18d",
+  "icons": [
+    {
+      "src": "./logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
