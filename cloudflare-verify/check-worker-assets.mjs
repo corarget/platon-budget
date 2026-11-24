@@ -52,7 +52,13 @@ try {
   } else {
     assert.equal(home.status, 200);
     const html = await home.text();
-    assert.match(html, /<div id="root">/);\n    assert.match(html, /logo\\.png/);\n    const logo = await mf.dispatchFetch(host + "/logo.png", { headers });\n    assert.equal(logo.status, 200);\n    assert.match(logo.headers.get("Content-Type"), /image\\/png/);\n    const logoBytes = new Uint8Array(await logo.arrayBuffer());\n    assert.deepEqual([...logoBytes.slice(0,8)],[137,80,78,71,13,10,26,10]);
+    assert.match(html, /<div id="root">/);
+    assert.match(html, /logo\.png/);
+    const logo = await mf.dispatchFetch(host + "/logo.png", { headers });
+    assert.equal(logo.status, 200);
+    assert.match(logo.headers.get("Content-Type"), /image\/png/);
+    const logoBytes = new Uint8Array(await logo.arrayBuffer());
+    assert.deepEqual([...logoBytes.slice(0,8)],[137,80,78,71,13,10,26,10]);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
     assert.match(html, /name="theme-color" content="#b6a18d"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
