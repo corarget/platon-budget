@@ -321,8 +321,11 @@ function initializeShopping() {
     }
     try {
       const quick = await (prefetched ?? find(item.name, "quick").catch(() => null));
-      if (quick && await applyResult(quick, true)) return;
-      await applyResult(await find(item.name, retry ? "fresh" : ""), false);
+      const quickLive = quick?.products?.filter(product => product.snapshot !== true) ?? [];
+      if (quickLive.length && await applyResult({ ...quick, products:quickLive }, true)) return;
+      const live = await find(item.name, retry ? "fresh" : "");
+      const freshProducts = live.products.filter(product => product.snapshot !== true);
+      await applyResult({ ...live, products:freshProducts.length ? freshProducts : live.products }, false);
     } catch (error) {
       if (!suggestions.has(item.id)) feedback.set(item.id, error.message);
     } finally {
