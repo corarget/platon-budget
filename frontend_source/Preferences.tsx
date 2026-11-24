@@ -5,6 +5,7 @@ import QuickDate from './QuickDate';
 import SalarySettings from './SalarySettings';
 import BudgetLimits from './BudgetLimits';
 import ApplePaySettings from './ApplePaySettings';
+import AppearanceEditor from './AppearanceEditor';
 
 export default function Preferences({data,save,busy,refreshBudget}:{
  data:Data;
@@ -27,6 +28,7 @@ export default function Preferences({data,save,busy,refreshBudget}:{
 
  return <>
   <header className="page-heading"><h1>Настройки</h1></header>
+  <AppearanceEditor/>
   <div className="settings-grid">
    <SalarySettings data={data} save={save} busy={busy}/>
 
