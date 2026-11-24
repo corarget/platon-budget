@@ -397,7 +397,8 @@ function initializeShopping() {
         (product.pack.unit === "kg" ? (product.pack.milli >= 1000 ? "кг" : "г") : (product.pack.milli >= 1000 ? "л" : "мл")))
       : "";
     const productName = raw.split(/[,·]/u)[0].trim() || raw;
-    return [brand, productName, size].filter(Boolean).join(" · ");
+    const store = { edostavka:"Е-доставка", green:"Green", sosedi:"Соседи" }[product.source] ?? "Каталог";
+    return [brand, productName, size, store].filter(Boolean).join(" · ");
   }
 
   function renderOptions(draft, name, { products, unavailable }) {
