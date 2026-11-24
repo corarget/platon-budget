@@ -52,7 +52,7 @@ export default function AppearanceEditor(){
    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Не удалось обработать изображение.');
    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
    const data=canvas.toDataURL('image/webp',.78);
-   if(data.length>2_800_000)throw new Error('Файл слишком большой после обработки. Выбери изображение поменьше.');
+   if(data.length>1_500_000)throw new Error('Файл слишком большой после обработки. Выбери изображение поменьше.');
    change('backgroundImage',data);
   }catch(e){alert((e as Error).message||'Не удалось загрузить изображение.')}
  }
