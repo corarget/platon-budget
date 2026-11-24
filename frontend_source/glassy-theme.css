@@ -19,7 +19,7 @@
   background: var(--canvas);
   color: var(--ink);
 }
-html { background: #b6a18d; }
+html { background: var(--canvas, #b6a18d); }
 body {
   min-height: 100vh;
   background: transparent;
