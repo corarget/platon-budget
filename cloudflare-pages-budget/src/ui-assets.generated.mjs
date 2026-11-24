@@ -41,7 +41,7 @@ export function shoppingPage(method) {
   return new Response(method === "HEAD" ? null : shoppingHtml, {
     headers: {
       "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store",
-      "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'",
+      "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:",
     },
   });
 }
