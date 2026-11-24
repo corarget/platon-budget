@@ -107,7 +107,11 @@ try {
     const setup = await mf.dispatchFetch(host + "/setup", { headers });
     assert.equal(setup.status, 200);
 
-    const shoppingHtml = await (await mf.dispatchFetch(host + "/shopping", { headers })).text();\n    assert.match(shoppingHtml, /Список покупок/);\n    assert.match(shoppingHtml, /shopping-v15\\.js/);\n    assert.match(shoppingHtml, /shopping-v15\\.css/);\n    assert.match(shoppingHtml, /src="\\/logo\\.png"/);
+    const shoppingHtml = await (await mf.dispatchFetch(host + "/shopping", { headers })).text();
+    assert.match(shoppingHtml, /Список покупок/);
+    assert.match(shoppingHtml, /shopping-v15\.js/);
+    assert.match(shoppingHtml, /shopping-v15\.css/);
+    assert.match(shoppingHtml, /src="\/logo\.png"/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
       method: body === undefined ? "GET" : "POST",
