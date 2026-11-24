@@ -31,10 +31,10 @@ const bundle = new URL("bundle/", worker);
 await mkdir(bundle, { recursive: true });
 await Promise.all([
   cp(new URL("site/", root), new URL("assets/", worker), { recursive: true }),
-  cp(new URL("./frontend_source/public/logo.svg", import.meta.url), new URL("assets/logo.svg", worker)),
   cp(new URL("config.json", buildConfig), new URL("config.json", output)),
   cp(new URL("worker.config.json", buildConfig), new URL("worker.config.json", worker)),
 ]);
+await cp(new URL("./frontend_source/public/logo.svg", import.meta.url), new URL("assets/logo.svg", worker));
 const siteIndex = new URL("assets/index.html", worker);
 const { readFile, writeFile } = await import("node:fs/promises");
 let html = await readFile(siteIndex, "utf8");
