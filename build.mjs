@@ -31,9 +31,19 @@ const bundle = new URL("bundle/", worker);
 await mkdir(bundle, { recursive: true });
 await Promise.all([
   cp(new URL("site/", root), new URL("assets/", worker), { recursive: true }),
+  cp(new URL("./frontend_source/public/logo.svg", import.meta.url), new URL("assets/logo.svg", worker)),
   cp(new URL("config.json", buildConfig), new URL("config.json", output)),
   cp(new URL("worker.config.json", buildConfig), new URL("worker.config.json", worker)),
 ]);
+const siteIndex = new URL("assets/index.html", worker);
+const { readFile, writeFile } = await import("node:fs/promises");
+let html = await readFile(siteIndex, "utf8");
+html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="./logo.svg">');
+html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#b6a18d">');
+html = html.replace(/src="\\.\\/assets\\/index-[^"]+\\.js"/, `src="./assets/${script.fileName}"`);
+html = html.replace(/href="\\.\\/assets\\/index-[^"]+\\.css"/, `href="./assets/${style.fileName}"`);
+await writeFile(siteIndex, html);
+
 const build = await rolldown({
   input: fileURLToPath(new URL("src/worker.mjs", root)),
   platform: "browser",
