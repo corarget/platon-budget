@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -44,3 +44,16 @@ jobs:
           path: cloudflare-worker-ready/.cloudflare/output/v1/
           if-no-files-found: error
           retention-days: 7
+      - name: Stage Cloudflare bundle for connected deployment
+        if: ${{ success() }}
+        run: |
+          mkdir -p /tmp/platon-worker-output
+          cp -R cloudflare-worker-ready/.cloudflare/output/v1/workers/default/. /tmp/platon-worker-output/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan cloudflare-deploy
+          git rm -rf . || true
+          cp -R /tmp/platon-worker-output/. .
+          git add -A
+          git commit -m "Cloudflare Worker build for ${GITHUB_SHA}"
+          git push --force origin cloudflare-deploy
