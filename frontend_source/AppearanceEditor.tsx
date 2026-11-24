@@ -35,6 +35,7 @@ export function applyAppearance(a:Appearance){
  };
  for(const [key,value] of Object.entries(vars))root.style.setProperty(key,value);
 }
+export function initializeAppearance(){const saved=readPreference<Partial<Appearance>>('appearance',{});applyAppearance({...DEFAULT,...saved})}
 function Range({label,value,min=0,max=100,unit='%',onChange}:{label:string,value:number,min?:number,max?:number,unit?:string,onChange:(v:number)=>void}){
  return <label className="appearance-range"><span>{label}<b>{value}{unit}</b></span><input type="range" min={min} max={max} value={value} onChange={e=>onChange(Number(e.target.value))}/></label>
 }
