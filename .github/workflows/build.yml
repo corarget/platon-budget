@@ -53,6 +53,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan cloudflare-deploy
           git rm -rf . || true
+          git clean -fdx
           cp -R /tmp/platon-worker-output/. .
           git add -A
           git commit -m "Cloudflare Worker build for ${GITHUB_SHA}"
