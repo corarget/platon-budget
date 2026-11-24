@@ -5,7 +5,7 @@ export default function SplashScreen({onDone}:{onDone:()=>void}) {
  return <div className="brand-splash" role="status" aria-label="Platon загружается">
   <div className="brand-splash__scene">
    <div className="brand-splash__glass">
-    <div className="brand-splash__logo"><img src="./logo.svg" alt="Platon"/></div>
+    <div className="brand-splash__logo"><img src="/logo.png" alt="Platon"/></div>
     <span className="brand-splash__shine"/>
    </div>
   </div>
