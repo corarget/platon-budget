@@ -40,8 +40,8 @@ const { readFile, writeFile } = await import("node:fs/promises");
 let html = await readFile(siteIndex, "utf8");
 html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="./logo.svg">');
 html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#b6a18d">');
-html = html.replace(/src="\\.\\/assets\\/index-[^"]+\\.js"/, `src="./assets/${script.fileName}"`);
-html = html.replace(/href="\\.\\/assets\\/index-[^"]+\\.css"/, `href="./assets/${style.fileName}"`);
+html = html.replace(/src="\.\/assets\/index-[^"]+\.js"/, `src="./assets/${script.fileName}"`);
+html = html.replace(/href="\.\/assets\/index-[^"]+\.css"/, `href="./assets/${style.fileName}"`);
 await writeFile(siteIndex, html);
 
 const build = await rolldown({
