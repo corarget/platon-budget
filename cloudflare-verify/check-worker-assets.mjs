@@ -290,7 +290,6 @@ try {
       await eventually(() => rows().filter(row=>row.querySelector(".shopping-source-link")).length===3 && rows().find(row=>row.textContent.includes("Kinder Bueno"))?.textContent.includes("Точного совпадения"));
       assert.match(rows().find(row=>row.textContent.includes("Kinder Bueno")).textContent,/Точного совпадения/);
       const persisted = (await (await fetchAuth("/api/shopping")).json()).items;
-      console.log("SHOPPING_DEBUG",JSON.stringify(persisted.map(item=>({name:item.name,quote:item.quote}))));
       for(const name of names.slice(0,3)) {
         const item = persisted.find(row=>row.name===name);
         assert.equal(item.qty,1000);
