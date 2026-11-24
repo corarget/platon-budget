@@ -26,7 +26,7 @@ export default function FreshApp(){
   if(page===section)setReopen(value=>value+1);
  }
  return <div className={page==='settings'?'fresh-app':'fresh-app has-local-nav'}>{showSplash&&<SplashScreen onDone={finishSplash}/>}<header className="app-rail">
-  <a className="wordmark" href="#hours" aria-label="Platon, рабочее время" onClick={()=>reopenSection('hours')}><img src="./icons/icon-192.png" alt=""/>platon<span>.</span></a>
+  <a className="wordmark" href="#hours" aria-label="Platon, рабочее время" onClick={()=>reopenSection('hours')}><img src="./logo.svg" alt=""/>platon<span>.</span></a>
   <nav aria-label="Разделы трекера">
    <a href="#hours" onClick={()=>reopenSection('hours')} className={page==='hours'?'active':''} aria-current={page==='hours'?'page':undefined}><Clock3 size={20}/><span>Время</span></a>
    <a href="#money" onClick={()=>reopenSection('money')} className={page==='money'?'active':''} aria-current={page==='money'?'page':undefined}><Wallet size={20}/><span>Деньги</span></a>
