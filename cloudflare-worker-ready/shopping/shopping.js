@@ -1,3 +1,15 @@
+function applySavedAppearance(){
+ try{
+  const a=JSON.parse(localStorage.getItem("platon.appearance")||"null");
+  if(!a)return;
+  const rgb=h=>{const s=String(h||"").replace("#","");const v=parseInt(s.length===3?s.split("").map(x=>x+x).join(""):s,16);return [(v>>16)&255,(v>>8)&255,v&255]};
+  const rgba=(h,n)=>{const [r,g,b]=rgb(h);return `rgb(${r} ${g} ${b} / ${Math.max(0,Math.min(1,n))})`};
+  const root=document.documentElement;
+  const vars={"--canvas":a.canvasColor,"--panel":rgba(a.panelColor,a.panelOpacity/100),"--surface":rgba(a.surfaceColor,a.surfaceOpacity/100),"--input":rgba(a.inputColor,a.inputOpacity/100),"--line":rgba(a.borderColor,a.borderOpacity/100),"--ink":a.textColor,"--muted":a.mutedColor,"--accent":a.accentColor,"--pink":a.accentColor,"--plum":a.accentColor,"--accent-soft":rgba(a.accentColor,.14),"--control-radius":a.controlRadius+"px","--radius":a.radius+"px","--appearance-background-image":a.backgroundImage?`url("${String(a.backgroundImage).replace(/["\\\r\n]/g,"")}")`:"none","--background-opacity":String(a.backgroundOpacity/100),"--background-overlay":String(a.overlayOpacity/100),"--panel-blur":a.blur+"px","--shadow-opacity":String(a.shadowOpacity/100),"--on-forest":a.textColor};
+  for(const [key,value] of Object.entries(vars))if(value!==undefined&&value!=="NaNpx")root.style.setProperty(key,String(value));
+ }catch{}
+}
+applySavedAppearance();
 const main = document.getElementById("shopping-app");
 const unitLabels = { pack: "шт./уп.", kg: "кг", l: "л" };
 const icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h3l3 11h10l4-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
