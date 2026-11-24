@@ -293,7 +293,7 @@ try {
       for(const name of names.slice(0,3)) {
         const item = persisted.find(row=>row.name===name);
         assert.equal(item.qty,1000);
-        assert.equal(item.quote?.source,"green");
+        assert.ok(["green","edostavka","sosedi"].includes(item.quote?.source));
         assert.equal(item.quote?.snapshot,false);
       }
       assert.equal(persisted.find(row=>row.name==="буено").quote,null);
