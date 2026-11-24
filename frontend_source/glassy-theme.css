@@ -400,3 +400,11 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent);box-shadow:0
 .appearance-preview-wrap>.hint {font-size:11px;margin-top:10px}
 @media(max-width:900px){.appearance-layout{grid-template-columns:minmax(0,1fr)}.appearance-preview-wrap{position:static}}
 @media(max-width:560px){.appearance-colors{grid-template-columns:minmax(0,1fr)}.appearance-heading{align-items:center}.appearance-preview{min-height:220px}}
+
+:root {
+ --appearance-background-image:url("https://cdn.21st.dev/assets/mirror/ea/ea9270b3b7246283219ac52fa77a1213e9d1efb285d76348d3620609ba6cefa7.jpg");
+ --background-opacity:.52;
+ --background-overlay:.12;
+ --panel-blur:17px;
+ --shadow-opacity:.13;
+}
