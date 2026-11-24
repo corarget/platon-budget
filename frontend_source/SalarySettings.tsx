@@ -5,6 +5,7 @@ import {dayLabel} from './DayCalendar';
 import {budgetMonth,cashLedger,money,monthLabel,parseAmount,today,type Data,type Income} from './domain';
 import {newTransactionId} from './ids';
 import {payCycle,recordSalary,workedMonthForPayDate} from './paycycle';
+import {normalizeExpenseAmount} from './expense-amount';
 
 export default function SalarySettings({data,save,busy}:{
  data:Data;
@@ -29,7 +30,7 @@ export default function SalarySettings({data,save,busy}:{
   if(!editing&&value.slice(0,7)!==date.slice(0,7))setAmount('');
  }
  function edit(item:Income) {
-  setEditing(item.id);setDate(item.date);setAmount(String(item.amount));setMessage('');setOpen(true);
+  setEditing(item.id);setDate(item.date);setAmount(normalizeExpenseAmount(String(item.amount)));setMessage('');setOpen(true);
   section.current?.scrollIntoView({block:'nearest'});
  }
  function start() {
@@ -55,7 +56,7 @@ export default function SalarySettings({data,save,busy}:{
   {!open&&<button type="button" className="primary wide" onClick={start}><Plus size={16}/> Записать выплату</button>}
   {open&&<form className="salary-form" onSubmit={async event=>{
    event.preventDefault();
-   const value=parseAmount(amount);
+   const value=parseAmount(normalizeExpenseAmount(amount));
    if(!date||date>now||!value){setMessage('Проверь дату поступления и сумму.');return}
    if(conflicting){setMessage('За этот месяц выплата уже есть. Открой её для редактирования.');return}
    try {
@@ -71,7 +72,7 @@ export default function SalarySettings({data,save,busy}:{
     {editing&&<h3>Изменить выплату</h3>}
     <div className="form-grid">
      <QuickDate label="Дата поступления" date={date} min={data.cash?.openingBalance?data.cash.openingDate:undefined} max={now} onChange={choose}/>
-     <label>Получено, BYN<input inputMode="decimal" required value={amount} onChange={event=>{setAmount(event.target.value);setMessage('')}}/></label>
+     <label>Получено, BYN<input inputMode="decimal" required value={amount} placeholder="0,00" onChange={event=>{setAmount(event.target.value);setMessage('')}} onBlur={event=>setAmount(normalizeExpenseAmount(event.currentTarget.value))}/></label>
     </div>
     {conflicting?<p className="salary-duplicate">Выплата за этот месяц уже есть. <button className="quiet" type="button" onClick={()=>edit(conflicting)}>Открыть выплату</button></p>:
      !!planned&&<p className="hint">План за {monthLabel(workedMonth)} · <button type="button" className="quiet" onClick={()=>setAmount(String(planned))}>{money(planned)} BYN</button></p>}
