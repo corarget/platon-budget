@@ -289,6 +289,13 @@ try {
       for (const row of rows()) row.querySelector('[data-action="retry-price"]').click();
       await eventually(() => rows().filter(row=>row.querySelector(".shopping-source-link")).length===3 && rows().find(row=>row.textContent.includes("Kinder Bueno"))?.textContent.includes("Точного совпадения"));
       assert.match(rows().find(row=>row.textContent.includes("Kinder Bueno")).textContent,/Точного совпадения/);
+      await eventually(async () => {
+        const rows = (await (await fetchAuth("/api/shopping")).json()).items;
+        return names.slice(0,3).every(name => {
+          const item = rows.find(row => row.name === name);
+          return ["green","edostavka","sosedi"].includes(item?.quote?.source) && item.quote.snapshot === false;
+        });
+      });
       const persisted = (await (await fetchAuth("/api/shopping")).json()).items;
       for(const name of names.slice(0,3)) {
         const item = persisted.find(row=>row.name===name);
