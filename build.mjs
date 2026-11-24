@@ -34,11 +34,10 @@ await Promise.all([
   cp(new URL("config.json", buildConfig), new URL("config.json", output)),
   cp(new URL("worker.config.json", buildConfig), new URL("worker.config.json", worker)),
 ]);
-await cp(new URL("./frontend_source/public/logo.svg", import.meta.url), new URL("assets/logo.svg", worker));
+await cp(new URL("./frontend_source/public/logo.png", import.meta.url), new URL("assets/logo.png", worker));
 const siteIndex = new URL("assets/index.html", worker);
-const { readFile, writeFile } = await import("node:fs/promises");
 let html = await readFile(siteIndex, "utf8");
-html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="./logo.svg">');
+html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="./logo.png">');
 html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#b6a18d">');
 html = html.replace(/src="\.\/assets\/index-[^"]+\.js"/, `src="./${script.fileName}"`);
 html = html.replace(/href="\.\/assets\/index-[^"]+\.css"/, `href="./${style.fileName}"`);
