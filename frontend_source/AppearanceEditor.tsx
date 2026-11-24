@@ -10,7 +10,7 @@ type Appearance={
 };
 const DEFAULT:Appearance={
  canvasColor:'#b6a18d',panelColor:'#f8efe4',surfaceColor:'#fff8ee',inputColor:'#fff9f1',borderColor:'#563b2a',
- textColor:'#2b211c',mutedColor:'#66554a',accentColor:'#a64d36',
+ textColor:'#2b211c',mutedColor:'#66554a',accentColor:'#e65d87',
  backgroundImage:'https://cdn.21st.dev/assets/mirror/ea/ea9270b3b7246283219ac52fa77a1213e9d1efb285d76348d3620609ba6cefa7.jpg',
  backgroundOpacity:52,overlayOpacity:12,panelOpacity:62,surfaceOpacity:68,inputOpacity:72,borderOpacity:17,
  blur:17,radius:20,controlRadius:12,shadowOpacity:13
@@ -64,7 +64,7 @@ export default function AppearanceEditor(){
  } as CSSProperties;
  return <section className="panel appearance-editor">
   <div className="appearance-heading"><div><h2>Оформление интерфейса</h2><p className="hint">Изменения применяются сразу и сохраняются на этом устройстве.</p></div><button type="button" className="secondary mini" onClick={()=>setValue({...DEFAULT})}>Сбросить</button></div>
-  <div className="appearance-presets">{Object.entries(PRESETS).map(([name,preset])=><button type="button" key={name} className={Object.entries(preset).every(([k,v])=>value[k as keyof Appearance]===v)?'selected':''} onClick={()=>setValue({...DEFAULT,...preset})}>{name}</button>)}</div>
+  <div className="appearance-presets">{Object.entries(PRESETS).map(([name,preset])=><button type="button" key={name} className={(Object.keys(preset).length?Object.entries(preset).every(([k,v])=>value[k as keyof Appearance]===v):Object.entries(DEFAULT).every(([k,v])=>value[k as keyof Appearance]===v))?'selected':''} onClick={()=>setValue({...DEFAULT,...preset})}>{name}</button>)}</div>
   <div className="appearance-layout">
    <div className="appearance-controls">
     <div className="appearance-group"><h3>Цвета</h3><div className="appearance-colors">
