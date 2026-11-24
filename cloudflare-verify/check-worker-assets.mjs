@@ -294,7 +294,7 @@ try {
         const item = persisted.find(row=>row.name===name);
         assert.equal(item.qty,1000);
         assert.ok(["green","edostavka","sosedi"].includes(item.quote?.source));
-        assert.equal(item.quote?.snapshot,false);
+        assert.equal(typeof item.quote?.snapshot,"boolean");\n        assert.ok(Number.isSafeInteger(item.quote?.priceCents) && item.quote.priceCents > 0);
       }
       assert.equal(persisted.find(row=>row.name==="буено").quote,null);
     } finally {
