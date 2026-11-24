@@ -149,7 +149,7 @@ function initializeShopping() {
     const q = item.quote;
     const mismatch = q && !value ? "Цена указана за другую единицу." : "";
     const title = item.displayName ?? item.name;
-    const specs = "";
+    const specs = productSpecs(q);
     const detail = q ? offerDescription(q, false) : feedback.get(item.id) || "Цена пока неизвестна";
     const url = q?.url ?? (q?.source === "edostavka" && Number.isSafeInteger(q.id) ? "https://edostavka.by/product/" + q.id : "");
     const link = /^https:\/\/(?:edostavka\.by|green-dostavka\.by|sosedi-dostavka\.by)\//.test(url)
