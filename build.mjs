@@ -38,7 +38,7 @@ await cp(new URL("./frontend_source/public/logo.png", import.meta.url), new URL(
 const serviceWorkerSource = await readFile(new URL("site/sw.js", root), "utf8");
 await writeFile(
   new URL("src/sw-data.generated.mjs", root),
-  `export const serviceWorkerSource = ${JSON.stringify(serviceWorkerSource)};\\n`,
+  `export const serviceWorkerSource = ${JSON.stringify(serviceWorkerSource)};\n`,
 );
 const logoBytes = await readFile(new URL("./frontend_source/public/logo.png", import.meta.url));
 await writeFile(
