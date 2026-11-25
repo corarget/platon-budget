@@ -23,14 +23,16 @@ const BACKGROUNDS=[
 ];
 
 const DEFAULT:Appearance={
- canvasColor:'#b6a18d',panelColor:'#faf2e8',surfaceColor:'#fff9f3',inputColor:'#fffaf5',borderColor:'#4a3121',
- textColor:'#25201e',mutedColor:'#423731',accentColor:'#a43c27',
- backgroundImage:BACKGROUNDS[0].css,
- backgroundOpacity:100,overlayOpacity:10,panelOpacity:78,surfaceOpacity:86,inputOpacity:94,borderOpacity:24,
- blur:16,radius:20,controlRadius:12,shadowOpacity:16
+ canvasColor:'#0a0b0f',panelColor:'#131622',surfaceColor:'#1b1f30',inputColor:'#131622',borderColor:'#2a3046',
+ textColor:'#f4f5fa',mutedColor:'#9ba3bc',accentColor:'#8b5cf6',
+ backgroundImage:'radial-gradient(ellipse 68% 42% at 14% -4%,rgb(139 92 246 / 20%),transparent 70%),radial-gradient(ellipse 52% 38% at 90% 10%,rgb(167 139 250 / 12%),transparent 72%)',
+ backgroundOpacity:100,overlayOpacity:0,panelOpacity:68,surfaceOpacity:88,inputOpacity:100,borderOpacity:100,
+ blur:20,radius:24,controlRadius:12,shadowOpacity:46
 };
+const APPEARANCE_KEY='appearance.violet';
 
 const THEMES:{id:string,name:string,description:string,value:Partial<Appearance>}[]=[
+ {id:'violet',name:'Violet',description:'Тёмное стекло и фиолетовый акцент',value:DEFAULT},
  {id:'warm',name:'Тёплое стекло',description:'Песочные поверхности и терракотовый акцент',value:{canvasColor:'#b6a18d',panelColor:'#faf2e8',surfaceColor:'#fff9f3',inputColor:'#fffaf5',borderColor:'#4a3121',textColor:'#25201e',mutedColor:'#423731',accentColor:'#a43c27',panelOpacity:78,surfaceOpacity:86,inputOpacity:94,borderOpacity:24,blur:16,radius:20,controlRadius:12,shadowOpacity:16}},
  {id:'graphite',name:'Графит',description:'Тёмный нейтральный интерфейс',value:{canvasColor:'#252a2e',panelColor:'#30373b',surfaceColor:'#394247',inputColor:'#252d31',borderColor:'#899397',textColor:'#f0eee8',mutedColor:'#b5bfbe',accentColor:'#e2a16e',panelOpacity:96,surfaceOpacity:96,inputOpacity:96,borderOpacity:24,blur:14,radius:18,controlRadius:10,shadowOpacity:30}},
  {id:'forest',name:'Хвойный лес',description:'Глубокий зелёный и мягкий шалфей',value:{canvasColor:'#24372f',panelColor:'#30463b',surfaceColor:'#3a5145',inputColor:'#263b32',borderColor:'#829889',textColor:'#eff2e9',mutedColor:'#b5c5b8',accentColor:'#d2b879',panelOpacity:96,surfaceOpacity:96,inputOpacity:96,borderOpacity:25,blur:14,radius:18,controlRadius:10,shadowOpacity:28}},
@@ -57,14 +59,17 @@ export function applyAppearance(a:Appearance){
   '--shadow-opacity':String(a.shadowOpacity/100),'--on-forest':a.textColor
  };
  for(const [key,value] of Object.entries(vars))root.style.setProperty(key,value);
+ root.style.colorScheme=parseInt(a.textColor.slice(1),16)>0x808080?'dark':'light';
+ document.querySelector('meta[name=theme-color]')?.setAttribute('content',a.canvasColor);
 }
-export function initializeAppearance(){const saved=readPreference<Partial<Appearance>>('appearance',{});applyAppearance({...DEFAULT,...saved})}
+export function initializeAppearance(){const saved=readPreference<Partial<Appearance>>(APPEARANCE_KEY,{});applyAppearance({...DEFAULT,...saved})}
 function Range({label,value,min=0,max=100,unit='%',onChange}:{label:string,value:number,min?:number,max?:number,unit?:string,onChange:(v:number)=>void}){
  return <label className="appearance-range"><span>{label}<b>{value}{unit}</b></span><input type="range" min={min} max={max} value={value} onChange={e=>onChange(Number(e.target.value))}/></label>
 }
 export default function AppearanceEditor(){
- const [value,setValue]=useState<Appearance>(()=>({...DEFAULT,...readPreference<Partial<Appearance>>('appearance',{})}));
- useEffect(()=>{applyAppearance(value);setPreference('appearance',value)},[value]);
+ const [previousAppearance]=useState(()=>readPreference<Partial<Appearance>|null>('appearance',null));
+ const [value,setValue]=useState<Appearance>(()=>({...DEFAULT,...readPreference<Partial<Appearance>>(APPEARANCE_KEY,{})}));
+ useEffect(()=>{applyAppearance(value);setPreference(APPEARANCE_KEY,value)},[value]);
  const change=(key:keyof Appearance,next:Appearance[keyof Appearance])=>setValue(old=>({...old,[key]:next}));
  async function upload(file?:File){
   if(!file)return;if(!file.type.startsWith('image/'))return;
@@ -83,8 +88,8 @@ export default function AppearanceEditor(){
  const activeBackground=BACKGROUNDS.find(background=>value.backgroundImage===background.css)?.id;
  const previewStyle={backgroundColor:value.canvasColor,backgroundImage:`linear-gradient(rgb(0 0 0 / ${value.overlayOpacity/100}),rgb(0 0 0 / ${value.overlayOpacity/100})),${backgroundCss(value.backgroundImage)}`,backgroundSize:'cover',color:value.textColor,borderRadius:value.radius} as CSSProperties;
  return <section className="panel appearance-editor">
-  <header className="appearance-heading"><div><h2>Оформление</h2><p className="hint">Один стиль для разделов «Время», «Деньги» и «Покупки». Сохраняется автоматически.</p></div><button type="button" className="secondary mini" onClick={()=>setValue({...DEFAULT})}>Сбросить</button></header>
-  <div className="appearance-section-title"><div><b>Темы интерфейса</b><span>10 готовых цветовых сочетаний</span></div></div>
+  <header className="appearance-heading"><div><h2>Оформление</h2><p className="hint">Один стиль для разделов «Время», «Деньги» и «Покупки». Сохраняется автоматически.</p></div><div className="appearance-upload-row">{previousAppearance&&<button type="button" className="secondary mini" onClick={()=>setValue({...DEFAULT,...previousAppearance})}>Прежняя тема</button>}<button type="button" className="secondary mini" onClick={()=>setValue({...DEFAULT})}>Сбросить</button></div></header>
+  <div className="appearance-section-title"><div><b>Темы интерфейса</b><span>11 готовых цветовых сочетаний</span></div></div>
   <div className="appearance-theme-grid">{THEMES.map(theme=><button type="button" key={theme.id} className={activeTheme===theme.id?'appearance-theme selected':'appearance-theme'} aria-pressed={activeTheme===theme.id} onClick={()=>setValue(old=>({...old,...theme.value}))}><span className="appearance-theme-swatches">{[theme.value.canvasColor,theme.value.panelColor,theme.value.accentColor,theme.value.textColor].map((color,i)=><i key={i} style={{background:color}}/>)}</span><b>{theme.name}</b><small>{theme.description}</small></button>)}</div>
   <div className="appearance-section-title"><div><b>Фоны</b><span>10 вариантов, не зависят от выбранной темы</span></div></div>
   <div className="appearance-background-grid">{BACKGROUNDS.map(background=><button type="button" key={background.id} className={activeBackground===background.id?'appearance-background selected':'appearance-background'} aria-pressed={activeBackground===background.id} onClick={()=>change('backgroundImage',background.css)}><span style={{backgroundImage:background.css}}/><b>{background.name}</b></button>)}</div>

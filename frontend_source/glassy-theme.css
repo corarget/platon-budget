@@ -1,4 +1,4 @@
-/* Glassy Dashboard visual system adapted to Platon Budget data and workflows. */
+/* Violet glass styling for the tracker and shopping. */
 :root {
   color-scheme: light;
   --canvas: #b6a18d;
@@ -563,4 +563,97 @@ input:focus,select:focus,textarea:focus { border-color:var(--accent); box-shadow
 @media (max-width:650px) {
   .outbox .outbox-row { flex-wrap:wrap; align-items:flex-start; }
   .outbox-actions { flex:auto; }
+}
+
+/* Violet surfaces and controls shared by every section. */
+:root {
+  color-scheme:dark;
+  --canvas:#0a0b0f;
+  --panel:rgb(19 22 34 / 68%);
+  --surface:rgb(27 31 48 / 88%);
+  --input:#131622;
+  --ink:#f4f5fa;
+  --muted:#9ba3bc;
+  --line:#2a3046;
+  --accent:#8b5cf6;
+  --accent-soft:rgb(139 92 246 / 14%);
+  --positive:#34d399;
+  --danger:#fb7185;
+  --radius:24px;
+  --violet-rim:color-mix(in srgb,var(--ink) 12%,transparent);
+  --glass-shadow:0 20px 56px rgb(3 4 10 / var(--shadow-opacity,.46));
+  --accent-highlight:color-mix(in srgb,var(--accent) 75%,#f4f5fa);
+  scrollbar-color:color-mix(in srgb,var(--muted) 55%,transparent) transparent;
+  scrollbar-width:thin;
+}
+:where(input,select,textarea,button,a):focus-visible {
+  outline:2px solid var(--accent-highlight);
+  outline-offset:3px;
+}
+:is(.page-heading,.panel,.hours-month-card,.cash-period,.outbox,.record-editor) {
+  background:linear-gradient(155deg,color-mix(in srgb,var(--ink) 6%,transparent),transparent 52%),var(--panel);
+  border:1px solid var(--violet-rim);
+  border-radius:var(--radius);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 9%),var(--glass-shadow);
+  backdrop-filter:blur(var(--panel-blur,20px)) saturate(1.28);
+}
+.app-rail {
+  background:linear-gradient(155deg,color-mix(in srgb,var(--ink) 6%,transparent),transparent 52%),var(--panel)!important;
+  border-color:var(--violet-rim)!important;
+}
+.app-rail nav a.active {
+  border-color:color-mix(in srgb,var(--accent) 38%,transparent);
+}
+.app-rail nav a.active svg,.wordmark__label>span { color:var(--accent-highlight); }
+.primary,.shopping-form .primary {
+  color:#fff;
+  border-color:var(--accent-highlight);
+  background:linear-gradient(180deg,var(--accent-highlight),var(--accent));
+  text-shadow:0 1px 3px rgb(10 11 15 / 70%);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 24%),0 8px 20px color-mix(in srgb,var(--accent) 26%,transparent);
+}
+.primary:not(:disabled):hover { filter:brightness(1.07); }
+:is(.secondary,.type-toggle,.shopping-clear,.shopping-row-buttons button) {
+  color:var(--ink);
+  background:var(--surface);
+  border-color:var(--violet-rim);
+}
+.notice.danger,.outbox-row.failed {
+  color:var(--ink);
+  background:color-mix(in srgb,var(--danger) 16%,var(--surface));
+}
+.notice.danger button,.outbox-row.failed b { color:var(--danger); }
+.brand-splash { background:radial-gradient(ellipse at center,var(--surface),var(--canvas)); }
+
+@media (min-width:651px) {
+  .fresh-app .app-rail {
+    position:sticky;
+    inset:16px auto auto;
+    display:grid;
+    grid-template-columns:auto 1fr;
+    align-items:center;
+    gap:20px;
+    width:min(1220px,calc(100% - 32px));
+    height:auto;
+    min-height:64px;
+    margin:16px auto 0;
+    padding:8px 14px;
+    border:1px solid var(--violet-rim);
+    border-radius:20px;
+  }
+  .fresh-app .app-rail nav {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    margin:0;
+  }
+  .fresh-app>main {
+    width:min(1220px,calc(100% - 32px));
+    max-width:none;
+    margin-inline:auto;
+    padding-inline:0;
+  }
+}
+@media (max-width:650px) {
+  .fresh-app .app-rail { border-radius:20px; }
 }

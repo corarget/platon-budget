@@ -1,5 +1,5 @@
 // The shell works offline over HTTPS. Writes are never cached, queued or reported as saved.
-const VERSION='platon-everyday-workers-v20-brand';
+const VERSION='platon-everyday-workers-v21-violet';
 const STATIC=VERSION+'-static',DATA=VERSION+'-snapshots';
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(STATIC);const response=await fetch('./index.html',{cache:'reload'});if(!response.ok||response.redirected)throw Error('Shell unavailable');const html=await response.clone().text();await cache.put('./index.html',response);const assets=[...html.matchAll(/(?:src|href)="(\.\/assets\/[^\"]+)"/g)].map(m=>m[1]);await cache.addAll(['./manifest.json','./logo.png?v=3','./brand-mark.svg?v=4','./fonts/inter-variable.ttf','./fonts/manrope-variable.ttf',...assets]);await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('platon-everyday-')&&!k.startsWith(VERSION)).map(k=>caches.delete(k)));await self.clients.claim()})()));
