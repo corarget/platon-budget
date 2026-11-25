@@ -6,30 +6,42 @@ function durationMinutes(value) {
   const match = String(value || '').trim().match(/^(\d+):([0-5]\d)(?::([0-5]\d))?$/);
   return match ? Math.round(Number(match[1])*60 + Number(match[2]) + Number(match[3] || 0)/60) : null;
 }
+function readDate(value) {
+  const match=String(value||'').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if(!match)return '';
+  const [,day,month,year]=match;
+  const date=new Date(Date.UTC(Number(year),Number(month)-1,Number(day)));
+  const iso=year+'-'+month.padStart(2,'0')+'-'+day.padStart(2,'0');
+  return date.toISOString().slice(0,10)===iso?iso:'';
+}
+function readClock(value) {
+  const match=String(value||'').trim().match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
+  return match&&Number(match[1])<24?match[1].padStart(2,'0')+':'+match[2]:null;
+}
+function readCategory(value) { return String(value||'').trim()||'Без типа'; }
+function matchesClock(value,expected) {
+  return expected===''?!String(value||'').trim():readClock(value)===expected;
+}
 function aggregateHours(rows) {
   const months={},entries=[];
   rows.forEach((r,index)=>{
-    const raw=String(r[2]||'').trim(),match=raw.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-    if(!match)return;
-    const day=Number(match[1]),mo=Number(match[2]),year=Number(match[3]),check=new Date(Date.UTC(year,mo-1,day));
-    if(check.getUTCFullYear()!==year||check.getUTCMonth()!==mo-1||check.getUTCDate()!==day)return;
-    const key=year+'-'+String(mo).padStart(2,'0'),date=key+'-'+String(day).padStart(2,'0');
-    const parseClock=v=>{const m=String(v||'').trim().match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);return m&&Number(m[1])<24?Number(m[1])*60+Number(m[2]):null};
-    const start=parseClock(r[3]),end=parseClock(r[4]);
+    const date=readDate(r[2]);
+    if(!date)return;
+    const key=date.slice(0,7),day=Number(date.slice(8));
+    const start=readClock(r[3]),end=readClock(r[4]);
+    const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
     if(start!==null&&!String(r[4]||'').trim()){
       if(!months[key])months[key]={key,minutes:0,sessions:0,categories:{},days:{},warnings:0,sheetMinutes:null};
-      const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-      entries.push({sourceRow:index+1,date,start:clock(start),end:'',minutes:0,category:String(r[6]||'').trim()||'Без типа',unfinished:true});
+      entries.push({sourceRow:index+1,date,start:start,end:'',minutes:0,category:readCategory(r[6]),unfinished:true});
       return;
     }
     // A manually added row may not contain a duration formula yet.
-    const time=start!==null&&end!==null?(end-start+1440)%1440:durationMinutes(r[5]);
+    const time=start!==null&&end!==null?(minutes(end)-minutes(start)+1440)%1440:durationMinutes(r[5]);
     if(time===null||time<=0)return;
-    const category=String(r[6]||'').trim()||'Без типа',m=months[key]||(months[key]={key,minutes:0,sessions:0,categories:{},days:{},warnings:0,sheetMinutes:null});
+    const category=readCategory(r[6]),m=months[key]||(months[key]={key,minutes:0,sessions:0,categories:{},days:{},warnings:0,sheetMinutes:null});
     m.minutes+=time;m.sessions++;m.categories[category]=(m.categories[category]||0)+time;
     const d=m.days[day]||(m.days[day]={day,minutes:0,sessions:0,categories:{}});d.minutes+=time;d.sessions++;d.categories[category]=(d.categories[category]||0)+time;
-    const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-    entries.push({sourceRow:index+1,date,start:start===null?String(r[3]||''):clock(start),end:end===null?String(r[4]||''):clock(end),minutes:time,category});
+    entries.push({sourceRow:index+1,date,start:start===null?String(r[3]||''):start,end:end===null?String(r[4]||''):end,minutes:time,category});
   });
   const cats=v=>Object.entries(v).map(([name,minutes])=>({name,minutes})).sort((a,b)=>b.minutes-a.minutes);
   return {schemaVersion:1,sourceSheet:SOURCE_SHEET,generatedAt:new Date().toISOString(),entries:entries.sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)),months:Object.values(months).map(m=>({...m,activeDays:Object.keys(m.days).length,categories:cats(m.categories),days:Object.values(m.days).map(d=>({...d,categories:cats(d.categories)})).sort((a,b)=>a.day-b.day)})).sort((a,b)=>a.key.localeCompare(b.key))};
@@ -50,7 +62,7 @@ function allowedTypes(book) {
   if (!config) throw new Error('Не найдена вкладка Config');
   const configured=config.getLastRow()>1?config.getRange(2,1,config.getLastRow()-1,1).getDisplayValues().flat():[];
   const source=book.getSheetByName(SOURCE_SHEET);
-  const used=source?source.getRange(1,4,Math.max(1,source.getLastRow()),5).getDisplayValues().filter(r=>/^\d{2}\.\d{2}\.\d{4}$/.test(String(r[0]).trim())).map(r=>r[4]):[];
+  const used=source?source.getRange(1,4,Math.max(1,source.getLastRow()),5).getDisplayValues().filter(r=>readDate(r[0])).map(r=>r[4]):[];
   return [...new Set([...configured,...used].map(v=>String(v).trim()).filter(Boolean))];
 }
 function currentHours(sheet) {
@@ -60,7 +72,7 @@ function currentHours(sheet) {
   data.typeCreationEnabled = true;
   data.editAllEnabled = true;
   data.startEntryEnabled = true;
-  data.scriptVersion = '2026-11-18-v11-open-entries';
+  data.scriptVersion = '2026-11-25-v12-sheet-edits';
   return data;
 }
 function ensureTypeValidation(sheet,row,book,category){
@@ -74,11 +86,14 @@ function ensureTypeValidation(sheet,row,book,category){
     cell.setDataValidation(rule.copy().requireValueInList([...values[0],category],true).build());
   }
 }
-function displayDate(iso) { return String(iso || '').split('-').reverse().join('.'); }
 function rowMatches(display, body) {
-  return !!display && display[0] === displayDate(body.originalDate) &&
-    display[1] === body.originalStart && display[2] === body.originalEnd &&
-    display[4] === body.originalCategory;
+  return !!display && readDate(display[0])===body.originalDate &&
+    matchesClock(display[1],body.originalStart) && matchesClock(display[2],body.originalEnd) &&
+    readCategory(display[4])===body.originalCategory;
+}
+function editedValuesMatch(display, body, values) {
+  return rowMatches(display,{originalDate:body.date,originalStart:body.start,originalEnd:body.end,originalCategory:body.category}) &&
+    durationMinutes(display[3])===(values.unfinished?null:values.duration);
 }
 function findEditRow(sheet, body, stored) {
   const last = Math.max(2, sheet.getLastRow());
@@ -105,7 +120,7 @@ function updateMonthTotal(sheet, row) {
   for(let i=header;i<column.length;i++){if(names.some(v=>v.toLowerCase()===String(column[i][0]||'').trim().toLowerCase())){end=i;break;}}
   sheet.getRange(header,3).setFormula('=SUM(G'+(header+1)+':G'+Math.max(header+1,end)+')').setNumberFormat('[h]:mm');
 }
-function validateEntry(body, types) {
+function validateEntry(body, types, finishOnly) {
   if (!body || typeof body.requestId !== 'string' || !/^[A-Za-z0-9_-]{10,100}$/.test(body.requestId)) throw new Error('Некорректный идентификатор записи');
   if (!/^2026-\d{2}-\d{2}$/.test(body.date || '')) throw new Error('Выбери дату 2026 года');
   const parts=body.date.split('-').map(Number), date=new Date(Date.UTC(parts[0],parts[1]-1,parts[2]));
@@ -115,7 +130,7 @@ function validateEntry(body, types) {
   const unfinished=body.end==='';
   const duration=unfinished?0:(minutes(body.end)-minutes(body.start)+1440)%1440;
   if(!unfinished&&duration===0)throw new Error('Начало и конец не могут совпадать');
-  if(!types.includes(body.category))throw new Error('Выбери тип задачи из Config');
+  if(!finishOnly&&!types.includes(body.category))throw new Error('Выбери тип задачи из Config');
 
   return {month:parts[1], serial:date.getTime()/86400000+25569, start:minutes(body.start)/1440, end:unfinished?'':minutes(body.end)/1440, duration, unfinished};
 }
@@ -157,20 +172,32 @@ function doPost(e) {
       }
       return reply({...currentHours(sheet),saved:true,typeAdded:existing||name});
     }
-    const values=validateEntry(body,allowedTypes(book));
+    const finishOnly=body.mode==='edit'&&body.originalEnd===''&&Boolean(body.end)&&
+      body.date===body.originalDate&&body.start===body.originalStart&&body.category===body.originalCategory;
+    const values=validateEntry(body,allowedTypes(book),finishOnly);
     lock=LockService.getScriptLock();lock.waitLock(20000);
     const properties=PropertiesService.getScriptProperties(),receiptKey='hours-request:'+body.requestId;
     const storedText=properties.getProperty(receiptKey), editMode=body.mode==='edit';
     if(editMode){
       if(!/^2026-\d{2}-\d{2}$/.test(body.originalDate||'') || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(body.originalStart||'') || (body.originalEnd!=='' && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(body.originalEnd||'')))throw new Error('Не удалось проверить исходную запись');
       if(body.date.slice(0,7)!==body.originalDate.slice(0,7))throw new Error('Перенос между месяцами пока недоступен. Удали строку в таблице и создай новую.');
-      const stored=storedText?JSON.parse(storedText):null,row=findEditRow(sheet,body,stored);
+      const stored=storedText?JSON.parse(storedText):null;
+      const sameReceipt=stored&&['date','start','end','category'].every(key=>stored[key]===body[key]);
+      if(sameReceipt&&stored.row<=sheet.getLastRow()&&editedValuesMatch(sheet.getRange(stored.row,4,1,5).getDisplayValues()[0],body,values))
+        return reply({...currentHours(sheet),saved:true,edited:true,duplicate:true,row:stored.row});
+      const row=findEditRow(sheet,body,stored);
       const formula=values.unfinished?'':values.end>=values.start?'=F'+row+'-E'+row:'=MOD(F'+row+'-E'+row+',1)';
-      ensureTypeValidation(sheet,row,book,body.category);
-      sheet.getRange(row,4,1,5).setValues([[values.serial,values.start,values.end,formula,body.category]]).clearNote();
+      if(finishOnly){
+        sheet.getRange(row,6,1,2).setValues([[values.end,formula]]);
+        sheet.getRange(row,6).setNumberFormat('hh:mm');
+        sheet.getRange(row,7).setNumberFormat('h":"mm');
+      }else{
+        ensureTypeValidation(sheet,row,book,body.category);
+        sheet.getRange(row,4,1,5).setValues([[values.serial,values.start,values.end,formula,body.category]]);
+      }
       updateMonthTotal(sheet,row);SpreadsheetApp.flush();
       const verified=sheet.getRange(row,4,1,5).getDisplayValues()[0];
-      if(verified[0]!==displayDate(body.date) || durationMinutes(verified[3])!==(values.unfinished?null:values.duration) || verified[4]!==body.category)throw new Error('Изменение отправлено, но проверка не пройдена. Проверь строку '+row+' в таблице.');
+      if(!editedValuesMatch(verified,body,values))throw new Error('Изменение отправлено, но проверка не пройдена. Проверь строку '+row+' в таблице.');
       properties.setProperty(receiptKey,JSON.stringify({row,at:Date.now(),date:body.date,start:body.start,end:body.end,category:body.category}));
       CacheService.getScriptCache().remove('hours-summary-v5');
       CacheService.getScriptCache().remove('hours-summary-v8');
@@ -215,8 +242,7 @@ function doPost(e) {
     sheet.getRange(plan.header,3).setFormula('=SUM(G'+(plan.header+1)+':G'+Math.max(row,end)+')').setNumberFormat('[h]:mm');
     SpreadsheetApp.flush();
     const verified=sheet.getRange(row,4,1,5).getDisplayValues()[0];
-    const expectedDate=body.date.split('-').reverse().join('.');
-    if(verified[0]!==expectedDate || durationMinutes(verified[3])!==(values.unfinished?null:values.duration) || verified[4]!==body.category)throw new Error('Строка записана, но проверка значений не пройдена. Проверь строку '+row+' в таблице перед повтором.');
+    if(!editedValuesMatch(verified,body,values))throw new Error('Строка записана, но проверка значений не пройдена. Проверь строку '+row+' в таблице перед повтором.');
     properties.setProperty(receiptKey,JSON.stringify({row,at:Date.now(),date:body.date,start:body.start,end:body.end,category:body.category}));
     const receipts=Object.entries(properties.getProperties()).filter(([k])=>k.startsWith('hours-request:')).sort((a,b)=>JSON.parse(a[1]).at-JSON.parse(b[1]).at);
     receipts.slice(0,Math.max(0,receipts.length-300)).forEach(([k])=>properties.deleteProperty(k));

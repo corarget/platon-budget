@@ -551,3 +551,16 @@ input:focus,select:focus,textarea:focus { border-color:var(--accent); box-shadow
   .app-rail nav { position:static; flex:1; min-width:0; padding:0; border:0; background:transparent; }
   .app-rail nav a { min-width:0; }
 }
+
+.outbox {
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+}
+.outbox .outbox-row { padding:12px 16px; }
+.outbox-copy { min-width:0; overflow-wrap:anywhere; }
+.outbox-actions { display:flex; flex:none; flex-wrap:wrap; align-items:center; gap:8px; }
+@media (max-width:650px) {
+  .outbox .outbox-row { flex-wrap:wrap; align-items:flex-start; }
+  .outbox-actions { flex:auto; }
+}
