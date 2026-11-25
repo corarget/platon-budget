@@ -1007,3 +1007,17 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
   .apple-pay-row { grid-template-columns: minmax(80px,1fr) auto auto; }
   .apple-pay-row > div { grid-column: 1/-1; }
 }
+
+
+/* Guard desktop and mobile layouts against flex/grid intrinsic overflow. */
+html,body{max-width:100%}
+.fresh-app,.fresh-app>main,.time-workspace,.money-workspace,.time-overview,.money-overview,.quick-metrics,.today-records,.shopping-page,.shopping-layout,.shopping-list-column,.shopping-cart{min-width:0}
+.page-heading{min-width:0;flex-wrap:wrap}
+.page-heading h1{min-width:0;overflow-wrap:anywhere}
+.page-heading>.sync-status{max-width:100%;white-space:normal}
+.time-workspace>*,.money-workspace>*{min-width:0}
+@media(max-width:650px){
+ .page-heading{align-items:flex-start}
+ .page-heading h1{flex:1 1 180px}
+ .page-heading>.sync-status{flex:0 1 auto;text-align:left}
+}

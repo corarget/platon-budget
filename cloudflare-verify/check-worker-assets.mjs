@@ -103,6 +103,7 @@ try {
     assert.match(client,/Расходы по категориям/);
     assert.match(client,/webgl2/);
     assert.match(client,/u_time/);
+    assert.match(client,/u_aspect/);
     assert.doesNotMatch(client,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});
@@ -115,6 +116,9 @@ try {
     assert.ok(cssText.includes(".brand-splash__canvas"));
     assert.ok(cssText.includes(".wordmark__mark"));
     assert.ok(cssText.includes("isolation:isolate"));
+    assert.ok(cssText.includes("grid-template-areas:\"list cart\""));
+    assert.ok(cssText.includes("color:var(--ink)"));
+    assert.ok(cssText.includes("width:min(var(--content-width"));
     assert.equal(cssText.includes("cdn.21st.dev"), false);
     const withArchived = {revision:0,data:{months:{
       "2026-10":{salary:1000,categories:[{name:"Старые покупки",limit:50,archived:true}]},
@@ -141,16 +145,22 @@ try {
     assert.match(shoppingHtml, /Список покупок/);
     assert.match(shoppingHtml, /shopping-v16\.js/);
     assert.match(shoppingHtml, /shopping-v16\.css/);
-    assert.match(shoppingHtml, /src="\/logo\.png"/);
+    assert.match(shoppingHtml, /class="wordmark__mark" src="\/logo\.png"/);
     assert.match(shoppingHtml, /href="\/assets\/index-[\w-]+\.css"/);
     const shoppingCss = await mf.dispatchFetch(host + "/assets/shopping-v16.css", { headers });
     assert.equal(shoppingCss.status, 200);
     assert.match(shoppingCss.headers.get("Content-Type"), /^text\/css/);
-    assert.match(await shoppingCss.text(), /shopping-layout/);
+    const shoppingCssText = await shoppingCss.text();
+    assert.match(shoppingCssText,/shopping-layout/);
+    assert.match(shoppingCssText,/grid-template-areas:"list cart"/);
+    assert.match(shoppingCssText,/\.fresh-app \.app-rail \.wordmark img/);
     const shoppingJs = await mf.dispatchFetch(host + "/assets/shopping-v16.js", { headers });
     assert.equal(shoppingJs.status, 200);
     assert.match(shoppingJs.headers.get("Content-Type"), /^text\/javascript/);
-    assert.match(await shoppingJs.text(), /applySavedAppearance/);
+    const shoppingJsText = await shoppingJs.text();
+    assert.match(shoppingJsText,/applySavedAppearance/);
+    assert.match(shoppingJsText,/appearanceDefaults/);
+    assert.match(shoppingJsText,/backgroundOpacity:100/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
       method: body === undefined ? "GET" : "POST",

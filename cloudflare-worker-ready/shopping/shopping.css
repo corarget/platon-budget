@@ -82,7 +82,7 @@ body:has(.shopping-page) .app-rail svg { fill: none; stroke: currentColor; strok
 .shopping-page { width:100%;min-width:0; }
 .shopping-page .page-heading { display:flex;align-items:center;min-height:66px;margin:0 0 16px;padding:15px 21px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(145deg,var(--surface),var(--panel));box-shadow:inset 0 1px 0 rgb(255 255 255 / .28),0 8px 24px rgb(0 0 0 / var(--shadow-opacity,.13));backdrop-filter:blur(var(--panel-blur,17px)); }
 .shopping-page .page-heading h1 { margin:0;color:var(--ink);font-size:clamp(29px,3.1vw,42px);font-weight:820;letter-spacing:-.065em; }
-.shopping-layout { grid-template-columns:minmax(0,1.55fr) minmax(250px,.72fr);gap:16px;align-items:start; }
+.shopping-layout { grid-template-areas:"list cart"; grid-template-columns:minmax(0,1.55fr) minmax(250px,.72fr);gap:16px;align-items:start; }
 .shopping-list-column,.shopping-cart { gap:16px; }
 .shopping-cart { position:static;top:auto; }
 .shopping-add-panel,.shopping-list,.shopping-summary { border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);color:var(--ink);box-shadow:inset 0 1px 0 rgb(255 255 255 / .22),0 9px 26px rgb(0 0 0 / var(--shadow-opacity,.13));backdrop-filter:blur(var(--panel-blur,17px)); }
@@ -108,7 +108,7 @@ body:has(.shopping-page) .app-rail svg { fill: none; stroke: currentColor; strok
 .shopping-selected-offer { border-color:var(--accent); }
 .shopping-selected-offer span,.shopping-option span { color:var(--muted); }
 .shopping-row-buttons button { border-radius:var(--control-radius); }
-.shopping-page .app-rail .wordmark img { width:38px;height:38px;object-fit:cover;border-radius:11px; }
+.fresh-app .app-rail .wordmark img,.fresh-app .app-rail .wordmark__mark { display:block;width:38px;height:38px;flex:none;object-fit:contain;border-radius:11px; }
 @media(max-width:760px) {
  .shopping-layout { grid-template-columns:minmax(0,1fr);grid-template-areas:"add" "list" "summary" "clear";gap:12px; }
  .shopping-list-column,.shopping-cart { display:contents; }
