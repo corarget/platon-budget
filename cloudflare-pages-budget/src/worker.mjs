@@ -147,9 +147,9 @@ export default {
         if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
         if (shopping) {
           const page = shoppingPage(request.method);
-          return new HTMLRewriter().on("head", {
-            element(head) {
-              head.prepend(`<link rel="stylesheet" href="${trackerScripts.style}">`, { html: true });
+          return new HTMLRewriter().on("meta[charset]", {
+            element(meta) {
+              meta.after(`<link rel="stylesheet" href="${trackerScripts.style}">`, { html: true });
             },
           }).transform(page);
         }
