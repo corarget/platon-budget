@@ -44,7 +44,7 @@ function createBrandLogoPng() {
   roundedRect(154,104,246,188,78,colors.light);
   roundedRect(228,166,104,68,27,colors.dark);
   roundedRect(205,226,205,84,0,colors.dark);
-  circle(352,354,27,colors.accent);
+  circle(430,98,22,colors.accent);
   const stride=size*4+1, raw=Buffer.alloc(stride*size);
   for(let y=0;y<size;y++)pixels.copy(raw,y*stride+1,y*size*4,(y+1)*size*4);
   const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;
@@ -109,7 +109,8 @@ await writeFile(
 );
 const siteIndex = new URL("assets/index.html", worker);
 let html = await readFile(siteIndex, "utf8");
-html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="./logo.png">');
+html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="./logo.png?v=2">');
+html = html.replace(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="./logo.png?v=2">');
 html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#b6a18d">');
 html = html.replace(/src="\.\/assets\/index-[^"]+\.js"/, `src="./${script.fileName}"`);
 html = html.replace(/href="\.\/assets\/index-[^"]+\.css"/, `href="./${style.fileName}"`);

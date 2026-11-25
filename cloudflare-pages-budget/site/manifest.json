@@ -10,8 +10,8 @@
   "theme_color": "#b6a18d",
   "icons": [
     {
-      "src": "./logo.png",
-      "sizes": "256x256",
+      "src": "./logo.png?v=2",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }

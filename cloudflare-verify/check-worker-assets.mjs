@@ -54,6 +54,15 @@ try {
     assert.equal(home.status, 200);
     const html = await home.text();
     assert.match(html, /<div id="root">/);
+    assert.ok(html.includes("logo.png?v=2"));
+    const manifestResponse = await mf.dispatchFetch(host + "/manifest.json", { headers });
+    assert.equal(manifestResponse.status, 200);
+    const manifest = await manifestResponse.json();
+    assert.equal(manifest.icons[0].sizes, "512x512");
+    assert.equal(manifest.icons[0].src, "./logo.png?v=2");
+    const serviceWorker = await mf.dispatchFetch(host + "/sw.js", { headers });
+    assert.equal(serviceWorker.status, 200);
+    assert.match(await serviceWorker.text(), /v16-liquid-glass/);
     assert.match(html, /logo\.png/);
     const logo = await mf.dispatchFetch(host + "/logo.png", { headers });
     assert.equal(logo.status, 200);
@@ -92,6 +101,8 @@ try {
     assert.match(client,/Часы по дням/);
     assert.match(client,/Разбивка за месяц/);
     assert.match(client,/Расходы по категориям/);
+    assert.match(client,/webgl2/);
+    assert.match(client,/u_time/);
     assert.doesNotMatch(client,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});
@@ -99,7 +110,12 @@ try {
     }
     const css = await mf.dispatchFetch(host + "/" + style,{headers});
     assert.match(css.headers.get("Content-Type"),/^text\/css/);
-    assert.match(await css.text(),/\.date-popover/);
+    const cssText = await css.text();
+    assert.match(cssText,/\.date-popover/);
+    assert.ok(cssText.includes(".brand-splash__canvas"));
+    assert.ok(cssText.includes(".wordmark__mark"));
+    assert.ok(cssText.includes("isolation:isolate"));
+    assert.equal(cssText.includes("cdn.21st.dev"), false);
     const withArchived = {revision:0,data:{months:{
       "2026-10":{salary:1000,categories:[{name:"Старые покупки",limit:50,archived:true}]},
       "2026-11":{salary:1000,categories:[]},
