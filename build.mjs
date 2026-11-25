@@ -76,8 +76,8 @@ const shoppingHtmlSource = await readFile(new URL("shopping.html", shoppingSourc
 const shoppingCssSource = await readFile(new URL("shopping.css", shoppingSource), "utf8");
 const shoppingJsSource = await readFile(new URL("shopping.js", shoppingSource), "utf8");
 const shoppingAssetsBase64 = {
-  "/assets/shopping-v18.css: ["text/css; charset=utf-8", Buffer.from(shoppingCssSource, "utf8").toString("base64")],
-  "/assets/shopping-v18.js: ["text/javascript; charset=utf-8", Buffer.from(shoppingJsSource, "utf8").toString("base64")],
+  "/assets/shopping-v18.css": ["text/css; charset=utf-8", Buffer.from(shoppingCssSource, "utf8").toString("base64")],
+  "/assets/shopping-v18.js": ["text/javascript; charset=utf-8", Buffer.from(shoppingJsSource, "utf8").toString("base64")],
 };
 await writeFile(
   new URL("src/shopping-assets.generated.mjs", root),
