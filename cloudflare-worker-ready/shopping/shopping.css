@@ -125,3 +125,13 @@ body:has(.shopping-page) .app-rail svg { fill: none; stroke: currentColor; strok
  .shopping-row-main { grid-template-columns:minmax(0,1fr) auto; }
  .shopping-row-buttons { grid-column:1/-1;justify-content:flex-start; }
 }
+
+.shopping-page .page-heading h1 {color:var(--ink);font-size:clamp(26px,3vw,34px);font-weight:820;letter-spacing:-.045em}
+.shopping-page .panel-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.shopping-page .shopping-summary output {color:var(--ink)}
+.shopping-page .shopping-status {color:var(--accent)}
+.shopping-page .shopping-clear {color:var(--ink);background:var(--surface);border-color:var(--line)}
+.shopping-page .shopping-clear:not(:disabled):hover {background:var(--accent-soft);border-color:var(--accent)}
+.shopping-page .shopping-row-buttons button {color:var(--ink);background:var(--surface);border:1px solid var(--line)}
+.shopping-page .shopping-row-buttons button.danger {color:var(--accent)}
+.shopping-page .shopping-edit {background:var(--input);border-color:var(--line)}
