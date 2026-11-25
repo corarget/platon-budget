@@ -38,7 +38,7 @@ await cp(new URL("./frontend_source/public/logo.png", import.meta.url), new URL(
 const logoBytes = await readFile(new URL("./frontend_source/public/logo.png", import.meta.url));
 await writeFile(
   new URL("src/logo-data.generated.mjs", root),
-  `export const logoPngBase64 = ${JSON.stringify(logoBytes.toString("base64"))};\\n`,
+  `export const logoPngBase64 = ${JSON.stringify(logoBytes.toString("base64"))};\n`,
 );
 const siteIndex = new URL("assets/index.html", worker);
 let html = await readFile(siteIndex, "utf8");
