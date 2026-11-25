@@ -35,6 +35,11 @@ await Promise.all([
   cp(new URL("worker.config.json", buildConfig), new URL("worker.config.json", worker)),
 ]);
 await cp(new URL("./frontend_source/public/logo.png", import.meta.url), new URL("assets/logo.png", worker));
+const logoBytes = await readFile(new URL("./frontend_source/public/logo.png", import.meta.url));
+await writeFile(
+  new URL("src/logo-data.generated.mjs", root),
+  `export const logoPngBase64 = ${JSON.stringify(logoBytes.toString("base64"))};\\n`,
+);
 const siteIndex = new URL("assets/index.html", worker);
 let html = await readFile(siteIndex, "utf8");
 html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="./logo.png">');
