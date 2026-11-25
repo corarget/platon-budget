@@ -22,7 +22,7 @@ function pngChunk(type, data) {
 }
 function createBrandLogoPng() {
   const size = 512, pixels = Buffer.alloc(size * size * 4);
-  const colors = { dark:[35,41,44,255], light:[245,240,230,255], accent:[224,133,105,255] };
+  const colors = { dark:[35,41,44,255], light:[245,240,230,255], accent:[247,142,182,255] };
   function pixel(x,y,color) {
     if (x<0||y<0||x>=size||y>=size) return;
     pixels.set(color, (y*size+x)*4);
@@ -40,11 +40,10 @@ function createBrandLogoPng() {
       if((x+.5-cx)**2+(y+.5-cy)**2<=r*r)pixel(x,y,color);
   }
   roundedRect(18,18,476,476,118,colors.dark);
-  roundedRect(116,104,82,304,30,colors.light);
-  roundedRect(154,104,246,188,78,colors.light);
-  roundedRect(228,166,104,68,27,colors.dark);
-  roundedRect(205,226,205,84,0,colors.dark);
-  circle(430,98,22,colors.accent);
+  roundedRect(111,128,69,270,32,colors.light);
+  circle(228,230,106,colors.light);
+  circle(228,230,47,colors.dark);
+  circle(391,313,34,colors.accent);
   const stride=size*4+1, raw=Buffer.alloc(stride*size);
   for(let y=0;y<size;y++)pixels.copy(raw,y*stride+1,y*size*4,(y+1)*size*4);
   const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;
@@ -103,11 +102,12 @@ await writeFile(
   new URL("src/sw-data.generated.mjs", root),
   `export const serviceWorkerSource = ${JSON.stringify(serviceWorkerSource)};\n`,
 );
+const brandMarkSvg = await readFile(new URL("./frontend_source/public/brand-mark.svg", import.meta.url), "utf8");
 const logoBytes = createBrandLogoPng();
 await writeFile(new URL("assets/logo.png", worker), logoBytes);
 await writeFile(
   new URL("src/logo-data.generated.mjs", root),
-  `export const logoPngBase64 = ${JSON.stringify(logoBytes.toString("base64"))};\n`,
+  `export const logoPngBase64 = ${JSON.stringify(logoBytes.toString("base64"))};\nexport const brandMarkSvg = ${JSON.stringify(brandMarkSvg)};\n`,
 );
 const siteIndex = new URL("assets/index.html", worker);
 let html = await readFile(siteIndex, "utf8");

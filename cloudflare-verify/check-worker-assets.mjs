@@ -65,7 +65,7 @@ try {
     assert.equal(manifest.icons[0].src, "./logo.png?v=3");
     const serviceWorker = await mf.dispatchFetch(host + "/sw.js", { headers });
     assert.equal(serviceWorker.status, 200);
-    assert.match(await serviceWorker.text(), /v19-dashboard/);
+    assert.match(await serviceWorker.text(), /v20-brand/);
     assert.match(html, /logo\.png/);
     const logo = await mf.dispatchFetch(host + "/logo.png", { headers });
     assert.equal(logo.status, 200);
@@ -75,7 +75,7 @@ try {
     const brandMark = await mf.dispatchFetch(host + "/brand-mark.svg", { headers });
     assert.equal(brandMark.status,200);
     assert.match(brandMark.headers.get("Content-Type"),/image\/svg\+xml/);
-    assert.match(await brandMark.text(),/cx="430" cy="98"/);
+    assert.match(await brandMark.text(),/cx="391" cy="313"/);
     for (const fontName of ["inter-variable.ttf","manrope-variable.ttf"]) {
       const font = await mf.dispatchFetch(host + "/fonts/" + fontName, { headers });
       assert.equal(font.status,200);
@@ -113,9 +113,7 @@ try {
     assert.match(client,/Часы по дням/);
     assert.match(client,/Разбивка за месяц/);
     assert.match(client,/Расходы по категориям/);
-    assert.match(client,/webgl2/);
-    assert.match(client,/u_time/);
-    assert.match(client,/u_aspect/);
+    assert.doesNotMatch(client,/webgl2/);
     assert.match(client,/brand-mark\.svg/);
     assert.match(client,/splash-seen\.v4/);
     assert.doesNotMatch(client,/Сегодня по категориям/);
@@ -127,7 +125,7 @@ try {
     assert.match(css.headers.get("Content-Type"),/^text\/css/);
     const cssText = await css.text();
     assert.match(cssText,/\.date-popover/);
-    assert.ok(cssText.includes(".brand-splash__canvas"));
+    assert.ok(cssText.includes(".brand-splash__lockup"));
     assert.ok(cssText.includes(".wordmark__mark"));
     assert.ok(cssText.includes("isolation:isolate"));
     assert.ok(cssText.includes("font-family:var(--font-body)"));
@@ -160,7 +158,7 @@ try {
     assert.match(shoppingHtml, /Список покупок/);
     assert.match(shoppingHtml, /shopping-v18\.js/);
     assert.match(shoppingHtml, /shopping-v18\.css/);
-    assert.match(shoppingHtml, /class="wordmark__mark" src="\/brand-mark\.svg"/);
+    assert.match(shoppingHtml, /class="wordmark__mark" src="\/brand-mark\.svg\?v=4"/);
     assert.match(shoppingHtml, /href="\/assets\/index-[\w-]+\.css"/);
     const shoppingCss = await mf.dispatchFetch(host + "/assets/shopping-v18.css", { headers });
     assert.equal(shoppingCss.status, 200);

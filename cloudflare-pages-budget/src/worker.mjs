@@ -1,5 +1,5 @@
 import { authenticated, connect, sessionKey } from "./auth.mjs";
-import { logoPngBase64 } from "./logo-data.generated.mjs";
+import { brandMarkSvg, logoPngBase64 } from "./logo-data.generated.mjs";
 import { serviceWorkerSource } from "./sw-data.generated.mjs";
 import { sealToken } from "./token.mjs";
 import { setupPage } from "./setup-page.mjs";
@@ -109,6 +109,13 @@ export default {
       if (path === "/sw.js") {
         return new Response(serviceWorkerSource, { headers: {
           "Content-Type": "text/javascript; charset=utf-8",
+          "Cache-Control": "no-cache",
+          "X-Content-Type-Options": "nosniff",
+        }});
+      }
+      if (path === "/brand-mark.svg") {
+        return new Response(request.method === "HEAD" ? null : brandMarkSvg, { headers: {
+          "Content-Type": "image/svg+xml; charset=utf-8",
           "Cache-Control": "no-cache",
           "X-Content-Type-Options": "nosniff",
         }});
