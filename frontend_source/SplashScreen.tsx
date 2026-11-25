@@ -76,17 +76,7 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
   }
   return shader;
 }
-function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + width, y, x + width, y + height, radius);
-  ctx.arcTo(x + width, y + height, x, y + height, radius);
-  ctx.arcTo(x, y + height, x, y, radius);
-  ctx.arcTo(x, y, x + width, y, radius);
-  ctx.closePath();
-  ctx.fill();
-}
-function createSceneTexture(width: number, height: number) {
+function createSceneTexture(width: number, height: number, logo: HTMLImageElement | null) {
   const scene = document.createElement('canvas');
   scene.width = width;
   scene.height = height;
@@ -101,31 +91,18 @@ function createSceneTexture(width: number, height: number) {
   glow.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
-  const side = Math.round(Math.min(width, height) * 0.34);
-  ctx.save();
-  ctx.translate((width - side) / 2, (height - side) / 2);
-  ctx.scale(side / 512, side / 512);
-  ctx.shadowColor = 'rgba(25, 29, 31, .22)';
-  ctx.shadowBlur = 34;
-  ctx.shadowOffsetY = 18;
-  ctx.fillStyle = '#23292c';
-  roundedRect(ctx, 18, 18, 476, 476, 118);
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-  ctx.fillStyle = '#f5f0e6';
-  roundedRect(ctx, 116, 104, 82, 304, 30);
-  roundedRect(ctx, 154, 104, 246, 188, 78);
-  ctx.fillStyle = '#23292c';
-  roundedRect(ctx, 228, 166, 104, 68, 27);
-  roundedRect(ctx, 205, 226, 205, 84, 0);
-  ctx.fillStyle = '#e08569';
-  ctx.beginPath();
-  ctx.arc(430, 98, 22, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  if (logo?.complete && logo.naturalWidth > 0) {
+    const side = Math.round(Math.min(width, height) * 0.34);
+    ctx.save();
+    ctx.shadowColor = 'rgba(25, 29, 31, .22)';
+    ctx.shadowBlur = 34;
+    ctx.shadowOffsetY = 18;
+    ctx.drawImage(logo, (width - side) / 2, (height - side) / 2, side, side);
+    ctx.restore();
+  }
   return scene;
 }
+
 function createProgram(gl: WebGL2RenderingContext) {
   const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
   const fragment = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
@@ -160,6 +137,7 @@ export default function SplashScreen({ onDone }: { onDone: () => void }) {
     let program: WebGLProgram | null = null;
     let buffer: WebGLBuffer | null = null;
     let texture: WebGLTexture | null = null;
+    let logoImage: HTMLImageElement | null = null;
     const finish = () => {
       if (disposed || completed) return;
       completed = true;
@@ -200,7 +178,7 @@ export default function SplashScreen({ onDone }: { onDone: () => void }) {
       gl.viewport(0, 0, width, height);
       gl.useProgram(program);
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, createSceneTexture(width, height));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, createSceneTexture(width, height, logoImage));
       const aspect = gl.getUniformLocation(program, 'u_aspect');
       if (aspect !== null) gl.uniform1f(aspect, width / height);
     };
@@ -242,6 +220,16 @@ export default function SplashScreen({ onDone }: { onDone: () => void }) {
         throw new Error('Не найдены параметры шейдера.');
       }
       gl.uniform1i(sceneUniform, 0);
+      const logo = new Image();
+      logo.decoding = 'async';
+      logo.onload = () => {
+        if (disposed || completed) return;
+        logoImage = logo;
+        textureWidth = 0;
+        resize();
+      };
+      logo.onerror = () => { if (!disposed && !completed) useFallback(700); };
+      logo.src = '/brand-mark.svg';
       resize();
       window.addEventListener('resize', resize);
       canvas.addEventListener('webglcontextlost', contextLost);

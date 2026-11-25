@@ -54,21 +54,33 @@ try {
     assert.equal(home.status, 200);
     const html = await home.text();
     assert.match(html, /<div id="root">/);
-    assert.ok(html.includes("logo.png?v=2"));
+    assert.ok(html.includes("logo.png?v=3"));
+    assert.ok(html.includes("brand-mark.svg"));
+    assert.ok(html.includes("/fonts/manrope-variable.ttf"));
+    assert.ok(html.includes("/fonts/inter-variable.ttf"));
     const manifestResponse = await mf.dispatchFetch(host + "/manifest.json", { headers });
     assert.equal(manifestResponse.status, 200);
     const manifest = await manifestResponse.json();
     assert.equal(manifest.icons[0].sizes, "512x512");
-    assert.equal(manifest.icons[0].src, "./logo.png?v=2");
+    assert.equal(manifest.icons[0].src, "./logo.png?v=3");
     const serviceWorker = await mf.dispatchFetch(host + "/sw.js", { headers });
     assert.equal(serviceWorker.status, 200);
-    assert.match(await serviceWorker.text(), /v17-liquid-glass/);
+    assert.match(await serviceWorker.text(), /v18-brand-system/);
     assert.match(html, /logo\.png/);
     const logo = await mf.dispatchFetch(host + "/logo.png", { headers });
     assert.equal(logo.status, 200);
     assert.match(logo.headers.get("Content-Type"), /image\/png/);
     const logoBytes = new Uint8Array(await logo.arrayBuffer());
     assert.deepEqual([...logoBytes.slice(0,8)],[137,80,78,71,13,10,26,10]);
+    const brandMark = await mf.dispatchFetch(host + "/brand-mark.svg", { headers });
+    assert.equal(brandMark.status,200);
+    assert.match(brandMark.headers.get("Content-Type"),/image\/svg\+xml/);
+    assert.match(await brandMark.text(),/cx="430" cy="98"/);
+    for (const fontName of ["inter-variable.ttf","manrope-variable.ttf"]) {
+      const font = await mf.dispatchFetch(host + "/fonts/" + fontName, { headers });
+      assert.equal(font.status,200);
+      assert.ok((await font.arrayBuffer()).byteLength > 100000);
+    }
     let pngOffset=8, pngWidth=0, pngHeight=0, pngData=[];
     while(pngOffset+12<=logoBytes.length){
       const length=(logoBytes[pngOffset]<<24)|(logoBytes[pngOffset+1]<<16)|(logoBytes[pngOffset+2]<<8)|logoBytes[pngOffset+3];
@@ -104,6 +116,8 @@ try {
     assert.match(client,/webgl2/);
     assert.match(client,/u_time/);
     assert.match(client,/u_aspect/);
+    assert.match(client,/brand-mark\\.svg/);
+    assert.match(client,/splash-seen\\.v4/);
     assert.doesNotMatch(client,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});
@@ -116,7 +130,8 @@ try {
     assert.ok(cssText.includes(".brand-splash__canvas"));
     assert.ok(cssText.includes(".wordmark__mark"));
     assert.ok(cssText.includes("isolation:isolate"));
-    assert.ok(cssText.includes("grid-template-areas:\"list cart\""));
+    assert.ok(cssText.includes("font-family:var(--font-body)"));
+    assert.ok(cssText.includes("font-family:var(--font-display)"));
     assert.ok(cssText.includes("color:var(--ink)"));
     assert.ok(cssText.includes("width:min(var(--content-width"));
     assert.equal(cssText.includes("cdn.21st.dev"), false);
@@ -143,24 +158,27 @@ try {
 
     const shoppingHtml = await (await mf.dispatchFetch(host + "/shopping", { headers })).text();
     assert.match(shoppingHtml, /Список покупок/);
-    assert.match(shoppingHtml, /shopping-v16\.js/);
-    assert.match(shoppingHtml, /shopping-v16\.css/);
-    assert.match(shoppingHtml, /class="wordmark__mark" src="\/logo\.png"/);
+    assert.match(shoppingHtml, /shopping-v18\.js/);
+    assert.match(shoppingHtml, /shopping-v18\.css/);
+    assert.match(shoppingHtml, /class="wordmark__mark" src="\/brand-mark\.svg"/);
     assert.match(shoppingHtml, /href="\/assets\/index-[\w-]+\.css"/);
-    const shoppingCss = await mf.dispatchFetch(host + "/assets/shopping-v16.css", { headers });
+    const shoppingCss = await mf.dispatchFetch(host + "/assets/shopping-v18.css", { headers });
     assert.equal(shoppingCss.status, 200);
     assert.match(shoppingCss.headers.get("Content-Type"), /^text\/css/);
     const shoppingCssText = await shoppingCss.text();
     assert.match(shoppingCssText,/shopping-layout/);
-    assert.match(shoppingCssText,/grid-template-areas:"list cart"/);
-    assert.match(shoppingCssText,/\.fresh-app \.app-rail \.wordmark img/);
-    const shoppingJs = await mf.dispatchFetch(host + "/assets/shopping-v16.js", { headers });
+    assert.match(shoppingCssText,/grid-template-areas:"add add" "list cart"/);
+    assert.match(shoppingCssText,/\.shopping-list-column\s*\{\s*display:contents/);
+    assert.match(shoppingCssText,/\.shopping-summary output[\s\S]*var\(--font-display\)/);
+    assert.doesNotMatch(shoppingCssText,/var\(--plum\)|#edf1f7/);
+    const shoppingJs = await mf.dispatchFetch(host + "/assets/shopping-v18.js", { headers });
     assert.equal(shoppingJs.status, 200);
     assert.match(shoppingJs.headers.get("Content-Type"), /^text\/javascript/);
     const shoppingJsText = await shoppingJs.text();
     assert.match(shoppingJsText,/applySavedAppearance/);
     assert.match(shoppingJsText,/appearanceDefaults/);
     assert.match(shoppingJsText,/backgroundOpacity:100/);
+    assert.doesNotMatch(shoppingJsText,/--plum/);
     assert.match(shoppingJsText,/saved\|\|\{\}/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
@@ -315,7 +333,7 @@ try {
     const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try {
       const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/shopping-v16\.js/);
+      assert.match(page,/shopping-v18\.js/);
       browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
       let lookupOnline = false;
       browser.fetch = (path, options) => {

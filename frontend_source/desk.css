@@ -600,30 +600,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 .date-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line); }
 .date-shortcuts button { padding-inline: 10px; background: var(--surface); color: var(--ink); }
 
-.shopping-page .shopping-layout {
-  display: grid;
-  grid-template-columns: minmax(0,1.7fr) minmax(245px,.8fr);
-  grid-template-areas: "add add" "list cart";
-  align-items: start;
-  gap: 14px;
-}
-.shopping-page .shopping-list-column { display: contents; }
-.shopping-page .shopping-add-panel { grid-area: add; }
-.shopping-page .shopping-list { grid-area: list; }
-.shopping-page .shopping-cart { grid-area: cart; }
-.shopping-page .shopping-form { margin: 12px 0 0; }
-.shopping-page .shopping-form label { margin: 0; }
-.shopping-page .shopping-summary { background: var(--plum); color: #edf1f7; border-color: var(--plum); }
-.shopping-page .shopping-summary :is(.muted,.hint,.fact span) { color: #b9c6d6; }
-.shopping-page .shopping-summary .fact { border-color: #374454; }
-.shopping-page .shopping-summary output { color: #edf1f7; letter-spacing: -.05em; }
-.shopping-page .shopping-status, .shopping-page .shopping-subtotal, .shopping-page .shopping-price-note,
-.shopping-page .shopping-source-link, .shopping-page .shopping-edit-trigger[aria-expanded=true], .shopping-page .shopping-row-buttons .danger { color: var(--accent); }
-.shopping-page .shopping-check { color: var(--ink); background: var(--surface); border-color: var(--line); }
-.shopping-page .shopping-check[aria-pressed=true] { color: #ffd3e3; background: var(--accent-soft); border-color: #76506b; }
-.shopping-page .shopping-edit { background: var(--input); border-color: var(--line); }
-.shopping-page .shopping-clear, .shopping-page .shopping-clear:not(:disabled):hover { min-height: 46px; background: var(--accent-soft); border-color: #654258; color: #ffd3e3; }
-.shopping-page .shopping-clear:disabled { background: var(--surface); border-color: var(--line); color: var(--muted); }
+
 .device-page h1 { color: var(--ink); }
 .device-page a[href] { color: var(--accent); }
 
@@ -680,7 +657,6 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
   .date-card { max-width: 460px; margin: 0 auto; padding: 15px 16px calc(14px + env(safe-area-inset-bottom,0px)); }
   .date-grid .date-day, .date-shortcuts button, .date-month-row button, .date-popover-heading button { min-height: 42px; }
   .limit-row { grid-template-columns: minmax(0,1fr) 73px 39px; }
-  .shopping-page .shopping-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "add" "list" "cart"; }
 }
 .expense-bar { color: var(--muted); }
 .expense-bar-readout, .expense-bar.is-current .expense-bar-track { background: var(--accent-soft); color: var(--ink); border-color: #614760; }
@@ -852,7 +828,6 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 .hours-month-card, .cash-period { border-color: var(--line); }
 .hours-month-card .stats-link, .cash-period .stats-link { min-height: 39px; }
 .hours-month-number, .cash-period > strong { font-size: clamp(22px,2.4vw,39px); }
-.shopping-page .shopping-layout { grid-template-areas: "add cart" "list cart"; }
 @media (min-width: 1050px) {
   #hour-form .hour-form fieldset, #expense-form form fieldset { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
   #hour-form .form-grid { grid-column: span 2; }
@@ -865,7 +840,6 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 @media (max-width: 900px) {
   :root { --nav-width: 157px; }
   .time-workspace, .money-workspace { grid-template-areas: "quick" "form" "records" "overview"; grid-template-columns: minmax(0,1fr); }
-  .shopping-page .shopping-layout { grid-template-areas: "add" "list" "cart"; grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 650px) {
   .app-rail { position: static; height: calc(47px + env(safe-area-inset-top,0px)); width: 100%; display: flex; padding: env(safe-area-inset-top,0px) 13px 0; border: 0; border-bottom: 1px solid var(--line); }
@@ -1011,7 +985,6 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 
 /* Guard desktop and mobile layouts against flex/grid intrinsic overflow. */
 html,body{max-width:100%}
-.fresh-app,.fresh-app>main,.time-workspace,.money-workspace,.time-overview,.money-overview,.quick-metrics,.today-records,.shopping-page,.shopping-layout,.shopping-list-column,.shopping-cart{min-width:0}
 .page-heading{min-width:0;flex-wrap:wrap}
 .page-heading h1{min-width:0;overflow-wrap:anywhere}
 .page-heading>.sync-status{max-width:100%;white-space:normal}

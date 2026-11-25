@@ -18,13 +18,14 @@ function applySavedAppearance(){
   const vars={
    "--canvas":a.canvasColor,"--panel":rgba(a.panelColor,a.panelOpacity/100),"--surface":rgba(a.surfaceColor,a.surfaceOpacity/100),
    "--input":rgba(a.inputColor,a.inputOpacity/100),"--line":rgba(a.borderColor,a.borderOpacity/100),
-   "--ink":a.textColor,"--muted":a.mutedColor,"--accent":a.accentColor,"--pink":a.accentColor,"--plum":a.accentColor,
+   "--ink":a.textColor,"--muted":a.mutedColor,"--accent":a.accentColor,"--pink":a.accentColor,
    "--accent-soft":rgba(a.accentColor,.14),"--control-radius":a.controlRadius+"px","--radius":a.radius+"px",
    "--appearance-background-image":backgroundImage,"--background-opacity":String(a.backgroundOpacity/100),
    "--background-overlay":String(a.overlayOpacity/100),"--panel-blur":a.blur+"px",
    "--shadow-opacity":String(a.shadowOpacity/100),"--on-forest":a.textColor
   };
   for(const [key,value] of Object.entries(vars))if(value!==undefined&&!String(value).includes("NaN"))root.style.setProperty(key,String(value));
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",a.canvasColor);
  }catch{}
 }
 applySavedAppearance();

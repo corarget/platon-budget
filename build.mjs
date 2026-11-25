@@ -76,8 +76,8 @@ const shoppingHtmlSource = await readFile(new URL("shopping.html", shoppingSourc
 const shoppingCssSource = await readFile(new URL("shopping.css", shoppingSource), "utf8");
 const shoppingJsSource = await readFile(new URL("shopping.js", shoppingSource), "utf8");
 const shoppingAssetsBase64 = {
-  "/assets/shopping-v16.css": ["text/css; charset=utf-8", Buffer.from(shoppingCssSource, "utf8").toString("base64")],
-  "/assets/shopping-v16.js": ["text/javascript; charset=utf-8", Buffer.from(shoppingJsSource, "utf8").toString("base64")],
+  "/assets/shopping-v18.css: ["text/css; charset=utf-8", Buffer.from(shoppingCssSource, "utf8").toString("base64")],
+  "/assets/shopping-v18.js: ["text/javascript; charset=utf-8", Buffer.from(shoppingJsSource, "utf8").toString("base64")],
 };
 await writeFile(
   new URL("src/shopping-assets.generated.mjs", root),
@@ -96,6 +96,8 @@ await Promise.all([
   cp(new URL("worker.config.json", buildConfig), new URL("worker.config.json", worker)),
 ]);
 await cp(new URL("./frontend_source/public/logo.png", import.meta.url), new URL("assets/logo.png", worker));
+await cp(new URL("./frontend_source/public/brand-mark.svg", import.meta.url), new URL("assets/brand-mark.svg", worker));
+await cp(new URL("./frontend_source/public/fonts/", import.meta.url), new URL("assets/fonts/", worker), { recursive: true });
 const serviceWorkerSource = await readFile(new URL("site/sw.js", root), "utf8");
 await writeFile(
   new URL("src/sw-data.generated.mjs", root),
@@ -109,8 +111,8 @@ await writeFile(
 );
 const siteIndex = new URL("assets/index.html", worker);
 let html = await readFile(siteIndex, "utf8");
-html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="./logo.png?v=2">');
-html = html.replace(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="./logo.png?v=2">');
+html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="./brand-mark.svg">');
+html = html.replace(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="./logo.png?v=3">');
 html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#b6a18d">');
 html = html.replace(/src="\.\/assets\/index-[^"]+\.js"/, `src="./${script.fileName}"`);
 html = html.replace(/href="\.\/assets\/index-[^"]+\.css"/, `href="./${style.fileName}"`);
