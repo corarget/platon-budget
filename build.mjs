@@ -75,33 +75,15 @@ const shoppingSource = new URL("../cloudflare-worker-ready/shopping/", root);
 const shoppingHtmlSource = await readFile(new URL("shopping.html", shoppingSource), "utf8");
 const shoppingCssSource = await readFile(new URL("shopping.css", shoppingSource), "utf8");
 const shoppingJsSource = await readFile(new URL("shopping.js", shoppingSource), "utf8");
-const uiAssetsPath = new URL("src/ui-assets.generated.mjs", root);
-let uiAssetsSource = await readFile(uiAssetsPath, "utf8");
-const shoppingAssetEntries = [
-  ["/assets/shopping-v16.css", "text/css; charset=utf-8", shoppingCssSource],
-  ["/assets/shopping-v16.js", "text/javascript; charset=utf-8", shoppingJsSource],
-];
-for (const [assetPath] of shoppingAssetEntries) {
-  const marker = JSON.stringify(assetPath) + ":";
-  const found = uiAssetsSource.indexOf(marker);
-  if (found >= 0) {
-    const lineStart = uiAssetsSource.lastIndexOf("\n", found) + 1;
-    const lineEnd = uiAssetsSource.indexOf("\n", found);
-    uiAssetsSource = uiAssetsSource.slice(0, lineStart) + uiAssetsSource.slice(lineEnd + 1);
-  }
-}
-const newEntries = shoppingAssetEntries.map(([assetPath, mime, content]) =>
-  "  " + JSON.stringify(assetPath) + ": " + JSON.stringify([mime, content]) + ","
-).join("\n");
-uiAssetsSource = uiAssetsSource.replace("const files = {", "const files = {\n" + newEntries);
-const htmlStart = uiAssetsSource.indexOf("const shoppingHtml = ");
-const exportStart = uiAssetsSource.indexOf("export function serveUiAsset", htmlStart);
-const htmlEnd = uiAssetsSource.lastIndexOf(";", exportStart);
-if (htmlStart < 0 || exportStart < 0 || htmlEnd < 0) throw new Error("shopping HTML template not found in generated UI assets");
-uiAssetsSource = uiAssetsSource.slice(0, htmlStart)
-  + "const shoppingHtml = " + JSON.stringify(shoppingHtmlSource) + ";"
-  + uiAssetsSource.slice(htmlEnd + 1);
-await writeFile(uiAssetsPath, uiAssetsSource);
+const shoppingAssets = {
+  "/assets/shopping-v16.css": ["text/css; charset=utf-8", shoppingCssSource],
+  "/assets/shopping-v16.js": ["text/javascript; charset=utf-8", shoppingJsSource],
+};
+await writeFile(
+  new URL("src/shopping-assets.generated.mjs", root),
+  "export const shoppingAssets = " + JSON.stringify(shoppingAssets) + ";\\n"
+    + "export const shoppingHtml = " + JSON.stringify(shoppingHtmlSource) + ";\\n",
+);
 const buildConfig = new URL("config/", root);
 const output = new URL("./cloudflare-worker-ready/.cloudflare/output/v1/", import.meta.url);
 const worker = new URL("workers/default/", output);
