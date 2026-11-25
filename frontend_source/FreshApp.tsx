@@ -12,7 +12,7 @@ import ExpenseWeek,{CashPeriodCard} from './ExpenseWeek';
 import {expenseWindow} from './expense-window';
 import {requestJSON} from './hour-outbox';import {ExpenseJob,expenseJobs,persistExpenses,syncExpense} from './expense-outbox';import {rankTaskTypes} from './chart-utils';
 export default function FreshApp(){
- const [showSplash,setShowSplash]=useState(()=>{try{if(sessionStorage.getItem('platon.splash-seen.v2'))return false;sessionStorage.setItem('platon.splash-seen.v2','1');return true}catch{return true}});const finishSplash=useCallback(()=>setShowSplash(false),[]);
+ const [showSplash,setShowSplash]=useState(()=>{try{if(sessionStorage.getItem('platon.splash-seen.v3'))return false;sessionStorage.setItem('platon.splash-seen.v3','1');return true}catch{return true}});const finishSplash=useCallback(()=>setShowSplash(false),[]);
  const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[reopen,setReopen]=useState(0),[page,setPage]=useState(location.hash==='#money'?'money':location.hash==='#settings'?'settings':'hours'),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[budgetLoading,setBudgetLoading]=useState(true),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs);
  const revision=useRef(cached?.revision||0),gate=useRef(false),readGate=useRef(false),epoch=useRef(0),jobsRef=useRef(jobs);
  const updateJobs=(fn:(rows:ExpenseJob[])=>ExpenseJob[])=>{const next=fn(jobsRef.current);persistExpenses(next);jobsRef.current=next;setJobs(next)};
