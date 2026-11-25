@@ -35,6 +35,11 @@ await Promise.all([
   cp(new URL("worker.config.json", buildConfig), new URL("worker.config.json", worker)),
 ]);
 await cp(new URL("./frontend_source/public/logo.png", import.meta.url), new URL("assets/logo.png", worker));
+const serviceWorkerSource = await readFile(new URL("site/sw.js", root), "utf8");
+await writeFile(
+  new URL("src/sw-data.generated.mjs", root),
+  `export const serviceWorkerSource = ${JSON.stringify(serviceWorkerSource)};\\n`,
+);
 const logoBytes = await readFile(new URL("./frontend_source/public/logo.png", import.meta.url));
 await writeFile(
   new URL("src/logo-data.generated.mjs", root),
