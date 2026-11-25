@@ -82,17 +82,24 @@ const shoppingAssetEntries = [
   ["/assets/shopping-v16.js", "text/javascript; charset=utf-8", shoppingJsSource],
 ];
 for (const [assetPath] of shoppingAssetEntries) {
-  const escaped = assetPath.replace(/[.*+?^${}()|[\]\\]/g, "\\const root = new URL("./cloudflare-pages-budget/", import.meta.url);");
-  uiAssetsSource = uiAssetsSource.replace(new RegExp('^\\s*"' + escaped + '"\\s*:\\s*\\[[^\\n]*\\],?\\n', "m"), "");
+  const marker = JSON.stringify(assetPath) + ":";
+  const found = uiAssetsSource.indexOf(marker);
+  if (found >= 0) {
+    const lineStart = uiAssetsSource.lastIndexOf("\n", found) + 1;
+    const lineEnd = uiAssetsSource.indexOf("\n", found);
+    uiAssetsSource = uiAssetsSource.slice(0, lineStart) + uiAssetsSource.slice(lineEnd + 1);
+  }
 }
 const newEntries = shoppingAssetEntries.map(([assetPath, mime, content]) =>
-  `  ${JSON.stringify(assetPath)}: ${JSON.stringify([mime, content])},`
-).join("\\n");
-uiAssetsSource = uiAssetsSource.replace("const files = {", "const files = {\\n" + newEntries);
-uiAssetsSource = uiAssetsSource.replace(
-  /const shoppingHtml = "[\\s\\S]*?";\\n\\nexport function serveUiAsset/,
-  "const shoppingHtml = " + JSON.stringify(shoppingHtmlSource) + ";\\n\\nexport function serveUiAsset",
-);
+  "  " + JSON.stringify(assetPath) + ": " + JSON.stringify([mime, content]) + ","
+).join("\n");
+uiAssetsSource = uiAssetsSource.replace("const files = {", "const files = {\n" + newEntries);
+const htmlStart = uiAssetsSource.indexOf("const shoppingHtml = ");
+const htmlEnd = uiAssetsSource.indexOf(";\n\nexport function serveUiAsset", htmlStart);
+if (htmlStart < 0 || htmlEnd < 0) throw new Error("shopping HTML template not found in generated UI assets");
+uiAssetsSource = uiAssetsSource.slice(0, htmlStart)
+  + "const shoppingHtml = " + JSON.stringify(shoppingHtmlSource) + ";"
+  + uiAssetsSource.slice(htmlEnd + 1);
 await writeFile(uiAssetsPath, uiAssetsSource);
 const buildConfig = new URL("config/", root);
 const output = new URL("./cloudflare-worker-ready/.cloudflare/output/v1/", import.meta.url);
