@@ -1,7 +1,55 @@
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { deflateSync } from "node:zlib";
 import { rolldown } from "rolldown";
 import { build as buildFrontend } from "./frontend_source/node_modules/vite/dist/node/index.js";
+
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function pngChunk(type, data) {
+  const name = Buffer.from(type);
+  const body = Buffer.concat([name, data]);
+  const header = Buffer.alloc(4); header.writeUInt32BE(data.length);
+  const checksum = Buffer.alloc(4); checksum.writeUInt32BE(crc32(body));
+  return Buffer.concat([header, body, checksum]);
+}
+function createBrandLogoPng() {
+  const size = 512, pixels = Buffer.alloc(size * size * 4);
+  const colors = { dark:[35,41,44,255], light:[245,240,230,255], accent:[224,133,105,255] };
+  function pixel(x,y,color) {
+    if (x<0||y<0||x>=size||y>=size) return;
+    pixels.set(color, (y*size+x)*4);
+  }
+  function roundedRect(x,y,w,h,r,color) {
+    const minX=Math.max(0,Math.floor(x)),maxX=Math.min(size,Math.ceil(x+w));
+    const minY=Math.max(0,Math.floor(y)),maxY=Math.min(size,Math.ceil(y+h));
+    for(let py=minY;py<maxY;py++)for(let px=minX;px<maxX;px++){
+      const cx=px+.5,cy=py+.5, qx=Math.max(x+r,Math.min(x+w-r,cx)), qy=Math.max(y+r,Math.min(y+h-r,cy));
+      if((cx-qx)**2+(cy-qy)**2<=r*r)pixel(px,py,color);
+    }
+  }
+  function circle(cx,cy,r,color) {
+    for(let y=Math.floor(cy-r);y<=Math.ceil(cy+r);y++)for(let x=Math.floor(cx-r);x<=Math.ceil(cx+r);x++)
+      if((x+.5-cx)**2+(y+.5-cy)**2<=r*r)pixel(x,y,color);
+  }
+  roundedRect(18,18,476,476,118,colors.dark);
+  roundedRect(116,104,82,304,30,colors.light);
+  roundedRect(154,104,246,188,78,colors.light);
+  roundedRect(228,166,104,68,27,colors.dark);
+  roundedRect(205,226,205,84,0,colors.dark);
+  circle(352,354,27,colors.accent);
+  const stride=size*4+1, raw=Buffer.alloc(stride*size);
+  for(let y=0;y<size;y++)pixels.copy(raw,y*stride+1,y*size*4,(y+1)*size*4);
+  const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk("IHDR",ihdr),pngChunk("IDAT",deflateSync(raw)),pngChunk("IEND",Buffer.alloc(0))]);
+}
 
 const frontend = await buildFrontend({
   root: fileURLToPath(new URL("./frontend_source/", import.meta.url)),
@@ -23,6 +71,29 @@ export const css = ${JSON.stringify(style.source)};
 `;
 
 const root = new URL("./cloudflare-pages-budget/", import.meta.url);
+const shoppingSource = new URL("../cloudflare-worker-ready/shopping/", root);
+const shoppingHtmlSource = await readFile(new URL("shopping.html", shoppingSource), "utf8");
+const shoppingCssSource = await readFile(new URL("shopping.css", shoppingSource), "utf8");
+const shoppingJsSource = await readFile(new URL("shopping.js", shoppingSource), "utf8");
+const uiAssetsPath = new URL("src/ui-assets.generated.mjs", root);
+let uiAssetsSource = await readFile(uiAssetsPath, "utf8");
+const shoppingAssetEntries = [
+  ["/assets/shopping-v16.css", "text/css; charset=utf-8", shoppingCssSource],
+  ["/assets/shopping-v16.js", "text/javascript; charset=utf-8", shoppingJsSource],
+];
+for (const [assetPath] of shoppingAssetEntries) {
+  const escaped = assetPath.replace(/[.*+?^${}()|[\]\\]/g, "\\const root = new URL("./cloudflare-pages-budget/", import.meta.url);");
+  uiAssetsSource = uiAssetsSource.replace(new RegExp('^\\s*"' + escaped + '"\\s*:\\s*\\[[^\\n]*\\],?\\n', "m"), "");
+}
+const newEntries = shoppingAssetEntries.map(([assetPath, mime, content]) =>
+  `  ${JSON.stringify(assetPath)}: ${JSON.stringify([mime, content])},`
+).join("\\n");
+uiAssetsSource = uiAssetsSource.replace("const files = {", "const files = {\\n" + newEntries);
+uiAssetsSource = uiAssetsSource.replace(
+  /const shoppingHtml = "[\\s\\S]*?";\\n\\nexport function serveUiAsset/,
+  "const shoppingHtml = " + JSON.stringify(shoppingHtmlSource) + ";\\n\\nexport function serveUiAsset",
+);
+await writeFile(uiAssetsPath, uiAssetsSource);
 const buildConfig = new URL("config/", root);
 const output = new URL("./cloudflare-worker-ready/.cloudflare/output/v1/", import.meta.url);
 const worker = new URL("workers/default/", output);
@@ -40,7 +111,8 @@ await writeFile(
   new URL("src/sw-data.generated.mjs", root),
   `export const serviceWorkerSource = ${JSON.stringify(serviceWorkerSource)};\n`,
 );
-const logoBytes = await readFile(new URL("./frontend_source/public/logo.png", import.meta.url));
+const logoBytes = createBrandLogoPng();
+await writeFile(new URL("assets/logo.png", worker), logoBytes);
 await writeFile(
   new URL("src/logo-data.generated.mjs", root),
   `export const logoPngBase64 = ${JSON.stringify(logoBytes.toString("base64"))};\n`,
