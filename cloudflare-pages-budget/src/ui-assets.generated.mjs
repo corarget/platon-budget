@@ -25,11 +25,11 @@ export function serveUiAsset(path, method) {
 }
 
 export function withTrackerExtras(response, scripts) {
-  return new HTMLRewriter().on('script[src=".' + scripts.original + '"]', {
+  return new HTMLRewriter().on('script[type="module"][src^="./assets/index-"][src$=".js"]', {
     element(script) {
       script.setAttribute("src", "." + scripts.replacement);
     },
-  }).on('link[href=".' + scripts.styleOriginal + '"]', {
+  }).on('link[rel="stylesheet"][href^="./assets/index-"][href$=".css"]', {
     element(link) {
       link.setAttribute("href", "." + scripts.style);
     },
