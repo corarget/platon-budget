@@ -23,15 +23,15 @@ const BACKGROUNDS=[
 ];
 
 const DEFAULT:Appearance={
- canvasColor:'#b6a18d',panelColor:'#f4e9dc',surfaceColor:'#fff5e9',inputColor:'#f7eee4',borderColor:'#806a58',
- textColor:'#30261f',mutedColor:'#75675b',accentColor:'#b85f55',
+ canvasColor:'#b6a18d',panelColor:'#faf2e8',surfaceColor:'#fff9f3',inputColor:'#fffaf5',borderColor:'#4a3121',
+ textColor:'#25201e',mutedColor:'#423731',accentColor:'#a43c27',
  backgroundImage:BACKGROUNDS[0].css,
  backgroundOpacity:100,overlayOpacity:10,panelOpacity:78,surfaceOpacity:86,inputOpacity:94,borderOpacity:24,
  blur:16,radius:20,controlRadius:12,shadowOpacity:16
 };
 
 const THEMES:{id:string,name:string,description:string,value:Partial<Appearance>}[]=[
- {id:'warm',name:'Тёплое стекло',description:'Песочные поверхности и терракотовый акцент',value:{canvasColor:'#b6a18d',panelColor:'#f4e9dc',surfaceColor:'#fff5e9',inputColor:'#f7eee4',borderColor:'#806a58',textColor:'#30261f',mutedColor:'#75675b',accentColor:'#b85f55',panelOpacity:78,surfaceOpacity:86,inputOpacity:94,borderOpacity:24,blur:16,radius:20,controlRadius:12,shadowOpacity:16}},
+ {id:'warm',name:'Тёплое стекло',description:'Песочные поверхности и терракотовый акцент',value:{canvasColor:'#b6a18d',panelColor:'#faf2e8',surfaceColor:'#fff9f3',inputColor:'#fffaf5',borderColor:'#4a3121',textColor:'#25201e',mutedColor:'#423731',accentColor:'#a43c27',panelOpacity:78,surfaceOpacity:86,inputOpacity:94,borderOpacity:24,blur:16,radius:20,controlRadius:12,shadowOpacity:16}},
  {id:'graphite',name:'Графит',description:'Тёмный нейтральный интерфейс',value:{canvasColor:'#252a2e',panelColor:'#30373b',surfaceColor:'#394247',inputColor:'#252d31',borderColor:'#899397',textColor:'#f0eee8',mutedColor:'#b5bfbe',accentColor:'#e2a16e',panelOpacity:96,surfaceOpacity:96,inputOpacity:96,borderOpacity:24,blur:14,radius:18,controlRadius:10,shadowOpacity:30}},
  {id:'forest',name:'Хвойный лес',description:'Глубокий зелёный и мягкий шалфей',value:{canvasColor:'#24372f',panelColor:'#30463b',surfaceColor:'#3a5145',inputColor:'#263b32',borderColor:'#829889',textColor:'#eff2e9',mutedColor:'#b5c5b8',accentColor:'#d2b879',panelOpacity:96,surfaceOpacity:96,inputOpacity:96,borderOpacity:25,blur:14,radius:18,controlRadius:10,shadowOpacity:28}},
  {id:'ocean',name:'Океан',description:'Холодные сине-серые оттенки',value:{canvasColor:'#344b55',panelColor:'#405c66',surfaceColor:'#4b6871',inputColor:'#304852',borderColor:'#9ab4b8',textColor:'#f0f4f1',mutedColor:'#c0d0cf',accentColor:'#e2a477',panelOpacity:96,surfaceOpacity:96,inputOpacity:96,borderOpacity:25,blur:15,radius:20,controlRadius:11,shadowOpacity:26}},

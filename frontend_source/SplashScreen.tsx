@@ -76,7 +76,7 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
   }
   return shader;
 }
-function createSceneTexture(width: number, height: number, logo: HTMLImageElement | null) {
+function createSceneTexture(width: number, height: number) {
   const scene = document.createElement('canvas');
   scene.width = width;
   scene.height = height;
@@ -91,15 +91,6 @@ function createSceneTexture(width: number, height: number, logo: HTMLImageElemen
   glow.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
-  if (logo?.complete && logo.naturalWidth > 0) {
-    const side = Math.round(Math.min(width, height) * 0.34);
-    ctx.save();
-    ctx.shadowColor = 'rgba(25, 29, 31, .22)';
-    ctx.shadowBlur = 34;
-    ctx.shadowOffsetY = 18;
-    ctx.drawImage(logo, (width - side) / 2, (height - side) / 2, side, side);
-    ctx.restore();
-  }
   return scene;
 }
 
@@ -137,7 +128,6 @@ export default function SplashScreen({ onDone }: { onDone: () => void }) {
     let program: WebGLProgram | null = null;
     let buffer: WebGLBuffer | null = null;
     let texture: WebGLTexture | null = null;
-    let logoImage: HTMLImageElement | null = null;
     const finish = () => {
       if (disposed || completed) return;
       completed = true;
@@ -178,7 +168,7 @@ export default function SplashScreen({ onDone }: { onDone: () => void }) {
       gl.viewport(0, 0, width, height);
       gl.useProgram(program);
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, createSceneTexture(width, height, logoImage));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, createSceneTexture(width, height));
       const aspect = gl.getUniformLocation(program, 'u_aspect');
       if (aspect !== null) gl.uniform1f(aspect, width / height);
     };
@@ -220,16 +210,6 @@ export default function SplashScreen({ onDone }: { onDone: () => void }) {
         throw new Error('Не найдены параметры шейдера.');
       }
       gl.uniform1i(sceneUniform, 0);
-      const logo = new Image();
-      logo.decoding = 'async';
-      logo.onload = () => {
-        if (disposed || completed) return;
-        logoImage = logo;
-        textureWidth = 0;
-        resize();
-      };
-      logo.onerror = () => { if (!disposed && !completed) useFallback(700); };
-      logo.src = '/brand-mark.svg';
       resize();
       window.addEventListener('resize', resize);
       canvas.addEventListener('webglcontextlost', contextLost);
@@ -258,7 +238,7 @@ export default function SplashScreen({ onDone }: { onDone: () => void }) {
   return (
     <div className="brand-splash" data-fallback={fallback ? 'true' : 'false'} role="status" aria-label="Platon загружается">
       <canvas ref={canvasRef} className="brand-splash__canvas" aria-hidden="true" />
-      {fallback && <BrandMark className="brand-splash__fallback-mark" />}
+      <BrandMark className="brand-splash__mark" />
       <div className="brand-splash__wordmark">platon<span>.</span></div>
     </div>
   );

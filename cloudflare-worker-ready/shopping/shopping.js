@@ -3,8 +3,8 @@ function applySavedAppearance(){
   const saved=JSON.parse(localStorage.getItem("platon.appearance")||"null");
 
   const appearanceDefaults={
-   canvasColor:"#b6a18d",panelColor:"#f4e9dc",surfaceColor:"#fff5e9",inputColor:"#f7eee4",borderColor:"#806a58",
-   textColor:"#30261f",mutedColor:"#75675b",accentColor:"#b85f55",
+   canvasColor:"#b6a18d",panelColor:"#faf2e8",surfaceColor:"#fff9f3",inputColor:"#fffaf5",borderColor:"#4a3121",
+   textColor:"#25201e",mutedColor:"#423731",accentColor:"#a43c27",
    backgroundImage:"radial-gradient(ellipse at 18% 18%,#e9c8a5 0%,transparent 42%),radial-gradient(ellipse at 82% 78%,#9f7357 0%,transparent 48%),linear-gradient(135deg,#c9aa8b,#786452)",
    backgroundOpacity:100,overlayOpacity:10,panelOpacity:78,surfaceOpacity:86,inputOpacity:94,borderOpacity:24,
    blur:16,radius:20,controlRadius:12,shadowOpacity:16
@@ -28,8 +28,8 @@ function applySavedAppearance(){
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content",a.canvasColor);
  }catch{}
 }
-applySavedAppearance();
 const main = document.getElementById("shopping-app");
+if (main) applySavedAppearance();
 const unitLabels = { pack: "шт./уп.", kg: "кг", l: "л" };
 const icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h3l3 11h10l4-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
 

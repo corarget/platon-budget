@@ -65,7 +65,7 @@ try {
     assert.equal(manifest.icons[0].src, "./logo.png?v=3");
     const serviceWorker = await mf.dispatchFetch(host + "/sw.js", { headers });
     assert.equal(serviceWorker.status, 200);
-    assert.match(await serviceWorker.text(), /v18-brand-system/);
+    assert.match(await serviceWorker.text(), /v19-dashboard/);
     assert.match(html, /logo\.png/);
     const logo = await mf.dispatchFetch(host + "/logo.png", { headers });
     assert.equal(logo.status, 200);
