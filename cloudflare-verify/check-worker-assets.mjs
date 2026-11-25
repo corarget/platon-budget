@@ -161,6 +161,7 @@ try {
     assert.match(shoppingJsText,/applySavedAppearance/);
     assert.match(shoppingJsText,/appearanceDefaults/);
     assert.match(shoppingJsText,/backgroundOpacity:100/);
+    assert.match(shoppingJsText,/saved\|\|\{\}/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
       method: body === undefined ? "GET" : "POST",

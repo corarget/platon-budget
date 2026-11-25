@@ -1,7 +1,7 @@
 function applySavedAppearance(){
  try{
   const saved=JSON.parse(localStorage.getItem("platon.appearance")||"null");
-  if(!saved)return;
+
   const appearanceDefaults={
    canvasColor:"#b6a18d",panelColor:"#f4e9dc",surfaceColor:"#fff5e9",inputColor:"#f7eee4",borderColor:"#806a58",
    textColor:"#30261f",mutedColor:"#75675b",accentColor:"#b85f55",
@@ -9,7 +9,7 @@ function applySavedAppearance(){
    backgroundOpacity:100,overlayOpacity:10,panelOpacity:78,surfaceOpacity:86,inputOpacity:94,borderOpacity:24,
    blur:16,radius:20,controlRadius:12,shadowOpacity:16
   };
-  const a={...appearanceDefaults,...saved};
+  const a={...appearanceDefaults,...(saved||{})};
   const rgb=h=>{const s=String(h||"").replace("#","");const v=parseInt(s.length===3?s.split("").map(x=>x+x).join(""):s,16);return [(v>>16)&255,(v>>8)&255,v&255]};
   const rgba=(h,n)=>{const [r,g,b]=rgb(h);return "rgb("+r+" "+g+" "+b+" / "+Math.max(0,Math.min(1,n))+")"};
   const rawBackground=String(a.backgroundImage||"").trim();
