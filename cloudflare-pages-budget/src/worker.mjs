@@ -149,7 +149,7 @@ export default {
           const page = shoppingPage(request.method);
           return new HTMLRewriter().on("head", {
             element(head) {
-              head.append(`<link rel="stylesheet" href="${trackerScripts.style}">`, { html: true });
+              head.prepend(`<link rel="stylesheet" href="${trackerScripts.style}">`, { html: true });
             },
           }).transform(page);
         }
