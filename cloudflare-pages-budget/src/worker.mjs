@@ -1,5 +1,6 @@
 import { authenticated, connect, sessionKey } from "./auth.mjs";
 import { logoPngBase64 } from "./logo-data.generated.mjs";
+import { serviceWorkerSource } from "./sw-data.generated.mjs";
 import { sealToken } from "./token.mjs";
 import { setupPage } from "./setup-page.mjs";
 import { handleHours } from "./hours.mjs";
@@ -105,6 +106,13 @@ export default {
     const devices = path === "/devices";
     try {
       if (/^\/_worker(?:\.|\/|$)/i.test(decodeURIComponent(path))) return new Response(null, { status: 404 });
+      if (path === "/sw.js") {
+        return new Response(serviceWorkerSource, { headers: {
+          "Content-Type": "text/javascript; charset=utf-8",
+          "Cache-Control": "no-cache",
+          "X-Content-Type-Options": "nosniff",
+        }});
+      }
       if (path === "/logo.png") {
         const binary = atob(logoPngBase64);
         const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
