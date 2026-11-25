@@ -95,8 +95,9 @@ const newEntries = shoppingAssetEntries.map(([assetPath, mime, content]) =>
 ).join("\n");
 uiAssetsSource = uiAssetsSource.replace("const files = {", "const files = {\n" + newEntries);
 const htmlStart = uiAssetsSource.indexOf("const shoppingHtml = ");
-const htmlEnd = uiAssetsSource.indexOf(";\n\nexport function serveUiAsset", htmlStart);
-if (htmlStart < 0 || htmlEnd < 0) throw new Error("shopping HTML template not found in generated UI assets");
+const exportStart = uiAssetsSource.indexOf("export function serveUiAsset", htmlStart);
+const htmlEnd = uiAssetsSource.lastIndexOf(";", exportStart);
+if (htmlStart < 0 || exportStart < 0 || htmlEnd < 0) throw new Error("shopping HTML template not found in generated UI assets");
 uiAssetsSource = uiAssetsSource.slice(0, htmlStart)
   + "const shoppingHtml = " + JSON.stringify(shoppingHtmlSource) + ";"
   + uiAssetsSource.slice(htmlEnd + 1);
