@@ -75,14 +75,14 @@ const shoppingSource = new URL("../cloudflare-worker-ready/shopping/", root);
 const shoppingHtmlSource = await readFile(new URL("shopping.html", shoppingSource), "utf8");
 const shoppingCssSource = await readFile(new URL("shopping.css", shoppingSource), "utf8");
 const shoppingJsSource = await readFile(new URL("shopping.js", shoppingSource), "utf8");
-const shoppingAssets = {
-  "/assets/shopping-v16.css": ["text/css; charset=utf-8", shoppingCssSource],
-  "/assets/shopping-v16.js": ["text/javascript; charset=utf-8", shoppingJsSource],
+const shoppingAssetsBase64 = {
+  "/assets/shopping-v16.css": ["text/css; charset=utf-8", Buffer.from(shoppingCssSource, "utf8").toString("base64")],
+  "/assets/shopping-v16.js": ["text/javascript; charset=utf-8", Buffer.from(shoppingJsSource, "utf8").toString("base64")],
 };
 await writeFile(
   new URL("src/shopping-assets.generated.mjs", root),
-  "export const shoppingAssets = " + JSON.stringify(shoppingAssets) + ";\n"
-    + "export const shoppingHtml = " + JSON.stringify(shoppingHtmlSource) + ";\\n",
+  "export const shoppingAssetsBase64 = " + JSON.stringify(shoppingAssetsBase64) + ";\n"
+    + "export const shoppingHtmlBase64 = " + JSON.stringify(Buffer.from(shoppingHtmlSource, "utf8").toString("base64")) + ";\n",
 );
 const buildConfig = new URL("config/", root);
 const output = new URL("./cloudflare-worker-ready/.cloudflare/output/v1/", import.meta.url);
