@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { validateBudget } from "../cloudflare-pages-budget/src/validation.mjs";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
+import { inflateSync } from "node:zlib";
 import { Window } from "happy-dom";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
@@ -59,6 +60,17 @@ try {
     assert.match(logo.headers.get("Content-Type"), /image\/png/);
     const logoBytes = new Uint8Array(await logo.arrayBuffer());
     assert.deepEqual([...logoBytes.slice(0,8)],[137,80,78,71,13,10,26,10]);
+    let pngOffset=8, pngWidth=0, pngHeight=0, pngData=[];
+    while(pngOffset+12<=logoBytes.length){
+      const length=(logoBytes[pngOffset]<<24)|(logoBytes[pngOffset+1]<<16)|(logoBytes[pngOffset+2]<<8)|logoBytes[pngOffset+3];
+      const type=String.fromCharCode(...logoBytes.slice(pngOffset+4,pngOffset+8));
+      const data=logoBytes.slice(pngOffset+8,pngOffset+8+length);
+      if(type==="IHDR"){pngWidth=(data[0]<<24)|(data[1]<<16)|(data[2]<<8)|data[3];pngHeight=(data[4]<<24)|(data[5]<<16)|(data[6]<<8)|data[7];assert.equal(data[8],8);assert.equal(data[9],6)}
+      if(type==="IDAT")pngData.push(Buffer.from(data));
+      pngOffset+=length+12;if(type==="IEND")break;
+    }
+    assert.deepEqual([pngWidth,pngHeight],[512,512]);
+    assert.equal(inflateSync(Buffer.concat(pngData)).length,(512*4+1)*512);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
     assert.match(html, /name="theme-color" content="#b6a18d"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
@@ -72,6 +84,8 @@ try {
     assert.match(frontend.headers.get("Content-Type"),/^text\/javascript/);
     const client = await frontend.text();
     assert.match(client,/Потрачено сегодня/);
+    assert.match(client,/Тёплое стекло/);
+    assert.match(client,/Песчаные дюны/);
     assert.match(client,/endAutofilled/);
     assert.match(client,/Выбор даты/);
     assert.match(client,/Подробная статистика/);
