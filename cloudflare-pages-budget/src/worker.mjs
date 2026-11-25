@@ -145,7 +145,15 @@ export default {
       }
       if (shopping || devices) {
         if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
-        return shopping ? shoppingPage(request.method) : devicesPage();
+        if (shopping) {
+          const page = shoppingPage(request.method);
+          return new HTMLRewriter().on("head", {
+            element(head) {
+              head.append(`<link rel="stylesheet" href="${trackerScripts.style}">`, { html: true });
+            },
+          }).transform(page);
+        }
+        return devicesPage();
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
