@@ -81,7 +81,7 @@ const shoppingAssets = {
 };
 await writeFile(
   new URL("src/shopping-assets.generated.mjs", root),
-  "export const shoppingAssets = " + JSON.stringify(shoppingAssets) + ";\\n"
+  "export const shoppingAssets = " + JSON.stringify(shoppingAssets) + ";\n"
     + "export const shoppingHtml = " + JSON.stringify(shoppingHtmlSource) + ";\\n",
 );
 const buildConfig = new URL("config/", root);
