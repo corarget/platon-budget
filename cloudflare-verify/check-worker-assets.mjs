@@ -288,7 +288,7 @@ try {
     const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try {
       const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/shopping-v15\.js/);
+      assert.match(page,/shopping-v16\.js/);
       browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
       let lookupOnline = false;
       browser.fetch = (path, options) => {
