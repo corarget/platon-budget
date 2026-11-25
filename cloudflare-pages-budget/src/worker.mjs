@@ -1,4 +1,5 @@
 import { authenticated, connect, sessionKey } from "./auth.mjs";
+import { logoPngBase64 } from "./logo-data.generated.mjs";
 import { sealToken } from "./token.mjs";
 import { setupPage } from "./setup-page.mjs";
 import { handleHours } from "./hours.mjs";
@@ -104,6 +105,15 @@ export default {
     const devices = path === "/devices";
     try {
       if (/^\/_worker(?:\.|\/|$)/i.test(decodeURIComponent(path))) return new Response(null, { status: 404 });
+      if (path === "/logo.png") {
+        const binary = atob(logoPngBase64);
+        const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+        return new Response(bytes, { headers: {
+          "Content-Type": "image/png",
+          "Cache-Control": "public, max-age=3600",
+          "X-Content-Type-Options": "nosniff",
+        }});
+      }
       if (!shell.has(path) && !api.has(path) && !privateAsset && !setup && !shopping && !devices && path !== "/connect") {
         return await env.ASSETS.fetch(request);
       }
