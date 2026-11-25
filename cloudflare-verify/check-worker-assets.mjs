@@ -116,8 +116,8 @@ try {
     assert.match(client,/webgl2/);
     assert.match(client,/u_time/);
     assert.match(client,/u_aspect/);
-    assert.match(client,/brand-mark\\.svg/);
-    assert.match(client,/splash-seen\\.v4/);
+    assert.match(client,/brand-mark\.svg/);
+    assert.match(client,/splash-seen\.v4/);
     assert.doesNotMatch(client,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});
