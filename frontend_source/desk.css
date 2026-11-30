@@ -1083,3 +1083,13 @@ html { scrollbar-gutter: stable; }
 /* The navigation is stable even while a background request completes. */
 .page-heading>.sync-status { flex:none; min-width:112px; text-align:right; white-space:nowrap; }
 @media(max-width:650px){.page-heading{align-items:center;flex-wrap:nowrap}.page-heading h1{flex:1 1 0;min-width:0}.page-heading>.sync-status{min-width:0;max-width:42%;white-space:normal;text-align:right}}
+
+/* Preserve geometry during navigation and keep notices above the mobile rail. */
+.fresh-app { min-height:100dvh; }
+.route-view { min-height:calc(100dvh - 128px); }
+.page-heading>.sync-status,.page-heading>.muted { font-variant-numeric:tabular-nums; }
+@media(max-width:650px){
+ .fresh-app>main{padding-top:calc(16px + env(safe-area-inset-top,0px));}
+ .global-notice{z-index:1100;bottom:calc(96px + env(safe-area-inset-bottom,0px));}
+ .route-view{min-height:calc(100dvh - 160px);}
+}

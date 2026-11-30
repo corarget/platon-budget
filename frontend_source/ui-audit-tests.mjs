@@ -68,3 +68,13 @@ assert.match(main,/appearance-core/);
 assert.doesNotMatch(main,/AppearanceEditor/);
 
 console.log('PASS: neutral theme, legacy-theme migration, responsive navigation, touch targets, settings recovery and shopping parity.');
+
+assert.match(freshApp,/scrollPositions\.current/);
+assert.match(freshApp,/history\.scrollRestoration='manual'/);
+assert.match(freshApp,/if\(section===currentPage\.current\)return/);
+assert.match(freshApp,/if\(!dataRef\.current\)setBudgetLoading\(true\)/);
+assert.match(shoppingPage,/lastRead\.current/);
+assert.match(shoppingPage,/void estimateRef\.current\(rows\)/);
+assert.match(read('index.html'),/boot-reveal/);
+assert.match(read('index.html'),/platon\.appearance\.v2/);
+assert.match(serviceWorker,/fonts\/inter-variable\.ttf/);

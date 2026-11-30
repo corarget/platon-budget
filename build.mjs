@@ -116,7 +116,7 @@ html = html.replace(/src="\.\/assets\/index-[^"]+\.js"/, `src="./${script.fileNa
 html = html.replace(/href="\.\/assets\/index-[^"]+\.css"/, `href="./${style.fileName}"`);
 await writeFile(siteIndex, html);
 const serviceWorkerTemplate = await readFile(new URL("./frontend_source/public/sw.js", import.meta.url), "utf8");
-const serviceWorkerVersion = createHash("sha256").update(await readFile(siteIndex)).digest("hex").slice(0,12);
+const serviceWorkerVersion = createHash("sha256").update(await readFile(siteIndex)).update(serviceWorkerTemplate).digest("hex").slice(0,12);
 const serviceWorkerSource = serviceWorkerTemplate.replaceAll("__PLATON_VERSION__", serviceWorkerVersion)
   .replace(/const VERSION='[^']*'/, "const VERSION='platon-everyday-" + serviceWorkerVersion + "'");
 await writeFile(

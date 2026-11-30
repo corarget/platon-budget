@@ -104,13 +104,17 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  const [suggestions,setSuggestions]=useState<Record<string,SearchResult>>({});
  const itemsRef=useRef(items),refreshing=useRef<Promise<Item[]>|null>(null),attempted=useRef(new Map<string,number>()),lookingUp=useRef(new Set<string>()),lookupId=useRef(0);
  useEffect(()=>{itemsRef.current=items;try{localStorage.setItem(CACHE_KEY,JSON.stringify({items,updatedAt:Date.now()}))}catch{}},[items]);
- const initialRead=useRef<Promise<Item[]|null>|null>(null);
+ const readSequence=useRef(0),appliedSequence=useRef(0),lastRead=useRef(0),lastItems=useRef(JSON.stringify(items));
  const load=useCallback(async()=>{
+  const sequence=++readSequence.current;
   const result=await request<{items:Item[]}>('/api/shopping');
-  itemsRef.current=result.items;setItems(result.items);setLoading(false);setConnection('online');setStatus('');
-  return result.items;
+  if(sequence<appliedSequence.current)return itemsRef.current;
+  appliedSequence.current=sequence;lastRead.current=Date.now();
+  const signature=JSON.stringify(result.items);
+  if(signature!==lastItems.current){lastItems.current=signature;itemsRef.current=result.items;setItems(result.items)}
+  setLoading(false);setConnection('online');setStatus('');
+  return itemsRef.current;
  },[]);
- useEffect(()=>{if(!active&&!initialRead.current){initialRead.current=load().catch(()=>{setLoading(false);setConnection('offline');return null})}},[]);
  const change=useCallback(async(body:Record<string,unknown>)=>{
   const userAction=body.action!=='estimate';
   if(userAction)setSaving(true);
@@ -162,19 +166,26 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
   const candidates=rows.filter(item=>!item.quote&&!item.checked);
   for(let index=0;index<candidates.length;index+=2)await Promise.all(candidates.slice(index,index+2).map(item=>estimate(item)));
  },[estimate]);
+ const estimateRef=useRef(estimateUnpriced);
+ useEffect(()=>{estimateRef.current=estimateUnpriced},[estimateUnpriced]);
+ const activeRef=useRef(active);
+ useEffect(()=>{activeRef.current=active},[active]);
  const refresh=useCallback(()=>{
   if(refreshing.current)return refreshing.current;
-  const pending=initialRead.current;initialRead.current=null;
-  const task=(pending?pending.then(rows=>rows??load()):load()).then(async rows=>{await estimateUnpriced(rows);return itemsRef.current}).finally(()=>{refreshing.current=null});
+  const task=load().then(rows=>{if(activeRef.current)void estimateRef.current(rows);return rows}).finally(()=>{refreshing.current=null});
   refreshing.current=task;return task;
- },[load,estimateUnpriced]);
+ },[load]);
  useEffect(()=>{
-  if(!active)return;
-  const run=()=>{if(document.visibilityState==='visible')void refresh().catch(error=>{setLoading(false);setConnection('offline');setStatus((error as Error).message);emitError(error)})};
+  const run=()=>{if(document.visibilityState==='visible'&&Date.now()-lastRead.current>10000)void refresh().catch(error=>{setLoading(false);setConnection('offline');if(activeRef.current)setStatus((error as Error).message)})};
   run();
   const timer=window.setInterval(run,45_000);
   window.addEventListener('focus',run);window.addEventListener('online',run);document.addEventListener('visibilitychange',run);
   return()=>{window.clearInterval(timer);window.removeEventListener('focus',run);window.removeEventListener('online',run);document.removeEventListener('visibilitychange',run)};
+ },[refresh]);
+ useEffect(()=>{
+  if(!active)return;
+  if(Date.now()-lastRead.current>10000)void refresh().catch(error=>{setLoading(false);setConnection('offline');setStatus((error as Error).message)});
+  else void estimateRef.current(itemsRef.current);
  },[active,refresh]);
  const totals=useMemo(()=>{
   let all=0,left=0,unpriced=0,leftUnpriced=0,checked=0;
@@ -294,7 +305,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
     {!loading&&!items.length&&<p className="hint">Пока пусто. Добавь первый продукт.</p>}
    </section>
    <aside className="shopping-cart" aria-label="Корзина">
-    <section className="panel shopping-summary"><h2>Вся корзина</h2><output>{!items.length||items.length>totals.unpriced?money(totals.all):'—'}</output><p className="muted">{totals.unpriced?'Позиций без цены: '+totals.unpriced+' · без доставки':'По позициям с ценой · без доставки'}</p><div className="fact"><span>Осталось купить</span><b>{totals.remaining?(totals.remaining>totals.leftUnpriced?money(totals.left):'—'):'0,00 BYN'}</b></div><p className="hint">Цены из каталогов Минска. Источник и дата указаны у товара.</p></section>
+    <section className="panel shopping-summary"><h2>Вся корзина</h2><output>{loading&&!items.length?'—':!items.length||items.length>totals.unpriced?money(totals.all):'—'}</output><p className="muted">{totals.unpriced?'Позиций без цены: '+totals.unpriced+' · без доставки':'По позициям с ценой · без доставки'}</p><div className="fact"><span>Осталось купить</span><b>{loading&&!items.length?'—':totals.remaining?(totals.remaining>totals.leftUnpriced?money(totals.left):'—'):'0,00 BYN'}</b></div><p className="hint">Цены из каталогов Минска. Источник и дата указаны у товара.</p></section>
     <button type="button" className="shopping-clear" disabled={!items.length||saving} onClick={()=>void clear()}>Очистить корзину</button>
    </aside>
   </div>
