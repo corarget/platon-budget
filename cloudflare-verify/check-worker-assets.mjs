@@ -179,7 +179,8 @@ try {
     const entryResponse = await mf.dispatchFetch(host + "/" + entryPath, { headers });
     assert.equal(entryResponse.status,200);
     const entryText = await entryResponse.text();
-    assert.match(entryText,/Список покупок/);
+    assert.match(entryText,/__vite__mapDeps/);
+    assert.match(allClient,/Список покупок/);
     const shoppingStyleText = cssText;
     assert.match(shoppingStyleText,/shopping-layout/);
     assert.match(shoppingStyleText,/grid-template-areas:"add add"\s*"list cart"/);
