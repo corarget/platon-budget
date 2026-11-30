@@ -1,4 +1,5 @@
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { rolldown } from "rolldown";
@@ -55,13 +56,22 @@ const frontend = await buildFrontend({
   configFile: false,
   base: "./",
   publicDir: false,
-  build: { write: false, reportCompressedSize: false },
+  build: { write: false, reportCompressedSize: false, cssCodeSplit: true },
 });
-const clientFiles = frontend.output.filter(file => /\.(js|css)$/.test(file.fileName));
-if (clientFiles.filter(file => file.type === "chunk").length !== 1 || clientFiles.length !== 2) {
-  throw new Error("Expected one tracker entry script and one stylesheet.");
+const script = frontend.output.find(file => file.type === "chunk" && file.isEntry);
+if (!script) throw new Error("Vite did not emit the tracker entry script.");
+const entryCss = [...(script.viteMetadata?.importedCss ?? [])][0];
+const style = frontend.output.find(file => file.type === "asset" && file.fileName === entryCss)
+  ?? frontend.output.find(file => file.type === "asset" && file.fileName.endsWith(".css"));
+if (!style) throw new Error("Vite did not emit the tracker entry stylesheet.");
+const site = new URL("./site/", import.meta.url);
+await rm(site, { recursive: true, force: true });
+await mkdir(site, { recursive: true });
+for (const file of frontend.output) {
+  const destination = new URL(file.fileName, site);
+  await mkdir(dirname(fileURLToPath(destination)), { recursive: true });
+  await writeFile(destination, file.type === "asset" ? file.source : file.code);
 }
-const [script, style] = [clientFiles.find(file => file.type === "chunk"), clientFiles.find(file => file.type === "asset")];
 const clientModule = `
 export const scriptPath = ${JSON.stringify("/" + script.fileName)};
 export const stylePath = ${JSON.stringify("/" + style.fileName)};
@@ -70,19 +80,6 @@ export const css = ${JSON.stringify(style.source)};
 `;
 
 const root = new URL("./cloudflare-pages-budget/", import.meta.url);
-const shoppingSource = new URL("../cloudflare-worker-ready/shopping/", root);
-const shoppingHtmlSource = await readFile(new URL("shopping.html", shoppingSource), "utf8");
-const shoppingCssSource = await readFile(new URL("shopping.css", shoppingSource), "utf8");
-const shoppingJsSource = await readFile(new URL("shopping.js", shoppingSource), "utf8");
-const shoppingAssetsBase64 = {
-  "/assets/shopping-v18.css": ["text/css; charset=utf-8", Buffer.from(shoppingCssSource, "utf8").toString("base64")],
-  "/assets/shopping-v18.js": ["text/javascript; charset=utf-8", Buffer.from(shoppingJsSource, "utf8").toString("base64")],
-};
-await writeFile(
-  new URL("src/shopping-assets.generated.mjs", root),
-  "export const shoppingAssetsBase64 = " + JSON.stringify(shoppingAssetsBase64) + ";\n"
-    + "export const shoppingHtmlBase64 = " + JSON.stringify(Buffer.from(shoppingHtmlSource, "utf8").toString("base64")) + ";\n",
-);
 const buildConfig = new URL("config/", root);
 const output = new URL("./cloudflare-worker-ready/.cloudflare/output/v1/", import.meta.url);
 const worker = new URL("workers/default/", output);
