@@ -32,7 +32,16 @@ try{
    const page=await context.newPage(),errors=[];
    let shoppingItems=[...initialItems],shoppingReadFailures=0;
    page.on('pageerror',error=>errors.push(error.message));
-   await page.route('**/budget.ashx',async route=>{await delay(900);await route.fulfill({json:budgetResponse()})});
+   await page.addInitScript(()=>{
+    window.addEventListener('platon:startup-ready',()=>{
+     window.__budgetPendingAtStartup=!window.__budgetResolved;
+    },{once:true});
+   });
+   await page.route('**/budget.ashx',async route=>{
+    await delay(900);
+    await page.evaluate(()=>{window.__budgetResolved=true}).catch(()=>{});
+    await route.fulfill({json:budgetResponse()});
+   });
    await page.route('**/hours.ashx*',async route=>{await delay(1100);await route.fulfill({json:hours})});
    await page.route('**/api/shopping',async route=>{
     if(route.request().method()==='POST'){
@@ -52,6 +61,8 @@ try{
    });
    await page.goto(url+'/#money',{waitUntil:'domcontentloaded'});
    await page.locator('.route-view:not([hidden]) h1').waitFor();
+   await page.waitForFunction(()=>document.documentElement.dataset.startupReady==='true');
+   assert.equal(await page.evaluate(()=>window.__budgetPendingAtStartup),true,'Splash must hand off after the initial route shell commits, without waiting for remote budget data');
    await page.locator('#boot-splash').waitFor({state:'detached'});
    assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),reducedMotion,'Operating-system reduced-motion preference must be respected');
    const loadedFonts=await page.evaluate(async()=>{

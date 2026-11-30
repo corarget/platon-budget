@@ -64,7 +64,8 @@ try {
     assert.equal(manifest.icons[0].src, "./logo.png?v=4");
     const serviceWorker = await mf.dispatchFetch(host + "/sw.js", { headers });
     assert.equal(serviceWorker.status, 200);
-    assert.match(await serviceWorker.text(), /platon-everyday-[a-f0-9]{12}/);
+    const serviceWorkerText=await serviceWorker.text();
+    assert.match(serviceWorkerText, /platon-everyday-[a-f0-9]{12}/);
     assert.match(html, /logo\.png/);
     const logo = await mf.dispatchFetch(host + "/logo.png", { headers });
     assert.equal(logo.status, 200);
@@ -75,6 +76,7 @@ try {
     assert.equal(brandMark.status,200);
     assert.match(brandMark.headers.get("Content-Type"),/image\/svg\+xml/);
     assert.match(await brandMark.text(),/cx="391" cy="313"/);
+    assert.match(serviceWorkerText,/brand-mark\.svg\?v=4/);
     for (const fontName of ["inter-variable.ttf","manrope-variable.ttf"]) {
       const font = await mf.dispatchFetch(host + "/fonts/" + fontName, { headers });
       assert.equal(font.status,200);
@@ -129,8 +131,12 @@ try {
     assert.match(allClient,/Расходы по категориям/);
     assert.doesNotMatch(allClient,/webgl2/);
     assert.match(allClient,/brand-mark\.svg/);
-    assert.match(allClient,/boot-complete/);
+    assert.match(allClient,/platon:startup-ready/);
     assert.match(html,/id="boot-splash"/);
+    assert.match(html,/boot-complete/);
+    assert.match(html,/boot-error/);
+    assert.match(html,/platon:startup-ready/);
+    assert.match(html,/brand-mark\.svg\?v=4/);
     assert.doesNotMatch(allClient,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});

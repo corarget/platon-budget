@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,3 +28,9 @@ jobs:
         run: npm --prefix frontend_source test
       - name: Worker build and integration tests
         run: npm test
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium webkit
+      - name: Browser navigation and startup regression
+        run: node cloudflare-verify/check-browser-navigation.mjs

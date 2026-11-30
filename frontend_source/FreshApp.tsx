@@ -14,6 +14,15 @@ function routePage(){
  if(location.pathname==='/shopping'||location.pathname==='/shopping/')return 'shopping';
  return location.hash==='#money'?'money':location.hash==='#settings'?'settings':'hours';
 }
+let startupReadySent=false;
+function StartupReady(){
+ useEffect(()=>{
+  if(startupReadySent)return;
+  startupReadySent=true;
+  window.dispatchEvent(new Event('platon:startup-ready'));
+ },[]);
+ return null;
+}
 function PageFallback({title}:{title:string}){
  return <section className="route-placeholder" aria-busy="true"><header className="page-heading"><h1>{title}</h1></header><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div></section>;
 }
@@ -28,17 +37,6 @@ export default function FreshApp(){
   setVisited(previous=>({...previous,[next]:true}));
   setPage(next);
  };
- useLayoutEffect(()=>{
-  const splash=document.getElementById('boot-splash');
-  if(!splash)return;
-  let second=0,cleanup=0;
-  const frame=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>{
-   splash.classList.add('boot-complete');splash.setAttribute('aria-hidden','true');
-   splash.addEventListener('transitionend',()=>splash.remove(),{once:true});
-   cleanup=window.setTimeout(()=>splash.remove(),240);
-  })});
-  return()=>{cancelAnimationFrame(frame);cancelAnimationFrame(second);clearTimeout(cleanup)};
- },[]);
  useLayoutEffect(()=>{
   const previous=history.scrollRestoration;
   history.scrollRestoration='manual';
@@ -72,11 +70,11 @@ export default function FreshApp(){
   </nav>
  </header><main>
   {notice&&<div className={'global-notice '+notice.type} role={notice.type==='error'?'alert':'status'}><span>{notice.message}</span>{notice.onAction&&<button type="button" className="secondary mini" onClick={()=>{const action=notice.onAction;setNotice(null);action()}}>{notice.actionLabel||'Повторить'}</button>}<button type="button" className="quiet" aria-label="Закрыть уведомление" onClick={()=>setNotice(null)}>×</button></div>}
-  {visited.hours&&<div className="route-view" hidden={page!=='hours'}><Suspense fallback={<PageFallback title="Рабочее время"/>}><FreshHours budget={data} active={page==='hours'} reopen={0}/></Suspense></div>}
-  {visited.money&&<div className="route-view" hidden={page!=='money'}>{data?<Suspense fallback={<PageFallback title="Расходы"/>}><Money data={data} active={page==='money'} reopen={0} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/></Suspense>:<><header className="page-heading"><h1>Расходы</h1></header>{budgetLoading?<div className="route-placeholder" aria-busy="true"><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div></div>:<section className="panel"><p>Не удалось загрузить бюджет.</p><button className="secondary" onClick={load}>Повторить</button></section>}</>}</div>}
-  {visited.shopping&&<div className="route-view" hidden={page!=='shopping'}><Suspense fallback={<PageFallback title="Покупки"/>}><ShoppingPage active={page==='shopping'}/></Suspense></div>}
+  {visited.hours&&<div className="route-view" hidden={page!=='hours'}><StartupReady/><Suspense fallback={<PageFallback title="Рабочее время"/>}><FreshHours budget={data} active={page==='hours'} reopen={0}/></Suspense></div>}
+  {visited.money&&<div className="route-view" hidden={page!=='money'}><StartupReady/>{data?<Suspense fallback={<PageFallback title="Расходы"/>}><Money data={data} active={page==='money'} reopen={0} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/></Suspense>:<><header className="page-heading"><h1>Расходы</h1></header>{budgetLoading?<div className="route-placeholder" aria-busy="true"><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div></div>:<section className="panel"><p>Не удалось загрузить бюджет.</p><button className="secondary" onClick={load}>Повторить</button></section>}</>}</div>}
+  {visited.shopping&&<div className="route-view" hidden={page!=='shopping'}><StartupReady/><Suspense fallback={<PageFallback title="Покупки"/>}><ShoppingPage active={page==='shopping'}/></Suspense></div>}
   {visited.settings&&(
-   <div className="route-view" hidden={page!=='settings'}>
+   <div className="route-view" hidden={page!=='settings'}><StartupReady/>
     {data?(
      <Suspense fallback={<PageFallback title="Настройки"/>}>
       <Preferences data={data} save={save} busy={busy} refreshBudget={load}/>
