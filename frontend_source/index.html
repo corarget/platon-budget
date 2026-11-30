@@ -19,8 +19,8 @@
 @font-face{font-family:"Inter";src:url("/fonts/inter-variable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}
 html{background:var(--canvas,#171b1e)}
 body{margin:0}
-#boot-splash{position:fixed;inset:0;z-index:3000;display:grid;place-content:center;justify-items:center;background:var(--canvas,#171b1e);color:var(--ink,#edf0eb);transition:opacity 220ms ease,visibility 0s linear 220ms;pointer-events:none;isolation:isolate}
-#boot-splash.boot-complete{opacity:0;visibility:hidden}
+#boot-splash{position:fixed;inset:0;z-index:3000;display:grid;place-content:center;justify-items:center;background:var(--canvas,#171b1e);color:var(--ink,#edf0eb);transition:opacity 220ms ease,visibility 0s linear 220ms;pointer-events:auto;isolation:isolate}
+#boot-splash.boot-complete{opacity:0;visibility:hidden;pointer-events:none}
 #boot-splash .boot-lockup{display:flex;align-items:center;gap:15px;opacity:0;transform:translateY(8px) scale(.985);animation:boot-reveal 560ms cubic-bezier(.16,1,.3,1) 60ms forwards}
 #boot-splash .boot-mark-frame{position:relative;display:block;flex:none;width:78px;height:78px;overflow:hidden;border-radius:18px;box-shadow:0 12px 32px rgb(0 0 0 / .24);isolation:isolate}
 #boot-splash .boot-mark-frame:after{content:"";position:absolute;inset:-45% -80%;background:linear-gradient(112deg,transparent 39%,rgb(255 255 255 / .04) 44%,rgb(255 255 255 / .38) 50%,rgb(255 255 255 / .06) 56%,transparent 62%);transform:translateX(-70%) rotate(8deg);animation:boot-glass-sheen 620ms cubic-bezier(.2,.7,.2,1) 120ms both;pointer-events:none;mix-blend-mode:screen}
