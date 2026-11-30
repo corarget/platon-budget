@@ -160,8 +160,9 @@ export function syncAppearanceOnStartup(){
    }
    if(!appearanceEdited){
     const local=await compactAppearance(readAppearance());
+    if(appearanceEdited)return {revision,appearance:null};
     const saved=await postAppearance(local);
-    setPreference(APPEARANCE_KEY,local);applyAppearance(local);
+    if(!appearanceEdited){setPreference(APPEARANCE_KEY,local);applyAppearance(local)}
     return {revision:saved.revision,appearance:local};
    }
    return {revision,appearance:null};
