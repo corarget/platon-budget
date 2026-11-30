@@ -97,6 +97,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  const [name,setName]=useState('');
  const [status,setStatus]=useState('');
  const [loading,setLoading]=useState(true);
+ const [connection,setConnection]=useState<'online'|'offline'>('online');
  const [saving,setSaving]=useState(false);
  const [editor,setEditor]=useState<Editor|null>(null);
  const [feedback,setFeedback]=useState<Record<string,string>>({});
@@ -105,12 +106,13 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  useEffect(()=>{itemsRef.current=items;try{localStorage.setItem(CACHE_KEY,JSON.stringify({items,updatedAt:Date.now()}))}catch{}},[items]);
  const load=useCallback(async()=>{
   const result=await request<{items:Item[]}>('/api/shopping');
-  itemsRef.current=result.items;setItems(result.items);setLoading(false);setStatus('');
+  itemsRef.current=result.items;setItems(result.items);setLoading(false);setConnection('online');setStatus('');
   return result.items;
  },[]);
  const change=useCallback(async(body:Record<string,unknown>)=>{
   setSaving(true);
   try{await request('/api/shopping',body);return await load()}
+  catch(error){setConnection('offline');throw error}
   finally{setSaving(false)}
  },[load]);
  const find=useCallback((query:string,mode='')=>request<SearchResult>('/api/shopping/price?q='+encodeURIComponent(query)+(mode?'&'+mode+'=1':'')),[]);
@@ -164,7 +166,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  },[load,estimateUnpriced]);
  useEffect(()=>{
   if(!active)return;
-  const run=()=>{if(document.visibilityState==='visible')void refresh().catch(error=>{setLoading(false);setStatus((error as Error).message);emitError(error)})};
+  const run=()=>{if(document.visibilityState==='visible')void refresh().catch(error=>{setLoading(false);setConnection('offline');setStatus((error as Error).message);emitError(error)})};
   run();
   const timer=window.setInterval(run,45_000);
   window.addEventListener('focus',run);window.addEventListener('online',run);document.addEventListener('visibilitychange',run);
@@ -246,7 +248,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  }
  const bestPrice=(item:Item)=>item.quote?offerDescription(item.quote,false):feedback[item.id]||'Цена пока неизвестна';
  return <section id="shopping-app" className="shopping-page">
-  <header className="page-heading"><h1>Покупки</h1><span className="muted">{saving?'Сохраняю…':loading?'Обновляю…':'Синхронизировано'}</span></header>
+  <header className="page-heading"><h1>Покупки</h1><span className="muted">{saving?'Сохраняю…':loading?'Обновляю…':connection==='offline'?'Локальная копия':'Синхронизировано'}</span></header>
   <div className="shopping-layout">
    <section className="panel shopping-add-panel">
     <form className="shopping-form" onSubmit={add}>
