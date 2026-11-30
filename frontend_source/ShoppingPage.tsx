@@ -19,15 +19,15 @@ const packageMultiplier=/(?<![\p{L}\d.,])(\d+)\s*[×хx*]\s*(?=\d+(?:[.,]\d{1,3}
 const measuredAmount=/(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*(кг|килограмм(?:а|ов)?|г(?:р(?:амм(?:а|ов)?)?)?|мл|миллилитр(?:а|ов)?|л(?:итр(?:а|ов)?)?)\.?(?![\p{L}\d])/iu;
 function parseProductLine(text:string,packageSize?:string){
  const packages=text.match(trailingMultiplier)??text.match(packageMultiplier)??text.match(explicitCount);
- const count=packages??text.match(/(?<![№#])\\s+(\\d+)$/u);
+ const count=packages??text.match(/(?<![№#])\s+(\d+)$/u);
  const metric=text.match(measuredAmount);
  const measure=count||metric?.[0]===packageSize?null:metric;
- const leadingCount=count||metric?null:text.match(/^(\\d+)\\s+(?=[\\p{L}])(?!проц\\b|процент|пр(?:\\.|\\s|$))/iu);
+ const leadingCount=count||metric?null:text.match(/^(\d+)\s+(?=[\p{L}])(?!проц\b|процент|пр(?:\.|\s|$))/iu);
  const found=count??measure??leadingCount;
  if(!found)return {name:text};
  const index=found.index??0;
- const name=(text.slice(0,index)+' '+text.slice(index+found[0].length)).replace(/^[\\s,;]+|[\\s,;]+$/g,'').replace(/\\s{2,}/g,' ');
- if(!/\\p{L}/u.test(name))return {name:text};
+ const name=(text.slice(0,index)+' '+text.slice(index+found[0].length)).replace(/^[\s,;]+|[\s,;]+$/g,'').replace(/\s{2,}/g,' ');
+ if(!/\p{L}/u.test(name))return {name:text};
  const value=Number(found[1].replace(',','.'));
  if(!measure)return {name,value,unit:packages?'pack' as Unit:undefined};
  const measureName=measure[2].toLowerCase();
@@ -61,7 +61,7 @@ function productSpecs(quote:Quote|null){
  if(!quote||quote.source==='manual')return '';
  const brand=quote.brand?.trim()||'';
  const source=brand||quote.label||'';
- const shortName=/(^|[^\\p{L}\\d])(?:л[еэ]йс|lay['’]?s)(?=$|[^\\p{L}\\d])/iu.test(source)?'Лейс':/(^|[^\\p{L}\\d])савушкин(?=$|[^\\p{L}\\d])/iu.test(source)?'Савушкин':brand;
+ const shortName=/(^|[^\p{L}\d])(?:л[еэ]йс|lay['’]?s)(?=$|[^\p{L}\d])/iu.test(source)?'Лейс':/(^|[^\p{L}\d])савушкин(?=$|[^\p{L}\d])/iu.test(source)?'Савушкин':brand;
  const pack=quote.pack;
  let size='';
  if(pack?.milli&&pack.milli>0){
@@ -73,7 +73,7 @@ function productSpecs(quote:Quote|null){
 }
 function conciseOffer(product:Product){
  if(product.source==='manual')return 'Цена вручную';
- const raw=String(product.label||'').replace(/\\s+/gu,' ').trim();
+ const raw=String(product.label||'').replace(/\s+/gu,' ').trim();
  const brand=String(product.brand||'').trim();
  const pack=product.pack?.milli;
  const size=pack&&pack>0?decimal(pack>=1000?pack/1000:pack)+' '+(product.pack!.unit==='kg'?(pack>=1000?'кг':'г'):(pack>=1000?'л':'мл')):'';
@@ -81,7 +81,7 @@ function conciseOffer(product:Product){
 }
 function amount(value:string,unit:Unit){
  const raw=String(value).trim().replace(',','.');
- if(!/^\\d+(?:\\.\\d{1,3})?$/.test(raw))throw new Error('Введи количество числом, например 1,5.');
+ if(!/^\d+(?:\.\d{1,3})?$/.test(raw))throw new Error('Введи количество числом, например 1,5.');
  const qty=Math.round(Number(raw)*1000);
  if(qty<=0||qty>1_000_000)throw new Error('Укажи количество больше нуля и до 1000.');
  if((unit==='pack'||unit==='auto')&&qty%1000)throw new Error('Для штук и упаковок укажи целое количество.');
@@ -91,7 +91,7 @@ function manualQuote(input:string,unit:Unit):Quote|null{
  const raw=input.trim().replace(',','.');
  if(!raw)return null;
  const priceCents=Math.round(Number(raw)*100);
- if(!/^\\d+(?:\\.\\d{1,2})?$/.test(raw)||priceCents<=0||priceCents>1_000_000)throw new Error('Укажи цену за единицу в BYN, например 3,29.');
+ if(!/^\d+(?:\.\d{1,2})?$/.test(raw)||priceCents<=0||priceCents>1_000_000)throw new Error('Укажи цену за единицу в BYN, например 3,29.');
  return {source:'manual',basis:unit==='auto'?'pack':unit,priceCents};
 }
 async function request<T>(path:string,body?:unknown):Promise<T>{
