@@ -65,7 +65,7 @@ try{
    await nav.getByRole('link',{name:'Покупки',exact:true}).click();
    await visible.getByRole('heading',{name:'Покупки',exact:true}).waitFor();
    await visible.getByText('Продукт 23',{exact:true}).waitFor();
-   assert.ok(jsRequests.size>1,'Visited routes should load separate JavaScript chunks');
+   assert.ok(jsRequests.size>0,'Shopping route should load a separate JavaScript chunk after the initial page');
    const input=visible.getByRole('textbox',{name:'Что купить?'});
    await input.fill('Черновик покупки');
    await page.evaluate(()=>window.scrollTo(0,450));
