@@ -111,3 +111,6 @@ assert.match(shoppingPage,/appliedSequence.current=sequence/);
 assert.match(shoppingPage,/activeRef.current&&document.visibilityState/);
 assert.match(shoppingPage,/Нет связи. Список доступен только для просмотра/);
 assert.match(freshHours,/if\(!active\)return/);
+
+assert.match(desk,/prefers-reduced-motion:\\s*reduce/);
+assert.match(desk,/animation-duration:\\s*\\.01ms/);

@@ -23,12 +23,12 @@ const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,a
 const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 try{
- for(const [name,engine,viewport] of [['desktop Chromium',chromium,{width:1440,height:900}],['mobile WebKit',webkit,{width:390,height:844}],['narrow Chromium',chromium,{width:320,height:740}],['tablet Chromium',chromium,{width:768,height:900}]]){
+ for(const [name,engine,viewport,reducedMotion=false] of [['desktop Chromium',chromium,{width:1440,height:900}],['mobile WebKit',webkit,{width:390,height:844}],['narrow Chromium',chromium,{width:320,height:740}],['tablet Chromium',chromium,{width:768,height:900}],['reduced-motion Chromium',chromium,{width:390,height:844},true]]){
   const browser=await engine.launch({headless:true});
   try{
    budgetRevision=1;budgetSalary=1000;budgetCash=null;budgetCategories=[{name:'Продукты',limit:200}];
    const mobile=viewport.width<=650;
-   const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile});
+   const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile,reducedMotion:reducedMotion?'reduce':'no-preference'});
    const page=await context.newPage(),errors=[];
    let shoppingItems=[...initialItems],shoppingReadFailures=0;
    page.on('pageerror',error=>errors.push(error.message));
@@ -53,6 +53,7 @@ try{
    await page.goto(url+'/#money',{waitUntil:'domcontentloaded'});
    await page.locator('.route-view:not([hidden]) h1').waitFor();
    await page.locator('#boot-splash').waitFor({state:'detached'});
+   assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),reducedMotion,'Operating-system reduced-motion preference must be respected');
    const loadedFonts=await page.evaluate(async()=>{
     await Promise.all([document.fonts.load('400 16px "Inter"'),document.fonts.load('700 16px "Manrope"')]);
     return [...document.fonts].map(face=>({family:face.family.replace(/["']/g,''),status:face.status}));
