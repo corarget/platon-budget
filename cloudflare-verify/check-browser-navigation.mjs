@@ -59,11 +59,13 @@ try{
    assert.ok(loadedFonts.some(face=>face.family==='Inter'&&face.status==='loaded'),'Inter variable font must load');
    assert.ok(loadedFonts.some(face=>face.family==='Manrope'&&face.status==='loaded'),'Manrope variable font must load');
    await page.evaluate(()=>{window.__navigationSentinel='same-document'});
+   const jsRequests=new Set();page.on('request',request=>{if(/\/assets\/.*\.js$/.test(new URL(request.url()).pathname))jsRequests.add(request.url())});
    const nav=page.locator('.app-rail nav'),visible=page.locator('.route-view:not([hidden])');
    assert.equal(await visible.count(),1);
    await nav.getByRole('link',{name:'Покупки',exact:true}).click();
    await visible.getByRole('heading',{name:'Покупки',exact:true}).waitFor();
    await visible.getByText('Продукт 23',{exact:true}).waitFor();
+   assert.ok(jsRequests.size>1,'Visited routes should load separate JavaScript chunks');
    const input=visible.getByRole('textbox',{name:'Что купить?'});
    await input.fill('Черновик покупки');
    await page.evaluate(()=>window.scrollTo(0,450));
@@ -97,6 +99,7 @@ try{
 
    await nav.getByRole('link',{name:'Настройки',exact:true}).click();
    await visible.getByRole('heading',{name:'Настройки',exact:true}).waitFor();
+   await visible.locator('.appearance-theme').first().waitFor();
    assert.equal(await visible.locator('.appearance-theme').count(),10,'All ten theme presets must render');
    await visible.getByRole('button',{name:/Лён/}).click();
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#e8e1d5');

@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import BrandMark from './BrandMark';
 import {Clock3,Settings2,ShoppingCart,Wallet} from 'lucide-react';
 import {type Data,type Tx,readPreference,setPreference} from './domain';
@@ -6,23 +6,26 @@ import {requestJSON} from './hour-outbox';
 import {type ExpenseJob,expenseJobs,persistExpenses,syncExpense} from './expense-outbox';
 import {notify} from './notifications';
 
-import FreshHours from './FreshHours';
-import Money from './MoneyPage';
-import ShoppingPage from './ShoppingPage';
-import Preferences from './Preferences';
+const FreshHours=lazy(()=>import('./FreshHours'));
+const Money=lazy(()=>import('./MoneyPage'));
+const ShoppingPage=lazy(()=>import('./ShoppingPage'));
+const Preferences=lazy(()=>import('./Preferences'));
 function routePage(){
  if(location.pathname==='/shopping'||location.pathname==='/shopping/')return 'shopping';
  return location.hash==='#money'?'money':location.hash==='#settings'?'settings':'hours';
 }
+function PageFallback({title}:{title:string}){
+ return <section className="route-placeholder" aria-busy="true"><header className="page-heading"><h1>{title}</h1></header><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div></section>;
+}
 export default function FreshApp(){
- const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[page,setPage]=useState(routePage),[settingsLoaded,setSettingsLoaded]=useState(()=>routePage()==='settings'),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[budgetLoading,setBudgetLoading]=useState(!cached?.data),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs),[notice,setNotice]=useState<{message:string,type:'success'|'error'|'info',onAction?:()=>void,actionLabel?:string}|null>(null);
+ const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[page,setPage]=useState(routePage),[visited,setVisited]=useState<Record<'hours'|'money'|'shopping'|'settings',boolean>>(()=>({hours:page==='hours',money:page==='money',shopping:page==='shopping',settings:page==='settings'})),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[budgetLoading,setBudgetLoading]=useState(!cached?.data),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs),[notice,setNotice]=useState<{message:string,type:'success'|'error'|'info',onAction?:()=>void,actionLabel?:string}|null>(null);
  const currentPage=useRef(page),scrollPositions=useRef<Record<string,number>>({});
  const dataRef=useRef<Data|null>(data);
  const switchPage=(next:ReturnType<typeof routePage>)=>{
   if(next===currentPage.current)return;
   scrollPositions.current[currentPage.current]=window.scrollY;
   currentPage.current=next;
-  if(next==='settings')setSettingsLoaded(true);
+  setVisited(previous=>({...previous,[next]:true}));
   setPage(next);
  };
  useLayoutEffect(()=>{
@@ -69,9 +72,9 @@ export default function FreshApp(){
   </nav>
  </header><main>
   {notice&&<div className={'global-notice '+notice.type} role={notice.type==='error'?'alert':'status'}><span>{notice.message}</span>{notice.onAction&&<button type="button" className="secondary mini" onClick={()=>{const action=notice.onAction;setNotice(null);action()}}>{notice.actionLabel||'Повторить'}</button>}<button type="button" className="quiet" aria-label="Закрыть уведомление" onClick={()=>setNotice(null)}>×</button></div>}
-  <div className="route-view" hidden={page!=='hours'}><FreshHours budget={data} active={page==='hours'} reopen={0}/></div>
-  <div className="route-view" hidden={page!=='money'}>{data?<Money data={data} active={page==='money'} reopen={0} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/>:<><header className="page-heading"><h1>Расходы</h1></header>{budgetLoading?<div className="route-placeholder" aria-busy="true"><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div></div>:<section className="panel"><p>Не удалось загрузить бюджет.</p><button className="secondary" onClick={load}>Повторить</button></section>}</>}</div>
-  <div className="route-view" hidden={page!=='shopping'}><ShoppingPage active={page==='shopping'}/></div>
-  <div className="route-view" hidden={page!=='settings'}>{settingsLoaded&&<>{data?<Preferences data={data} save={save} busy={busy} refreshBudget={load}/>:<><header className="page-heading"><h1>Настройки</h1></header><section className="panel settings-state" role={budgetLoading?'status':'alert'} aria-busy={budgetLoading}><h2>{budgetLoading?'Настройки приложения':'Не удалось загрузить настройки'}</h2>{budgetLoading?<div aria-label="Загрузка настроек"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div>:<p className="hint">Проверь соединение и попробуй загрузить данные ещё раз.</p>}{!budgetLoading&&<button type="button" className="secondary" onClick={load}>Повторить загрузку</button>}</section></>}</>}</div>
+  {visited.hours&&<div className="route-view" hidden={page!=='hours'}><Suspense fallback={<PageFallback title="Рабочее время"/>}><FreshHours budget={data} active={page==='hours'} reopen={0}/></Suspense></div>}
+  {visited.money&&<div className="route-view" hidden={page!=='money'}>{data?<Suspense fallback={<PageFallback title="Расходы"/>}><Money data={data} active={page==='money'} reopen={0} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/></Suspense>:<><header className="page-heading"><h1>Расходы</h1></header>{budgetLoading?<div className="route-placeholder" aria-busy="true"><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div></div>:<section className="panel"><p>Не удалось загрузить бюджет.</p><button className="secondary" onClick={load}>Повторить</button></section>}</>}</div>}
+  {visited.shopping&&<div className="route-view" hidden={page!=='shopping'}><Suspense fallback={<PageFallback title="Покупки"/>}><ShoppingPage active={page==='shopping'}/></Suspense></div>}
+  {visited.settings&&<div className="route-view" hidden={page!=='settings'}>{data?<Suspense fallback={<PageFallback title="Настройки"/>}><Preferences data={data} save={save} busy={busy} refreshBudget={load}/></Suspense>:<><header className="page-heading"><h1>Настройки</h1></header><section className="panel settings-state" role={budgetLoading?'status':'alert'} aria-busy={budgetLoading}><h2>{budgetLoading?'Настройки приложения':'Не удалось загрузить настройки'}</h2>{budgetLoading?<div aria-label="Загрузка настроек"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div>:<p className="hint">Проверь соединение и попробуй загрузить данные ещё раз.</p>}{!budgetLoading&&<button type="button" className="secondary" onClick={load}>Повторить загрузку</button>}</>}</div>}
  </main></div>
 }
