@@ -1,4 +1,5 @@
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
@@ -65,13 +66,18 @@ const style = frontend.output.find(file => file.type === "asset" && file.fileNam
   ?? frontend.output.find(file => file.type === "asset" && file.fileName.endsWith(".css"));
 if (!style) throw new Error("Vite did not emit the tracker entry stylesheet.");
 const site = new URL("./cloudflare-pages-budget/site/", import.meta.url);
-await rm(site, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 for (const file of frontend.output) {
   const destination = new URL(file.fileName, site);
   await mkdir(dirname(fileURLToPath(destination)), { recursive: true });
   await writeFile(destination, file.type === "asset" ? file.source : file.code);
 }
+await Promise.all([
+  cp(new URL("./frontend_source/public/sw.js", import.meta.url), new URL("sw.js", site)),
+  cp(new URL("./frontend_source/public/manifest.json", import.meta.url), new URL("manifest.json", site)),
+  cp(new URL("./frontend_source/public/favicon.png", import.meta.url), new URL("favicon.png", site)),
+  cp(new URL("./frontend_source/public/icons/", import.meta.url), new URL("icons/", site), { recursive: true }),
+]);
 const clientModule = `
 export const scriptPath = ${JSON.stringify("/" + script.fileName)};
 export const stylePath = ${JSON.stringify("/" + style.fileName)};
@@ -94,11 +100,6 @@ await Promise.all([
 await cp(new URL("./frontend_source/public/logo.png", import.meta.url), new URL("assets/logo.png", worker));
 await cp(new URL("./frontend_source/public/brand-mark.svg", import.meta.url), new URL("assets/brand-mark.svg", worker));
 await cp(new URL("./frontend_source/public/fonts/", import.meta.url), new URL("assets/fonts/", worker), { recursive: true });
-const serviceWorkerSource = await readFile(new URL("site/sw.js", root), "utf8");
-await writeFile(
-  new URL("src/sw-data.generated.mjs", root),
-  `export const serviceWorkerSource = ${JSON.stringify(serviceWorkerSource)};\n`,
-);
 const brandMarkSvg = await readFile(new URL("./frontend_source/public/brand-mark.svg", import.meta.url), "utf8");
 const logoBytes = createBrandLogoPng();
 await writeFile(new URL("assets/logo.png", worker), logoBytes);
@@ -114,6 +115,14 @@ html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="th
 html = html.replace(/src="\.\/assets\/index-[^"]+\.js"/, `src="./${script.fileName}"`);
 html = html.replace(/href="\.\/assets\/index-[^"]+\.css"/, `href="./${style.fileName}"`);
 await writeFile(siteIndex, html);
+const serviceWorkerTemplate = await readFile(new URL("./frontend_source/public/sw.js", import.meta.url), "utf8");
+const serviceWorkerVersion = createHash("sha256").update(await readFile(siteIndex)).digest("hex").slice(0,12);
+const serviceWorkerSource = serviceWorkerTemplate.replaceAll("__PLATON_VERSION__", serviceWorkerVersion)
+  .replace(/const VERSION='[^']*'/, "const VERSION='platon-everyday-" + serviceWorkerVersion + "'");
+await writeFile(
+  new URL("src/sw-data.generated.mjs", root),
+  `export const serviceWorkerSource = ${JSON.stringify(serviceWorkerSource)};\\n`,
+);
 
 const build = await rolldown({
   input: fileURLToPath(new URL("src/worker.mjs", root)),
