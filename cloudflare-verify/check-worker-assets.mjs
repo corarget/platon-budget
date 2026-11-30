@@ -103,15 +103,21 @@ try {
     assert.equal(frontend.status,200);
     assert.match(frontend.headers.get("Content-Type"),/^text\/javascript/);
     const client = await frontend.text();
-    const routeChunkNames = [...new Set([...client.matchAll(/([A-Za-z][\\w-]+-[A-Za-z0-9_-]+\\.js)/g)].map(match=>match[1]))]
-      .filter(name=>name!==script.split("/").at(-1));
-    const routeChunkTexts = [];
-    for(const name of routeChunkNames){
+    const chunkPattern=/([A-Za-z][\w-]+-[A-Za-z0-9_-]+\.js)/g;
+    const queue=[...client.matchAll(chunkPattern)].map(match=>match[1]);
+    const seen=new Set([script.split("/").at(-1)]);
+    const routeChunkTexts=[];
+    while(queue.length){
+      const name=queue.shift();
+      if(seen.has(name))continue;
+      seen.add(name);
       const chunk=await mf.dispatchFetch(host+"/assets/"+name,{headers});
       assert.equal(chunk.status,200,"Lazy route chunk unavailable: "+name);
-      routeChunkTexts.push(await chunk.text());
+      const chunkText=await chunk.text();
+      routeChunkTexts.push(chunkText);
+      for(const match of chunkText.matchAll(chunkPattern))if(!seen.has(match[1]))queue.push(match[1]);
     }
-    const allClient = client + "\\n" + routeChunkTexts.join("\\n");
+    const allClient=client+"\n"+routeChunkTexts.join("\n");
     assert.match(allClient,/Потрачено сегодня/);
     assert.match(allClient,/Графит/);
     assert.match(allClient,/Без фона/);
@@ -122,8 +128,8 @@ try {
     assert.match(allClient,/Разбивка за месяц/);
     assert.match(allClient,/Расходы по категориям/);
     assert.doesNotMatch(allClient,/webgl2/);
-    assert.match(allClient,/brand-mark\\.svg/);
-    assert.match(allClient,/splash-seen\\.v4/);
+    assert.match(allClient,/brand-mark\.svg/);
+    assert.match(allClient,/splash-seen\.v4/);
     assert.doesNotMatch(allClient,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});
