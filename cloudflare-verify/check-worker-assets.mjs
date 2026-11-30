@@ -75,6 +75,8 @@ try {
     assert.equal(brandMark.status,200);
     assert.match(brandMark.headers.get("Content-Type"),/image\/svg\+xml/);
     assert.match(await brandMark.text(),/cx="391" cy="313"/);
+    const cachedServiceWorker=await serviceWorker.text();
+    assert.match(cachedServiceWorker,/brand-mark\.svg\?v=4/);
     for (const fontName of ["inter-variable.ttf","manrope-variable.ttf"]) {
       const font = await mf.dispatchFetch(host + "/fonts/" + fontName, { headers });
       assert.equal(font.status,200);
