@@ -75,6 +75,23 @@ export default function FreshApp(){
   {visited.hours&&<div className="route-view" hidden={page!=='hours'}><Suspense fallback={<PageFallback title="Рабочее время"/>}><FreshHours budget={data} active={page==='hours'} reopen={0}/></Suspense></div>}
   {visited.money&&<div className="route-view" hidden={page!=='money'}>{data?<Suspense fallback={<PageFallback title="Расходы"/>}><Money data={data} active={page==='money'} reopen={0} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/></Suspense>:<><header className="page-heading"><h1>Расходы</h1></header>{budgetLoading?<div className="route-placeholder" aria-busy="true"><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div></div>:<section className="panel"><p>Не удалось загрузить бюджет.</p><button className="secondary" onClick={load}>Повторить</button></section>}</>}</div>}
   {visited.shopping&&<div className="route-view" hidden={page!=='shopping'}><Suspense fallback={<PageFallback title="Покупки"/>}><ShoppingPage active={page==='shopping'}/></Suspense></div>}
-  {visited.settings&&<div className="route-view" hidden={page!=='settings'}>{data?<Suspense fallback={<PageFallback title="Настройки"/>}><Preferences data={data} save={save} busy={busy} refreshBudget={load}/></Suspense>:<><header className="page-heading"><h1>Настройки</h1></header><section className="panel settings-state" role={budgetLoading?'status':'alert'} aria-busy={budgetLoading}><h2>{budgetLoading?'Настройки приложения':'Не удалось загрузить настройки'}</h2>{budgetLoading?<div aria-label="Загрузка настроек"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div>:<p className="hint">Проверь соединение и попробуй загрузить данные ещё раз.</p>}{!budgetLoading&&<button type="button" className="secondary" onClick={load}>Повторить загрузку</button>}</>}</div>}
+  {visited.settings&&(
+   <div className="route-view" hidden={page!=='settings'}>
+    {data?(
+     <Suspense fallback={<PageFallback title="Настройки"/>}>
+      <Preferences data={data} save={save} busy={busy} refreshBudget={load}/>
+     </Suspense>
+    ):(
+     <>
+      <header className="page-heading"><h1>Настройки</h1></header>
+      <section className="panel settings-state" role={budgetLoading?'status':'alert'} aria-busy={budgetLoading}>
+       <h2>{budgetLoading?'Настройки приложения':'Не удалось загрузить настройки'}</h2>
+       {budgetLoading?<div aria-label="Загрузка настроек"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div>:<p className="hint">Проверь соединение и попробуй загрузить данные ещё раз.</p>}
+       {!budgetLoading&&<button type="button" className="secondary" onClick={load}>Повторить загрузку</button>}
+      </section>
+     </>
+    )}
+   </div>
+  )}
  </main></div>
 }

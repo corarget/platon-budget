@@ -26,6 +26,7 @@ try{
  for(const [name,engine,viewport] of [['desktop Chromium',chromium,{width:1440,height:900}],['mobile WebKit',webkit,{width:390,height:844}],['narrow Chromium',chromium,{width:320,height:740}],['tablet Chromium',chromium,{width:768,height:900}]]){
   const browser=await engine.launch({headless:true});
   try{
+   budgetRevision=1;budgetSalary=1000;budgetCash=null;budgetCategories=[{name:'Продукты',limit:200}];
    const mobile=viewport.width<=650;
    const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile});
    const page=await context.newPage(),errors=[];
