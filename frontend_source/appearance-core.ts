@@ -37,7 +37,7 @@ export function rgba(hex:string,alpha:number){
  const n=parseInt(full,16);
  return 'rgb('+((n>>16)&255)+' '+((n>>8)&255)+' '+(n&255)+' / '+Math.max(0,Math.min(1,alpha))+')';
 }
-function backgroundCss(value:string){
+export function backgroundCss(value:string){
  const v=String(value||'').trim();
  if(!v)return 'none';
  if(v.startsWith('data:')||/^https?:\/\//i.test(v))return 'url("'+v.replace(/["\\\r\n]/g,'')+'")';
