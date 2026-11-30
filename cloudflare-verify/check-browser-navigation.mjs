@@ -22,7 +22,7 @@ const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,a
 const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 try{
- for(const [name,engine,viewport] of [['desktop Chromium',chromium,{width:1440,height:900}],['mobile WebKit',webkit,{width:390,height:844}],['narrow Chromium',chromium,{width:320,height:740}]]){
+ for(const [name,engine,viewport] of [['desktop Chromium',chromium,{width:1440,height:900}],['mobile WebKit',webkit,{width:390,height:844}],['narrow Chromium',chromium,{width:320,height:740}],['tablet Chromium',chromium,{width:768,height:900}]]){
   const browser=await engine.launch({headless:true});
   try{
    const mobile=viewport.width<=650;
@@ -104,10 +104,10 @@ try{
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#17282c');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
 
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at any tested width');
    if(mobile){
     const box=await page.locator('.app-rail').boundingBox();
     assert.ok(box.height<=80&&box.y>viewport.height-120,'Mobile rail must stay at the bottom');
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');
     assert.equal(await visible.locator('.appearance-theme').count(),10);
    }
    assert.deepEqual(errors,[]);

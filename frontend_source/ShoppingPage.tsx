@@ -158,7 +158,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
     try{localStorage.setItem(CACHE_KEY,JSON.stringify({items:next,updatedAt:Date.now()}))}catch{}
    }
    lastRead.current=Date.now();setConnection('online');
-   void load().catch(()=>{setConnection('offline');if(activeRef.current)setStatus('Изменение сохранено. Не удалось обновить список с сервера; локальная копия сохранена.')});
+   void load().catch(()=>{lastRead.current=0;setConnection('offline');if(activeRef.current)setStatus('Изменение сохранено. Не удалось обновить список с сервера; локальная копия сохранена.')});
    return next;
   }
   catch(error){setConnection('offline');throw error}
