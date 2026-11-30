@@ -108,16 +108,23 @@ export default function AppearanceEditor(){
   lastSaved.current=JSON.stringify(snapshot);
   if(JSON.stringify(valueRef.current)===lastSaved.current)pending.current=false;
  }
- async function pullRemote(){
-  if(document.hidden||pending.current)return;
+ async function pullRemote(force=false){
+  if(document.hidden||(pending.current&&!force))return;
   const response=await fetch('/api/appearance',{cache:'no-store'});
   const result=await response.json().catch(()=>null);
   if(!response.ok||!result)throw new Error(result?.error||'Не удалось получить оформление.');
-  revision.current=result.revision||0;
+  const incomingRevision=result.revision||0;
+  const newer=incomingRevision>revision.current;
+  revision.current=incomingRevision;
   if(result.appearance){
    const remote={...DEFAULT,...result.appearance};
-   lastSaved.current=JSON.stringify(remote);
-   setValue(remote);
+   if(pending.current){
+    lastSaved.current=JSON.stringify(remote);
+    await saveRemote(valueRef.current);
+   }else if(newer||!lastSaved.current){
+    lastSaved.current=JSON.stringify(remote);
+    setValue(remote);
+   }
    setSyncStatus('Синхронизировано между устройствами');
   }else{
    lastSaved.current='';
@@ -130,7 +137,7 @@ export default function AppearanceEditor(){
  useEffect(()=>{
   let alive=true;
   const initial=async()=>{
-   try{await pullRemote()}
+   try{await pullRemote(true)}
    catch(error){if(alive){hydrated.current=true;setSyncStatus('Нет связи · пока сохранено на этом устройстве')}}
   };
   void initial();
