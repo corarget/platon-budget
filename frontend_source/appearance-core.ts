@@ -91,8 +91,9 @@ export function applyAppearance(a:Appearance){
 }
 export function initializeAppearance(){applyAppearance(readAppearance())}
 let startupAppearanceSync:Promise<{revision:number,appearance:Appearance|null}>|null=null;
-let appearanceEdited=false;
+let appearanceEdited=false,currentAppearanceRevision=0,appearanceSyncStarted=false;
 export function markAppearanceEdited(){appearanceEdited=true}
+export function markAppearanceSaved(){appearanceEdited=false}
 export async function compactAppearance(value:Appearance):Promise<Appearance>{
  const source=value.backgroundImage;
  if(!source.startsWith('data:image/')||source.length<=90_000)return value;
@@ -116,7 +117,30 @@ export async function postAppearance(value:Appearance){
  const response=await fetch('/api/appearance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appearance:value})});
  const result=await response.json().catch(()=>null);
  if(!response.ok||!result?.saved)throw new Error(result?.error||'Не удалось синхронизировать оформление.');
+ currentAppearanceRevision=result.revision;
  return result as {revision:number,saved:boolean};
+}
+export function startAppearanceSync(){
+ if(appearanceSyncStarted)return;
+ appearanceSyncStarted=true;
+ void syncAppearanceOnStartup().catch(()=>{});
+ const refresh=async()=>{
+  if(document.hidden||appearanceEdited)return;
+  try{
+   const response=await fetch('/api/appearance',{cache:'no-store'});
+   const result=await response.json().catch(()=>null);
+   if(!response.ok||!result||!result.appearance)return;
+   const revision=result.revision||0;
+   if(revision<=currentAppearanceRevision)return;
+   const remote={...DEFAULT,...result.appearance};
+   currentAppearanceRevision=revision;
+   setPreference(APPEARANCE_KEY,remote);applyAppearance(remote);
+   window.dispatchEvent(new CustomEvent('platon:appearance-updated',{detail:{appearance:remote,revision}}));
+  }catch{}
+ };
+ window.setInterval(refresh,45_000);
+ window.addEventListener('focus',refresh);
+ document.addEventListener('visibilitychange',refresh);
 }
 export function syncAppearanceOnStartup(){
  if(!startupAppearanceSync){
@@ -126,6 +150,7 @@ export function syncAppearanceOnStartup(){
    const result=await response.json().catch(()=>null);
    if(!response.ok||!result)throw new Error(result?.error||'Не удалось получить оформление.');
    const revision=result.revision||0;
+   currentAppearanceRevision=revision;
    if(result.appearance){
     const remote={...DEFAULT,...result.appearance};
     if(!appearanceEdited&&JSON.stringify(readAppearance())===localAtStart){
