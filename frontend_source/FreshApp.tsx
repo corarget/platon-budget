@@ -37,7 +37,10 @@ export default function FreshApp(){
   if(section==='money')setMoneyLoaded(true);
   if(section==='shopping')setShoppingLoaded(true);
   if(section==='settings')setSettingsLoaded(true);
-  if(page===section)setReopen(value return <div className={page==='settings'?'fresh-app':'fresh-app has-local-nav'}>{showSplash&&<SplashScreen onDone={finishSplash}/>}<header className="app-rail">
+  if(page===section)setReopen(value=>value+1);
+  window.scrollTo(0,0);
+ }
+ return <div className={page==='settings'?'fresh-app':'fresh-app has-local-nav'}>{showSplash&&<SplashScreen onDone={finishSplash}/>}<header className="app-rail">
   <a className="wordmark" href="/#hours" aria-label="Platon, рабочее время" onClick={e=>{e.preventDefault();navigate('hours')}}><BrandMark className="wordmark__mark"/><span className="wordmark__label">platon<span>.</span></span></a>
   <nav aria-label="Разделы трекера">
    <a href="/#hours" onClick={e=>{e.preventDefault();navigate('hours')}} className={page==='hours'?'active':''} aria-current={page==='hours'?'page':undefined}><Clock3 size={20}/><span>Время</span></a>
