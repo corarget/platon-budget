@@ -6,11 +6,11 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0a0b0f",
-  "theme_color": "#0a0b0f",
+  "background_color": "#171b1e",
+  "theme_color": "#171b1e",
   "icons": [
     {
-      "src": "./logo.png?v=3",
+      "src": "./logo.png?v=4",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

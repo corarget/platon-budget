@@ -35,7 +35,7 @@ export function withTrackerExtras(response, scripts) {
     },
   }).on('meta[name="theme-color"]', {
     element(meta) {
-      meta.setAttribute("content", "#0a0b0f");
+      meta.setAttribute("content", "#171b1e");
     },
   }).transform(response);
 }
