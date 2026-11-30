@@ -181,7 +181,16 @@ try {
     const entryText = await entryResponse.text();
     assert.match(entryText,/__vite__mapDeps/);
     assert.match(allClient,/Список покупок/);
-    const shoppingStyleText = cssText;
+    const lazyCssPattern=/([A-Za-z][\\w-]+-[A-Za-z0-9_-]+\\.css)/g;
+    const lazyCssNames=new Set([...allClient.matchAll(lazyCssPattern)].map(match=>match[1]));
+    const lazyCssTexts=[];
+    for(const name of lazyCssNames){
+      const lazyCss=await mf.dispatchFetch(host+"/assets/"+name,{headers});
+      assert.equal(lazyCss.status,200,"Lazy route stylesheet unavailable: "+name);
+      assert.match(lazyCss.headers.get("Content-Type"),/^text\\/css/);
+      lazyCssTexts.push(await lazyCss.text());
+    }
+    const shoppingStyleText=cssText+"\\n"+lazyCssTexts.join("\\n");
     assert.match(shoppingStyleText,/shopping-layout/);
     assert.match(shoppingStyleText,/grid-template-areas:"add add"\s*"list cart"/);
     assert.match(shoppingStyleText,/\.shopping-list-column\s*\{\s*display:contents/);
