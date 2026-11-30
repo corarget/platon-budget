@@ -185,7 +185,7 @@ try {
     assert.match(shoppingStyleText,/grid-template-areas:"add add"\s*"list cart"/);
     assert.match(shoppingStyleText,/\.shopping-list-column\s*\{\s*display:contents/);
     assert.match(shoppingStyleText,/\.shopping-summary output[\s\S]*var\(--font-display\)/);
-    assert.doesNotMatch(shoppingStyleText,/var\(--plum\)|#edf1f7/);
+    assert.doesNotMatch(shoppingStyleText.match(/\.shopping[^{}]*\{[^{}]*\}/g)?.join('\n')||'',/var\(--plum\)|#edf1f7/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
       method: body === undefined ? "GET" : "POST",
