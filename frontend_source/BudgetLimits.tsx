@@ -56,7 +56,6 @@ export default function BudgetLimits({data,save,busy}:SettingsProps) {
     <button className="secondary" disabled={busy}>Открыть месяц</button>
    </form>
   </details>
-  {conflict&&<p className="salary-duplicate" role="alert">Категории изменились на другом устройстве. <button type="button" className="quiet" onClick={reload}>Загрузить актуальные категории</button></p>}
   {notice&&<p className="hint" role="status">{notice}</p>}
  </section>;
 }
@@ -125,6 +124,7 @@ function LimitEditor({data,save,busy,month}:SettingsProps&{month:string}) {
     {draft&&<button type="button" className="quiet" onClick={()=>{setDraft(null);setNotice('')}}>Отменить правки</button>}
    </div>
   </fieldset>
+  {conflict&&<p className="salary-duplicate" role="alert">Категории изменились на другом устройстве. <button type="button" className="quiet" onClick={reload}>Загрузить актуальные категории</button></p>}
   {notice&&<p className="hint" role="status">{notice}</p>}
  </form>;
 }
