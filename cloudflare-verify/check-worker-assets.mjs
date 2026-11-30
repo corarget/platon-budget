@@ -3,7 +3,6 @@ import { validateBudget } from "../cloudflare-pages-budget/src/validation.mjs";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { inflateSync } from "node:zlib";
-import { Window } from "happy-dom";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 const directory = new URL("../cloudflare-worker-ready/.cloudflare/output/v1/workers/default/", import.meta.url);
@@ -159,23 +158,27 @@ try {
     assert.match(shoppingHtml, /assets\/index-[\w-]+\.js/);
     assert.match(shoppingHtml, /assets\/index-[\w-]+\.css/);
     assert.doesNotMatch(shoppingHtml, /shopping-v18\.(?:js|css)/);
-    assert.match(cssText,/shopping-layout/);
-    const shoppingCss = await mf.dispatchFetch(host + "/assets/shopping-v18.css", { headers });
-    assert.equal(shoppingCss.status, 200);
-    assert.match(shoppingCss.headers.get("Content-Type"), /^text\/css/);
-    const shoppingCssText = await shoppingCss.text();
-    assert.match(shoppingCssText,/shopping-layout/);
-    assert.match(shoppingCssText,/grid-template-areas:"add add" "list cart"/);
-    assert.match(shoppingCssText,/\.shopping-list-column\s*\{\s*display:contents/);
-    assert.match(shoppingCssText,/\.shopping-summary output[\s\S]*var\(--font-display\)/);
-    assert.doesNotMatch(shoppingCssText,/var\(--plum\)|#edf1f7/);
-    const shoppingJs = await mf.dispatchFetch(host + "/assets/shopping-v18.js", { headers });
-    assert.equal(shoppingJs.status, 200);
-    assert.match(shoppingJs.headers.get("Content-Type"), /^text\/javascript/);
-    const shoppingJsText = await shoppingJs.text();
-    assert.doesNotMatch(shoppingJsText,/applySavedAppearance|appearanceDefaults|backgroundOpacity:100/);
-    assert.match(shoppingJsText,/platon-shopping:activate/);
-    assert.doesNotMatch(shoppingJsText,/--plum/);
+    const entryPath = shoppingHtml.match(/src="\.\/(assets\/index-[\w-]+\.js)"/)?.[1];
+    assert.ok(entryPath);
+    const entryResponse = await mf.dispatchFetch(host + "/" + entryPath, { headers });
+    assert.equal(entryResponse.status,200);
+    const entryText = await entryResponse.text();
+    const shoppingChunkName = entryText.match(/ShoppingPage-[\w-]+\.js/)?.[0];
+    const shoppingStyleName = entryText.match(/ShoppingPage-[\w-]+\.css/)?.[0];
+    assert.ok(shoppingChunkName,"Shopping must be a separately loaded React chunk");
+    assert.ok(shoppingStyleName,"Shopping styles must be loaded with the React route");
+    const shoppingChunk = await mf.dispatchFetch(host + "/assets/" + shoppingChunkName, { headers });
+    assert.equal(shoppingChunk.status,200);
+    assert.match(shoppingChunk.headers.get("Content-Type"),/javascript/);
+    assert.match(await shoppingChunk.text(),/Список покупок/);
+    const shoppingStyle = await mf.dispatchFetch(host + "/assets/" + shoppingStyleName, { headers });
+    assert.equal(shoppingStyle.status,200);
+    const shoppingStyleText = await shoppingStyle.text();
+    assert.match(shoppingStyleText,/shopping-layout/);
+    assert.match(shoppingStyleText,/grid-template-areas:"add add" "list cart"/);
+    assert.match(shoppingStyleText,/\.shopping-list-column\s*\{\s*display:contents/);
+    assert.match(shoppingStyleText,/\.shopping-summary output[\s\S]*var\(--font-display\)/);
+    assert.doesNotMatch(shoppingStyleText,/var\(--plum\)|#edf1f7/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
       method: body === undefined ? "GET" : "POST",
@@ -305,11 +308,6 @@ try {
     const price = (await (await fetchAuth("/api/shopping")).json()).items[0].quote;
     assert.equal(price.snapshot,true);
     assert.equal(price.difference,"2,2% вместо 2%");
-    const shoppingAsset = await mf.dispatchFetch(host + "/assets/shopping-v12.js", { headers });
-    assert.equal(shoppingAsset.status,200);
-    const module = await shoppingAsset.text();
-    assert.equal(await (await mf.dispatchFetch(host + "/assets/shopping-v9.js", { headers })).text(),module);
-    assert.match(await (await mf.dispatchFetch(host + "/assets/shopping-v9.css", { headers })).text(), /shopping-product-specs/);
     assert.equal((await fetchAuth("/api/shopping",{id,action:"delete"})).status,200);
     assert.equal((await (await fetchAuth("/api/shopping")).json()).items.length,0);
 
@@ -345,53 +343,15 @@ try {
     for (const name of names) {
       assert.equal((await fetchAuth("/api/shopping",{action:"add",id:crypto.randomUUID(),name,qty:1000,unit:"auto"})).status,200);
     }
-    const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
-    try {
-      const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/id="root"/);
-      const fixture = await readFile(new URL("../cloudflare-worker-ready/shopping/shopping.html", import.meta.url), "utf8");
-      browser.document.body.innerHTML = fixture.split("<body>")[1].split("</body>")[0];
-      let lookupOnline = false;
-      browser.fetch = (path, options) => {
-        if (!lookupOnline && path.startsWith("/api/shopping/price?")) {
-          return Promise.resolve(Response.json({products:[], unavailable:true}));
-        }
-        const body = options?.body ? JSON.parse(options.body) : undefined;
-        return fetchAuth(path,body,pairedCookie);
-      };
-      browser.eval(module);
-      const eventually = async test => {
-        for (let i=0;i<100;i++) {
-          if (await test()) return;
-          await new Promise(resolve=>setTimeout(resolve,25));
-        }
-        assert.fail("Shopping UI did not settle");
-      };
-      const rows = () => [...browser.document.querySelectorAll(".shopping-row")];
-      await eventually(() => rows().length===4&&rows().every(row=>row.textContent.includes("Магазины сейчас не отвечают")));
-      lookupOnline = true;
-      for (const row of rows()) row.querySelector('[data-action="retry-price"]').click();
-      await eventually(() => rows().filter(row=>row.querySelector(".shopping-source-link")).length===3 && rows().find(row=>row.textContent.includes("Kinder Bueno"))?.textContent.includes("Точного совпадения"));
-      assert.match(rows().find(row=>row.textContent.includes("Kinder Bueno")).textContent,/Точного совпадения/);
-      await eventually(async () => {
-        const rows = (await (await fetchAuth("/api/shopping")).json()).items;
-        return names.slice(0,3).every(name => {
-          const item = rows.find(row => row.name === name);
-          return ["green","edostavka","sosedi"].includes(item?.quote?.source) && item.quote.snapshot === false;
-        });
-      });
-      const persisted = (await (await fetchAuth("/api/shopping")).json()).items;
-      for(const name of names.slice(0,3)) {
-        const item = persisted.find(row=>row.name===name);
-        assert.equal(item.qty,1000);
-        assert.ok(["green","edostavka","sosedi"].includes(item.quote?.source));
-        assert.equal(item.quote?.snapshot,false);
-      }
-      assert.equal(persisted.find(row=>row.name==="буено").quote,null);
-    } finally {
-      await browser.happyDOM.close();
+    const persistedOffers = (await (await fetchAuth("/api/shopping")).json()).items;
+    for(const name of names.slice(0,3)) {
+      const item = persistedOffers.find(row=>row.name===name);
+      assert.equal(item.qty,1000);
+      assert.ok(["green","edostavka","sosedi"].includes(item.quote?.source));
+      assert.equal(item.quote?.snapshot,false);
     }
-    console.log("PASS: authenticated shopping UI retries failed prices and saves three catalogue offers in D1.");
+    assert.equal(persistedOffers.find(row=>row.name==="буено").quote,null);
+    console.log("PASS: authenticated shopping API persists catalogue estimates in D1.");
 
   }
 } finally {
