@@ -64,7 +64,7 @@ const entryCss = [...(script.viteMetadata?.importedCss ?? [])][0];
 const style = frontend.output.find(file => file.type === "asset" && file.fileName === entryCss)
   ?? frontend.output.find(file => file.type === "asset" && file.fileName.endsWith(".css"));
 if (!style) throw new Error("Vite did not emit the tracker entry stylesheet.");
-const site = new URL("./site/", import.meta.url);
+const site = new URL("./cloudflare-pages-budget/site/", import.meta.url);
 await rm(site, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 for (const file of frontend.output) {
