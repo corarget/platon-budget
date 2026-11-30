@@ -28,7 +28,7 @@ try{
    const mobile=viewport.width<=650;
    const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile});
    const page=await context.newPage(),errors=[];
-   let shoppingItems=[...initialItems],failNextShoppingRead=false;
+   let shoppingItems=[...initialItems],shoppingReadFailures=0;
    page.on('pageerror',error=>errors.push(error.message));
    await page.route('**/budget.ashx',async route=>{await delay(900);await route.fulfill({json:budget})});
    await page.route('**/hours.ashx*',async route=>{await delay(1100);await route.fulfill({json:hours})});
@@ -40,7 +40,7 @@ try{
      }
      await route.fulfill({json:{saved:true}});return;
     }
-    if(failNextShoppingRead){failNextShoppingRead=false;await route.fulfill({status:503,json:{error:'Временная ошибка чтения'}});return}
+    if(shoppingReadFailures>0){shoppingReadFailures--;await route.fulfill({status:503,json:{error:'Временная ошибка чтения'}});return}
     await delay(1200);await route.fulfill({json:{items:shoppingItems}});
    });
    await page.route('**/api/shopping/price',route=>route.fulfill({json:{products:[],unavailable:true}}));
@@ -86,7 +86,7 @@ try{
    await nav.getByRole('link',{name:'Покупки',exact:true}).click();
    await visible.getByRole('heading',{name:'Покупки',exact:true}).waitFor();
    await visible.getByText('Продукт 23',{exact:true}).waitFor();
-   failNextShoppingRead=true;
+   shoppingReadFailures=3;
    await input.fill('Сохранённая позиция');
    await visible.getByRole('button',{name:'Добавить',exact:true}).click();
    await visible.getByText('Сохранённая позиция',{exact:true}).waitFor();
