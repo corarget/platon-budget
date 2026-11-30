@@ -89,7 +89,7 @@ assert.match(html,/preload[^>]+brand-mark\.svg/);
 assert.match(html,/platon:startup-ready/);
 assert.match(html,/minimumVisibleTime/);
 assert.match(html,/boot-error/);
-assert.match(html,/10_000/);
+assert.match(html,/10000/);
 assert.doesNotMatch(html,/<svg\b/);
 assert.match(freshApp,/global-notice/);
 assert.match(freshApp,/platon:notify/);
