@@ -4,7 +4,7 @@ let installEvent:any=null;
 export function registerApp(){
  window.addEventListener('beforeinstallprompt',(e:any)=>{e.preventDefault();installEvent=e;window.dispatchEvent(new Event('platon:installable'))});
  if('serviceWorker' in navigator&&window.isSecureContext) {
-  const worker = new URL('./sw.js', window.location.href);
+  const worker = new URL('/sw.js', window.location.origin);
   const client = new URL(import.meta.url).pathname;
   if (client.includes('/assets/')) worker.searchParams.set('client', client.split('/').pop()!);
   window.addEventListener('load', () => navigator.serviceWorker.register(worker, {updateViaCache:'none'}).catch(()=>{}));

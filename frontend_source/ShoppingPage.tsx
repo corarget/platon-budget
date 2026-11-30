@@ -104,11 +104,13 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  const [suggestions,setSuggestions]=useState<Record<string,SearchResult>>({});
  const itemsRef=useRef(items),refreshing=useRef<Promise<Item[]>|null>(null),attempted=useRef(new Map<string,number>()),lookingUp=useRef(new Set<string>()),lookupId=useRef(0);
  useEffect(()=>{itemsRef.current=items;try{localStorage.setItem(CACHE_KEY,JSON.stringify({items,updatedAt:Date.now()}))}catch{}},[items]);
+ const initialRead=useRef<Promise<Item[]>|null>(null);
  const load=useCallback(async()=>{
   const result=await request<{items:Item[]}>('/api/shopping');
   itemsRef.current=result.items;setItems(result.items);setLoading(false);setConnection('online');setStatus('');
   return result.items;
  },[]);
+ useEffect(()=>{if(!active&&!initialRead.current){initialRead.current=load().catch(()=>{setLoading(false);setConnection('offline');return []})}},[]);
  const change=useCallback(async(body:Record<string,unknown>)=>{
   setSaving(true);
   try{await request('/api/shopping',body);return await load()}
@@ -161,7 +163,8 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  },[estimate]);
  const refresh=useCallback(()=>{
   if(refreshing.current)return refreshing.current;
-  const task=load().then(async rows=>{await estimateUnpriced(rows);return itemsRef.current}).finally(()=>{refreshing.current=null});
+  const pending=initialRead.current;initialRead.current=null;
+  const task=(pending?pending.then(()=>load()):load()).then(async rows=>{await estimateUnpriced(rows);return itemsRef.current}).finally(()=>{refreshing.current=null});
   refreshing.current=task;return task;
  },[load,estimateUnpriced]);
  useEffect(()=>{
