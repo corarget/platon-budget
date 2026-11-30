@@ -13,12 +13,10 @@ type Editor={id:string;name:string;amount:string;unit:Unit;price:string;quote:Pr
 const CACHE_KEY='platon.shopping.v1';
 const labels:{[key:string]:string}={pack:'шт./уп.',kg:'кг',l:'л'};
 const storeNames:{[key:string]:string}={edostavka:'Е-доставка',green:'Green',sosedi:'Соседи'};
-const packUnit='(?:шт(?:ук[аи]?)?|уп(?:ак(?:ов(?:ка|ки|ок|ку))?)?|пачк[аиу]|пачек|бутылк[аиу]|бутылок)\\.?';
-const measureUnit='(?:кг|килограмм(?:а|ов)?|г(?:р(?:амм(?:а|ов)?)?)?|мл|миллилитр(?:а|ов)?|л(?:итр(?:а|ов)?)?)';
-const explicitCount=new RegExp('(?<![\\\\p{L}\\\\d.,])(\\\\d+(?:[.,]\\\\d{1,3})?)\\\\s*'+packUnit+'(?![\\\\p{L}\\\\d])','iu');
-const trailingMultiplier=new RegExp('[×хx*]\\\\s*(\\\\d+)(?:\\\\s*'+packUnit+')?$','iu');
-const packageMultiplier=new RegExp('(?<![\\\\p{L}\\\\d.,])(\\\\d+)\\\\s*[×хx*]\\\\s*(?=\\\\d+(?:[.,]\\\\d{1,3})?\\\\s*'+measureUnit+'(?![\\\\p{L}\\\\d]))','iu');
-const measuredAmount=new RegExp('(?<![\\\\p{L}\\\\d.,])(\\\\d+(?:[.,]\\\\d{1,3})?)\\\\s*('+measureUnit+')\\\\.?(?![\\\\p{L}\\\\d])','iu');
+const explicitCount=/(?<![\\p{L}\\d.,])(\\d+(?:[.,]\\d{1,3})?)\\s*(?:шт(?:ук[аи]?)?|уп(?:ак(?:ов(?:ка|ки|ок|ку))?)?|пачк[аиу]|пачек|бутылк[аиу]|бутылок)\\.?(?![\\p{L}\\d])/iu;
+const trailingMultiplier=/[×хx*]\\s*(\\d+)(?:\\s*(?:шт(?:ук[аи]?)?|уп(?:ак(?:ов(?:ка|ки|ок|ку))?)?|пачк[аиу]|пачек|бутылк[аиу]|бутылок)\\.?)?$/iu;
+const packageMultiplier=/(?<![\\p{L}\\d.,])(\\d+)\\s*[×хx*]\\s*(?=\\d+(?:[.,]\\d{1,3})?\\s*(?:кг|килограмм(?:а|ов)?|г(?:р(?:амм(?:а|ов)?)?)?|мл|миллилитр(?:а|ов)?|л(?:итр(?:а|ов)?)?)(?![\\p{L}\\d]))/iu;
+const measuredAmount=/(?<![\\p{L}\\d.,])(\\d+(?:[.,]\\d{1,3})?)\\s*(кг|килограмм(?:а|ов)?|г(?:р(?:амм(?:а|ов)?)?)?|мл|миллилитр(?:а|ов)?|л(?:итр(?:а|ов)?)?)\\.?(?![\\p{L}\\d])/iu;
 function parseProductLine(text:string,packageSize?:string){
  const packages=text.match(trailingMultiplier)??text.match(packageMultiplier)??text.match(explicitCount);
  const count=packages??text.match(/(?<![№#])\\s+(\\d+)$/u);
@@ -99,18 +97,14 @@ function manualQuote(input:string,unit:Unit):Quote|null{
 async function request<T>(path:string,body?:unknown):Promise<T>{
  let lastError:Error|undefined;
  for(let attempt=0;attempt<3;attempt++){
-  try{
-   const response=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-   const result=await response.json().catch(()=>null);
-   if(response.ok&&result)return result as T;
-   const error=new Error(result?.error||'Не удалось синхронизировать список.');
-   if(attempt<2&&(response.status===429||response.status>=500)){lastError=error;await new Promise(resolve=>setTimeout(resolve,180*(attempt+1)));continue}
-   throw error;
-  }catch(error){
-   lastError=error as Error;
-   if(attempt===2)break;
-   await new Promise(resolve=>setTimeout(resolve,180*(attempt+1)));
-  }
+  let response:Response;
+  try{response=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+  catch(error){lastError=error as Error;if(attempt<2){await new Promise(resolve=>setTimeout(resolve,180*(attempt+1)));continue}break}
+  const result=await response.json().catch(()=>null);
+  if(response.ok&&result)return result as T;
+  const error=new Error(result?.error||'Не удалось синхронизировать список.');
+  if(attempt<2&&(response.status===429||response.status>=500)){lastError=error;await new Promise(resolve=>setTimeout(resolve,180*(attempt+1)));continue}
+  throw error;
  }
  throw lastError||new Error('Нет соединения с сервером.');
 }
@@ -191,7 +185,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  },[load,estimateUnpriced]);
  useEffect(()=>{
   if(!active)return;
-  const run=()=>{if(document.visibilityState==='visible')void refresh().catch(error=>{setStatus((error as Error).message);emitError(error)})};
+  const run=()=>{if(document.visibilityState==='visible')void refresh().catch(error=>{setLoading(false);setStatus((error as Error).message);emitError(error)})};
   run();
   const timer=window.setInterval(run,45_000);
   window.addEventListener('focus',run);window.addEventListener('online',run);document.addEventListener('visibilitychange',run);
