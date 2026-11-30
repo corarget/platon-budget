@@ -12,6 +12,7 @@ const shoppingPage = read('ShoppingPage.tsx');
 const worker = read('../cloudflare-pages-budget/src/worker.mjs');
 const build = read('../build.mjs');
 const serviceWorker = read('public/sw.js');
+const notifications = read('notifications.ts');
 
 assert.match(desk,/--accent-contrast/);
 assert.match(desk,/--space-9:\s*128px/);
@@ -39,7 +40,8 @@ assert.match(shoppingPage,/useState/);
 assert.match(shoppingPage,/localStorage\.setItem/);
 assert.match(shoppingPage,/attempt<3/);
 assert.match(shoppingPage,/Promise\.all/);
-assert.match(shoppingPage,/platon:notify/);
+assert.match(shoppingPage,/notify\(/);
+assert.match(notifications,/platon:notify/);
 assert.match(worker,/const shell = new Set/);
 assert.match(worker,/\/shopping/);
 assert.doesNotMatch(worker,/shoppingPage/);
