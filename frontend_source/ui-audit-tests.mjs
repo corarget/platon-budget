@@ -87,6 +87,7 @@ assert.match(html,/id="boot-splash"/);
 assert.match(html,/src="\/brand-mark\.svg\?v=4"/);
 assert.match(html,/preload[^>]+brand-mark\.svg/);
 assert.match(html,/platon:startup-ready/);
+assert.match(html,/data-startup-ready/);
 assert.match(html,/minimumVisibleTime/);
 assert.match(html,/boot-error/);
 assert.match(html,/10000/);
