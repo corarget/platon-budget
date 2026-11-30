@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import type {FormEvent} from 'react';
 import {notify} from './notifications';
-import {parseProductLine} from './shopping-parser';
+import {parseProductLine,measuredAmount} from './shopping-parser';
 import '../cloudflare-worker-ready/shopping/shopping.css';
 
 type Unit='pack'|'kg'|'l'|'auto';
@@ -96,7 +96,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  const [items,setItems]=useState<Item[]>(readCache);
  const [name,setName]=useState('');
  const [status,setStatus]=useState('');
- const [loading,setLoading]=useState(()=>readCache().length===0);
+ const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [editor,setEditor]=useState<Editor|null>(null);
  const [feedback,setFeedback]=useState<Record<string,string>>({});
@@ -147,7 +147,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
    const live=await find(item.name,retry?'fresh':'');
    const fresh=live.products.filter(product=>product.snapshot!==true);
    await apply({...live,products:fresh.length?fresh:live.products},false);
-  }catch(error){setFeedback(old=>({...old,[item.id]:(error as Error).message}));emitError(error)}
+  }catch(error){setFeedback(old=>({...old,[item.id]:(error as Error).message}))}
   finally{
    lookingUp.current.delete(key);attempted.current.set(key,Date.now());
    setFeedback(old=>old[item.id]==='Ищу цену…'?({...old,[item.id]:''}):old);
@@ -271,7 +271,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
        <button type="button" className="quiet shopping-edit-trigger" aria-expanded={editor?.id===item.id} onClick={()=>openEditor(item)}>Редактировать</button>
        {!item.quote&&!item.checked&&feedback[item.id]!=='Ищу цену…'&&<button type="button" className="quiet shopping-edit-trigger" onClick={()=>suggestion?openEditor(item,true):void estimate(item,true)}>{suggestion?'Посмотреть варианты':'Найти цену'}</button>}
        {editor?.id===item.id&&<form className="shopping-edit" onSubmit={saveEditor}>
-        <label className="shopping-edit-name">Название<input name="name" value={editor.name} maxLength={100} required onChange={event=>{lookupId.current++;const parsed=parseProductLine(event.target.value);setEditor(old=>old?({...old,name:event.target.value,quote:null,products:[],selectedName:undefined,query:undefined,amount:parsed.value!==undefined?decimal(parsed.value):old.amount,unit:parsed.unit||old.unit,searching:false}):old)}}/></label>
+        <label className="shopping-edit-name">Название<input name="name" value={editor.name} maxLength={100} required onChange={event=>{lookupId.current++;const parsed=parseProductLine(event.target.value,editor.name.match(measuredAmount)?.[0]);setEditor(old=>old?({...old,name:event.target.value,quote:null,products:[],selectedName:undefined,query:undefined,amount:parsed.value!==undefined?decimal(parsed.value):old.amount,unit:parsed.unit||old.unit,searching:false}):old)}}/></label>
         <label>Количество<input name="amount" value={editor.amount} maxLength={9} inputMode="decimal" onChange={event=>setEditor(old=>old?({...old,amount:event.target.value}):old)}/></label>
         <label>Единица<select name="unit" value={editor.unit} onChange={event=>setEditor(old=>old?({...old,unit:event.target.value as Unit,quote:null,products:[],selectedName:undefined,query:undefined}):old)}><option value="auto">Авто</option><option value="pack">шт./уп.</option><option value="kg">кг</option><option value="l">л</option></select></label>
         <label>Цена за единицу, BYN<input name="price" value={editor.price} maxLength={9} inputMode="decimal" placeholder="Вручную" onChange={event=>setEditor(old=>old?({...old,price:event.target.value}):old)}/></label>
