@@ -186,7 +186,7 @@ export default {
         const asset = privateAsset ? url : new URL("/index.html", url);
         const response = await env.ASSETS.fetch(new Request(asset, { method: request.method }));
         const headers = new Headers(response.headers);
-        headers.set("Cache-Control", privateAsset && /^\\/assets\\/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8,}\\.(?:js|css)$/.test(path)
+        headers.set("Cache-Control", privateAsset && /^\/assets\/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8,}\.(?:js|css)$/.test(path)
           ? "private, max-age=31536000, immutable" : "private, no-store");
         headers.set("X-Frame-Options", "DENY");
         const result = new Response(response.body, { status: response.status, headers });
