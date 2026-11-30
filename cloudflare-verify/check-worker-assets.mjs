@@ -190,7 +190,7 @@ try {
     assert.equal(shoppingStyle.status,200);
     const shoppingStyleText = await shoppingStyle.text();
     assert.match(shoppingStyleText,/shopping-layout/);
-    assert.match(shoppingStyleText,/grid-template-areas:"add add" "list cart"/);
+    assert.match(shoppingStyleText,/grid-template-areas:"add add"\s*"list cart"/);
     assert.match(shoppingStyleText,/\.shopping-list-column\s*\{\s*display:contents/);
     assert.match(shoppingStyleText,/\.shopping-summary output[\s\S]*var\(--font-display\)/);
     assert.doesNotMatch(shoppingStyleText,/var\(--plum\)|#edf1f7/);
