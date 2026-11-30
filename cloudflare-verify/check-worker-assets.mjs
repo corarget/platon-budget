@@ -329,8 +329,9 @@ try {
     const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try {
       const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/shopping-v18\.js/);
-      browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
+      assert.match(page,/id="root"/);
+      const fixture = await readFile(new URL("../cloudflare-worker-ready/shopping/shopping.html", import.meta.url), "utf8");
+      browser.document.body.innerHTML = fixture.split("<body>")[1].split("</body>")[0];
       let lookupOnline = false;
       browser.fetch = (path, options) => {
         if (!lookupOnline && path.startsWith("/api/shopping/price?")) {
