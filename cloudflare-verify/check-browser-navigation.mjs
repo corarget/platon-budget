@@ -30,9 +30,9 @@ try{
    const mobile=viewport.width<=650;
    const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile,reducedMotion:reducedMotion?'reduce':'no-preference'});
    const page=await context.newPage(),errors=[];
-   let shoppingItems=[...initialItems],shoppingReadFailures=0;
+   let shoppingItems=[...initialItems],shoppingReadFailures=0,budgetResolved=false;
    page.on('pageerror',error=>errors.push(error.message));
-   await page.route('**/budget.ashx',async route=>{await delay(900);await route.fulfill({json:budgetResponse()})});
+   await page.route('**/budget.ashx',async route=>{await delay(900);budgetResolved=true;await route.fulfill({json:budgetResponse()})});
    await page.route('**/hours.ashx*',async route=>{await delay(1100);await route.fulfill({json:hours})});
    await page.route('**/api/shopping',async route=>{
     if(route.request().method()==='POST'){
@@ -52,6 +52,8 @@ try{
    });
    await page.goto(url+'/#money',{waitUntil:'domcontentloaded'});
    await page.locator('.route-view:not([hidden]) h1').waitFor();
+   await page.locator('#boot-splash.boot-complete').waitFor();
+   assert.equal(budgetResolved,false,'Splash must hand off after the initial route shell commits, without waiting for remote budget data');
    await page.locator('#boot-splash').waitFor({state:'detached'});
    assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),reducedMotion,'Operating-system reduced-motion preference must be respected');
    const loadedFonts=await page.evaluate(async()=>{
