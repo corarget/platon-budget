@@ -17,7 +17,8 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port;
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date()),month=date.slice(0,7);
-const budget={revision:1,data:{months:{[month]:{salary:1000,categories:[{name:'Продукты',limit:200}]}},transactions:[]}};
+let budgetRevision=1,budgetSalary=1000,budgetCash:null|{openingDate:string,openingBalance:number,incomes:unknown[]}=null;
+const budgetResponse=()=>({revision:budgetRevision,data:{months:{[month]:{salary:budgetSalary,categories:[{name:'Продукты',limit:200}]}},transactions:[],...(budgetCash?{cash:budgetCash}:{})}});
 const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,activeDays:0,sessions:0,categories:[],days:[]}],entries:[],taskTypes:[],writeEnabled:true,startEntryEnabled:true},recent:[]};
 const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -30,7 +31,7 @@ try{
    const page=await context.newPage(),errors=[];
    let shoppingItems=[...initialItems],shoppingReadFailures=0;
    page.on('pageerror',error=>errors.push(error.message));
-   await page.route('**/budget.ashx',async route=>{await delay(900);await route.fulfill({json:budget})});
+   await page.route('**/budget.ashx',async route=>{await delay(900);await route.fulfill({json:budgetResponse()})});
    await page.route('**/hours.ashx*',async route=>{await delay(1100);await route.fulfill({json:hours})});
    await page.route('**/api/shopping',async route=>{
     if(route.request().method()==='POST'){
@@ -103,6 +104,26 @@ try{
    await visible.getByRole('button',{name:/Океан/}).click();
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#17282c');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
+
+   await visible.getByRole('button',{name:'План и ожидаемое окно'}).click();
+   const salaryInput=visible.getByRole('spinbutton',{name:'Плановая зарплата, BYN'});
+   await salaryInput.fill('1100');
+   budgetRevision=2;budgetSalary=1200;
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await visible.getByText(/План изменился на другом устройстве/).waitFor();
+   assert.equal(await visible.getByRole('button',{name:'Сохранить план'}).isDisabled(),true,'Stale salary plan must not overwrite remote changes');
+   await visible.getByRole('button',{name:'Загрузить актуальные значения'}).click();
+   assert.equal(await salaryInput.inputValue(),'1200','Salary plan must reload the latest remote value');
+
+   await visible.getByRole('button',{name:'Деньги до первой зарплаты'}).click();
+   const openingInput=visible.getByRole('spinbutton',{name:'Сумма, BYN'});
+   await openingInput.fill('50');
+   budgetRevision=3;budgetCash={openingDate:date,openingBalance:80,incomes:[]};
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await visible.getByText(/Начальный баланс изменился на другом устройстве/).waitFor();
+   assert.equal(await visible.getByRole('button',{name:'Сохранить сумму'}).isDisabled(),true,'Stale opening balance must not overwrite remote changes');
+   await visible.getByRole('button',{name:'Загрузить актуальные значения'}).click();
+   assert.equal(await openingInput.inputValue(),'80','Opening balance must reload the latest remote value');
 
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at any tested width');
    if(mobile){

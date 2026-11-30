@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {CalendarDays, Pencil, Plus, Trash2} from 'lucide-react';
 import QuickDate from './QuickDate';
 import {dayLabel} from './DayCalendar';
@@ -103,26 +103,48 @@ export default function SalarySettings({data,save,busy}:{
 function SalaryPlan({data,save,busy}:{data:Data,save:(data:Data)=>Promise<boolean>,busy:boolean}) {
  const now=today().slice(0,7);
  const [month,setMonth]=useState(now),[message,setMessage]=useState('');
- const config=budgetMonth(data.months,month);
+ const config=budgetMonth(data.months,month),start=config.payStart??5,end=config.payEnd??15;
+ const [draft,setDraft]=useState(()=>({salary:String(config.salary),start:String(start),end:String(end)}));
+ const [dirty,setDirty]=useState(false),[conflict,setConflict]=useState(false);
+ const base=useRef({month,salary:config.salary,start,end});
  const months=[...new Set([now,...Object.keys(data.months)])].sort().reverse();
+ useEffect(()=>{
+  const remote={month,salary:config.salary,start,end},previous=base.current;
+  if(previous.month===remote.month&&previous.salary===remote.salary&&previous.start===remote.start&&previous.end===remote.end)return;
+  if(previous.month!==month||!dirty){
+   base.current=remote;setDraft({salary:String(remote.salary),start:String(remote.start),end:String(remote.end)});
+   setDirty(false);setConflict(false);
+  }else setConflict(true);
+ },[month,config.salary,config.payStart,config.payEnd,dirty]);
+ function reload(){
+  const remote={month,salary:config.salary,start,end};
+  base.current=remote;setDraft({salary:String(remote.salary),start:String(remote.start),end:String(remote.end)});
+  setDirty(false);setConflict(false);setMessage('');
+ }
  return <details className="settings-disclosure">
   <summary>План и ожидаемое окно</summary>
   <p className="hint">Укажи месяц работы. Окно применяется к выплате в следующем месяце.</p>
-  <form key={month} onSubmit={async event=>{
+  <form onSubmit={async event=>{
    event.preventDefault();
-   const fields=new FormData(event.currentTarget);
-   const salary=Number(fields.get('salary')),payStart=Number(fields.get('start')),payEnd=Number(fields.get('end'));
+   const salary=Number(draft.salary),payStart=Number(draft.start),payEnd=Number(draft.end);
+   if(conflict){setMessage('План изменился на другом устройстве. Сначала загрузи актуальные значения.');return}
+   if(!Number.isFinite(salary)||salary<0||salary>1e9||!Number.isInteger(payStart)||!Number.isInteger(payEnd)||payStart<1||payEnd>28){setMessage('Проверь сумму и даты выплаты.');return}
    if(payStart>payEnd){setMessage('Начало окна должно быть раньше конца.');return}
-   if(await save({...data,months:{...data.months,[month]:{...config,salary,payStart,payEnd}}}))setMessage('План сохранён.');
+   if(await save({...data,months:{...data.months,[month]:{...config,salary,payStart,payEnd}}})){
+    const saved={month,salary,start:payStart,end:payEnd};
+    base.current=saved;setDraft({salary:String(salary),start:String(payStart),end:String(payEnd)});
+    setDirty(false);setConflict(false);setMessage('План сохранён.');
+   }
   }}>
    <fieldset disabled={busy}>
-    <label>За какой месяц<select value={month} onChange={event=>{setMonth(event.target.value);setMessage('')}}>{months.map(key=><option value={key} key={key}>{monthLabel(key)}</option>)}</select></label>
-    <label>Плановая зарплата, BYN<input type="number" name="salary" min="0" max="1000000000" step=".01" defaultValue={config.salary} required/></label>
+    <label>За какой месяц<select value={month} disabled={dirty} onChange={event=>{setMonth(event.target.value);setMessage('')}}>{months.map(key=><option value={key} key={key}>{monthLabel(key)}</option>)}</select></label>
+    <label>Плановая зарплата, BYN<input type="number" min="0" max="1000000000" step=".01" value={draft.salary} onChange={event=>{setDraft(previous=>({...previous,salary:event.target.value}));setDirty(true);setMessage('')}} required/></label>
     <div className="form-grid">
-     <label>С числа<input name="start" type="number" min="1" max="28" defaultValue={config.payStart??5} required/></label>
-     <label>По число<input name="end" type="number" min="1" max="28" defaultValue={config.payEnd??15} required/></label>
+     <label>С числа<input name="start" type="number" min="1" max="28" value={draft.start} onChange={event=>{setDraft(previous=>({...previous,start:event.target.value}));setDirty(true);setMessage('')}} required/></label>
+     <label>По число<input name="end" type="number" min="1" max="28" value={draft.end} onChange={event=>{setDraft(previous=>({...previous,end:event.target.value}));setDirty(true);setMessage('')}} required/></label>
     </div>
-    <button className="secondary">Сохранить план</button>
+    {conflict&&<p className="salary-duplicate" role="alert">План изменился на другом устройстве. <button type="button" className="quiet" onClick={reload}>Загрузить актуальные значения</button></p>}
+    <button className="secondary" disabled={conflict}>Сохранить план</button>
    </fieldset>
   </form>
   {message&&<p className="hint" role="status">{message}</p>}

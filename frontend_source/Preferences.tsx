@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
 import QuickDate from './QuickDate';
@@ -14,6 +14,19 @@ export default function Preferences({data,save,busy,refreshBudget}:{
  refreshBudget:()=>void;
 }) {
  const [openingDate,setOpeningDate]=useState(data.cash?.openingDate||today());
+ const [openingBalance,setOpeningBalance]=useState(String(data.cash?.openingBalance||0));
+ const [openingDirty,setOpeningDirty]=useState(false),[openingConflict,setOpeningConflict]=useState(false);
+ const openingBase=useRef({date:data.cash?.openingDate||today(),balance:data.cash?.openingBalance||0});
+ useEffect(()=>{
+  const remote={date:data.cash?.openingDate||today(),balance:data.cash?.openingBalance||0};
+  if(remote.date===openingBase.current.date&&remote.balance===openingBase.current.balance)return;
+  if(openingDirty)setOpeningConflict(true);
+  else{openingBase.current=remote;setOpeningDate(remote.date);setOpeningBalance(String(remote.balance));setOpeningConflict(false)}
+ },[data.cash?.openingDate,data.cash?.openingBalance,openingDirty]);
+ function reloadOpening(){
+  const remote={date:data.cash?.openingDate||today(),balance:data.cash?.openingBalance||0};
+  openingBase.current=remote;setOpeningDate(remote.date);setOpeningBalance(String(remote.balance));setOpeningDirty(false);setOpeningConflict(false);
+ }
  const [connection,setConnection]=useState('');
  const [connecting,setConnecting]=useState(false);
 
@@ -43,16 +56,19 @@ export default function Preferences({data,save,busy,refreshBudget}:{
      <p className="hint">Укажи, если начинал учёт с денег, которые уже были на повседневные траты.</p>
      <form onSubmit={async event=>{
       event.preventDefault();
-      const fields=new FormData(event.currentTarget);
-      if(await save({...data,cash:{
-       openingDate,openingBalance:Number(fields.get('balance')),incomes:data.cash?.incomes||[],
-      }}))setConnection('Сумма до первой зарплаты сохранена.');
+      if(openingConflict){setConnection('Данные изменились на другом устройстве. Сначала загрузи актуальные значения.');return}
+      const balance=Number(openingBalance);
+      if(!Number.isFinite(balance)||balance<0){setConnection('Проверь начальную сумму.');return}
+      if(await save({...data,cash:{openingDate,openingBalance:balance,incomes:data.cash?.incomes||[]}})){
+       openingBase.current={date:openingDate,balance};setOpeningDirty(false);setOpeningConflict(false);setConnection('Сумма до первой зарплаты сохранена.');
+      }
      }}>
       <div className="form-grid">
-       <QuickDate label="Дата начала учёта" date={openingDate} onChange={setOpeningDate} max={today()}/>
-       <label>Сумма, BYN<input name="balance" type="number" min="0" step=".01" defaultValue={data.cash?.openingBalance||0} required/></label>
+       <QuickDate label="Дата начала учёта" date={openingDate} onChange={value=>{setOpeningDate(value);setOpeningDirty(value!==openingBase.current.date||Number(openingBalance)!==openingBase.current.balance)}} max={today()}/>
+       <label>Сумма, BYN<input name="balance" type="number" min="0" step=".01" value={openingBalance} onChange={event=>{setOpeningBalance(event.target.value);setOpeningDirty(openingDate!==openingBase.current.date||Number(event.target.value)!==openingBase.current.balance)}} required/></label>
       </div>
-      <button className="secondary" disabled={busy}>Сохранить сумму</button>
+      <button className="secondary" disabled={busy||openingConflict}>Сохранить сумму</button>
+      {openingConflict&&<p className="salary-duplicate" role="alert">Начальный баланс изменился на другом устройстве. <button type="button" className="quiet" onClick={reloadOpening}>Загрузить актуальные значения</button></p>}
      </form>
     </details>
     <details className="settings-disclosure">
