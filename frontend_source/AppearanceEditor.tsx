@@ -154,8 +154,8 @@ export default function AppearanceEditor(){
   },500);
   return()=>window.clearTimeout(timer);
  },[value]);
- const updateValue=(next:Appearance)=>{pending.current=true;setValue(next)};
- const change=(key:keyof Appearance,next:Appearance[keyof Appearance])=>updateValue(oldValue=>({...oldValue,[key]:next}) as unknown as Appearance);
+ const updateValue=(next:Appearance|((current:Appearance)=>Appearance))=>{pending.current=true;setValue(next)};
+ const change=(key:keyof Appearance,next:Appearance[keyof Appearance])=>updateValue(oldValue=>({...oldValue,[key]:next}));
  async function upload(file?:File){
   if(!file)return;
   if(!file.type.startsWith('image/'))return;
