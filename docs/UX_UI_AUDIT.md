@@ -16,6 +16,7 @@
 | P2 | Several secondary controls and chart filters were below a comfortable touch target | Harder interaction on phones |
 | P2 | Category and chart colors contained unrelated pink/purple values | Visual language was inconsistent and chart categories were harder to scan |
 | P2 | First-run splash delayed interaction for one second | Unnecessary wait before reaching the tracker |
+| P2 | Appearance preferences are persisted in localStorage only | Theme and layout preferences do not automatically follow the user between devices |
 
 ## Changes implemented
 
@@ -46,3 +47,5 @@
 ## Limits of this audit
 
 This pass includes source-level review of the desktop and mobile layouts and the main user flows. It is not a substitute for a final authenticated browser pass with real account data: the browser inspection service was unavailable during this run, and no local browser session was connected. Before merging, verify the four navigation destinations at 320 px, 390 px, tablet and desktop widths, plus first-load/offline/retry states with a real account.
+
+Appearance preferences still use localStorage. Cross-device synchronization needs a new authenticated preferences API and persistent storage; it is intentionally not included in this UI-only change set so that no backend or D1 behavior is altered.
