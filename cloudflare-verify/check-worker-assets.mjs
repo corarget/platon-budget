@@ -129,7 +129,8 @@ try {
     assert.match(allClient,/Расходы по категориям/);
     assert.doesNotMatch(allClient,/webgl2/);
     assert.match(allClient,/brand-mark\.svg/);
-    assert.match(allClient,/splash-seen\.v4/);
+    assert.match(allClient,/boot-complete/);
+    assert.match(html,/id="boot-splash"/);
     assert.doesNotMatch(allClient,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});
@@ -139,7 +140,7 @@ try {
     assert.match(css.headers.get("Content-Type"),/^text\/css/);
     const cssText = await css.text();
     assert.match(cssText,/\.date-popover/);
-    assert.ok(cssText.includes(".brand-splash__lockup"));
+    assert.ok(cssText.includes(".route-placeholder"));
     assert.ok(cssText.includes(".wordmark__mark"));
     assert.ok(cssText.includes("isolation:isolate"));
     assert.ok(cssText.includes("font-family:var(--font-body)"));
@@ -178,22 +179,13 @@ try {
     const entryResponse = await mf.dispatchFetch(host + "/" + entryPath, { headers });
     assert.equal(entryResponse.status,200);
     const entryText = await entryResponse.text();
-    const shoppingChunkName = entryText.match(/ShoppingPage-[\w-]+\.js/)?.[0];
-    const shoppingStyleName = entryText.match(/ShoppingPage-[\w-]+\.css/)?.[0];
-    assert.ok(shoppingChunkName,"Shopping must be a separately loaded React chunk");
-    assert.ok(shoppingStyleName,"Shopping styles must be loaded with the React route");
-    const shoppingChunk = await mf.dispatchFetch(host + "/assets/" + shoppingChunkName, { headers });
-    assert.equal(shoppingChunk.status,200);
-    assert.match(shoppingChunk.headers.get("Content-Type"),/javascript/);
-    assert.match(await shoppingChunk.text(),/Список покупок/);
-    const shoppingStyle = await mf.dispatchFetch(host + "/assets/" + shoppingStyleName, { headers });
-    assert.equal(shoppingStyle.status,200);
-    const shoppingStyleText = await shoppingStyle.text();
+    assert.match(entryText,/Список покупок/);
+    const shoppingStyleText = cssText;
     assert.match(shoppingStyleText,/shopping-layout/);
     assert.match(shoppingStyleText,/grid-template-areas:"add add"\s*"list cart"/);
     assert.match(shoppingStyleText,/\.shopping-list-column\s*\{\s*display:contents/);
     assert.match(shoppingStyleText,/\.shopping-summary output[\s\S]*var\(--font-display\)/);
-    assert.doesNotMatch(shoppingStyleText,/var\(--plum\)|#edf1f7/);
+    assert.doesNotMatch(shoppingStyleText.match(/\.shopping[^{}]*\{[^{}]*\}/g)?.join('\n')||'',/var\(--plum\)|#edf1f7/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
       method: body === undefined ? "GET" : "POST",

@@ -1,5 +1,4 @@
-import {lazy,Suspense,useCallback,useEffect,useRef,useState} from 'react';
-import SplashScreen from './SplashScreen';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import BrandMark from './BrandMark';
 import {Clock3,Settings2,ShoppingCart,Wallet} from 'lucide-react';
 import {type Data,type Tx,readPreference,setPreference} from './domain';
@@ -7,40 +6,42 @@ import {requestJSON} from './hour-outbox';
 import {type ExpenseJob,expenseJobs,persistExpenses,syncExpense} from './expense-outbox';
 import {notify} from './notifications';
 
-const FreshHours=lazy(()=>import('./FreshHours'));
-const Money=lazy(()=>import('./MoneyPage'));
-const ShoppingPage=lazy(()=>import('./ShoppingPage'));
-const Preferences=lazy(()=>import('./Preferences'));
+import FreshHours from './FreshHours';
+import Money from './MoneyPage';
+import ShoppingPage from './ShoppingPage';
+import Preferences from './Preferences';
 function routePage(){
  if(location.pathname==='/shopping'||location.pathname==='/shopping/')return 'shopping';
  return location.hash==='#money'?'money':location.hash==='#settings'?'settings':'hours';
 }
 export default function FreshApp(){
- const [showSplash,setShowSplash]=useState(()=>{if(routePage()==='shopping')return false;try{if(sessionStorage.getItem('platon.splash-seen.v4'))return false;sessionStorage.setItem('platon.splash-seen.v4','1');return true}catch{return true}});const finishSplash=useCallback(()=>setShowSplash(false),[]);
- const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[reopen,setReopen]=useState(0),[page,setPage]=useState(routePage),[hoursLoaded,setHoursLoaded]=useState(()=>routePage()==='hours'),[moneyLoaded,setMoneyLoaded]=useState(()=>routePage()==='money'),[shoppingLoaded,setShoppingLoaded]=useState(()=>routePage()==='shopping'),[settingsLoaded,setSettingsLoaded]=useState(()=>routePage()==='settings'),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[budgetLoading,setBudgetLoading]=useState(true),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs),[notice,setNotice]=useState<{message:string,type:'success'|'error'|'info',onAction?:()=>void,actionLabel?:string}|null>(null);
+ const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[reopen,setReopen]=useState(0),[page,setPage]=useState(routePage),[settingsLoaded,setSettingsLoaded]=useState(()=>routePage()==='settings'),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[budgetLoading,setBudgetLoading]=useState(true),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs),[notice,setNotice]=useState<{message:string,type:'success'|'error'|'info',onAction?:()=>void,actionLabel?:string}|null>(null);
+ useLayoutEffect(()=>{
+  const splash=document.getElementById('boot-splash');
+  if(!splash)return;
+  const frame=requestAnimationFrame(()=>{splash.classList.add('boot-complete');splash.setAttribute('aria-hidden','true');window.setTimeout(()=>splash.remove(),180)});
+  return()=>cancelAnimationFrame(frame);
+ },[]);
+ useLayoutEffect(()=>{window.scrollTo({top:0,left:0,behavior:'instant'})},[page,reopen]);
  const setError=(message:string)=>{if(message)notify(message,'error')};
  useEffect(()=>{let timer:number|undefined;const show=(event:Event)=>{const detail=(event as CustomEvent<{message:string,type:'success'|'error'|'info',onAction?:()=>void,actionLabel?:string}>).detail;if(!detail?.message)return;setNotice(detail);if(timer)window.clearTimeout(timer);timer=window.setTimeout(()=>setNotice(null),detail.onAction?12000:6500)};window.addEventListener('platon:notify',show);return()=>{window.removeEventListener('platon:notify',show);if(timer)window.clearTimeout(timer)}},[]);
- const revision=useRef(cached?.revision||0),gate=useRef(false),readGate=useRef(false),epoch=useRef(0),jobsRef=useRef(jobs),budgetRequested=useRef(false);
+ const revision=useRef(cached?.revision||0),gate=useRef(false),readGate=useRef(false),epoch=useRef(0),jobsRef=useRef(jobs);
  const updateJobs=(fn:(rows:ExpenseJob[])=>ExpenseJob[])=>{const next=fn(jobsRef.current);persistExpenses(next);jobsRef.current=next;setJobs(next)};
  const adoptBudget=(r:{data:Data,revision:number})=>{const stamp=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Minsk'});revision.current=r.revision;setData(r.data);setStamp(stamp);setPreference('budgetSnapshot',{...r,stamp})};
- async function load(){if(gate.current||readGate.current)return;readGate.current=true;setBudgetLoading(true);const v=epoch.current;try{const {result:r,response}=await requestJSON('./budget.ashx',{cache:'no-store'});if(v!==epoch.current)return;if(response.headers.get('X-Platon-Offline'))throw Error('Нет сети. Показаны последние данные бюджета.');adoptBudget(r)}catch(e:any){if(v===epoch.current)setError(e.message)}finally{readGate.current=false;setBudgetLoading(false)}}
- useEffect(()=>{persistExpenses(jobsRef.current);const nav=()=>{const next=routePage();setPage(next);if(next==='hours')setHoursLoaded(true);if(next==='money')setMoneyLoaded(true);if(next==='shopping')setShoppingLoaded(true);if(next==='settings')setSettingsLoaded(true)},saveError=(e:Event)=>setError((e as CustomEvent<string>).detail),focus=()=>{if(!document.hidden&&location.pathname!=='/shopping'&&location.pathname!=='/shopping/')load()},timer=setInterval(focus,30000);window.addEventListener('popstate',nav);window.addEventListener('hashchange',nav);window.addEventListener('platon-save-error',saveError);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);return()=>{clearInterval(timer);window.removeEventListener('popstate',nav);window.removeEventListener('hashchange',nav);window.removeEventListener('platon-save-error',saveError);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus)}},[]);
- useEffect(()=>{if(page!=='shopping'&&!budgetRequested.current){budgetRequested.current=true;load()}},[page]);
- useEffect(()=>{if(page==='shopping'||gate.current)return;const job=jobs.find(j=>j.status==='queued');if(!job)return;gate.current=true;epoch.current++;setBusy(true);updateJobs(rows=>rows.map(j=>j.id===job.id?{...j,status:'sending',error:undefined}:j));(async()=>{try{adoptBudget(await syncExpense(job));updateJobs(rows=>rows.filter(j=>j.id!==job.id))}catch(e:any){updateJobs(rows=>rows.map(j=>j.id===job.id?{...j,status:'failed',error:e.message}:j));setError((job.income?'Поступление':'Расход')+' не подтверждён. Запись сохранена в разделе «Деньги» — можно повторить отправку.')}finally{gate.current=false;setBusy(false);setBudgetLoading(false)}})()},[jobs,busy,page]);
+ async function load(){if(gate.current||readGate.current)return;readGate.current=true;setBudgetLoading(true);const v=epoch.current;try{const {result:r,response}=await requestJSON('/budget.ashx',{cache:'no-store'});if(v!==epoch.current)return;if(response.headers.get('X-Platon-Offline'))throw Error('Нет сети. Показаны последние данные бюджета.');adoptBudget(r)}catch(e:any){if(v===epoch.current)setError(e.message)}finally{readGate.current=false;setBudgetLoading(false)}}
+ useEffect(()=>{persistExpenses(jobsRef.current);const nav=()=>{const next=routePage();setPage(next);if(next==='settings')setSettingsLoaded(true)},saveError=(e:Event)=>setError((e as CustomEvent<string>).detail),focus=()=>{if(!document.hidden)load()},timer=setInterval(focus,30000);window.addEventListener('popstate',nav);window.addEventListener('hashchange',nav);window.addEventListener('platon-save-error',saveError);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);return()=>{clearInterval(timer);window.removeEventListener('popstate',nav);window.removeEventListener('hashchange',nav);window.removeEventListener('platon-save-error',saveError);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus)}},[]);
+ useEffect(()=>{load()},[]);
+ useEffect(()=>{if(gate.current)return;const job=jobs.find(j=>j.status==='queued');if(!job)return;gate.current=true;epoch.current++;setBusy(true);updateJobs(rows=>rows.map(j=>j.id===job.id?{...j,status:'sending',error:undefined}:j));(async()=>{try{adoptBudget(await syncExpense(job));updateJobs(rows=>rows.filter(j=>j.id!==job.id))}catch(e:any){updateJobs(rows=>rows.map(j=>j.id===job.id?{...j,status:'failed',error:e.message}:j));setError((job.income?'Поступление':'Расход')+' не подтверждён. Запись сохранена в разделе «Деньги» — можно повторить отправку.')}finally{gate.current=false;setBusy(false);setBudgetLoading(false)}})()},[jobs,busy]);
  const addExpense=(entry:Tx,original:Tx|null)=>{const next=[...jobsRef.current,{id:entry.id,entry,original,status:'queued' as const}];if(next.some((j,i)=>next.findIndex(x=>x.id===j.id)!==i))return false;if(!persistExpenses(next)){setError('Не удалось сохранить расход в браузере. Форма оставлена для повтора.');return false}jobsRef.current=next;setJobs(next);return true};
- async function save(next:Data){if(gate.current)return false;gate.current=true;epoch.current++;setBusy(true);setError('');try{const {result:r}=await requestJSON('./budget.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:next,revision:revision.current})},30000);if(r.revision!==revision.current+1)throw Error('Сохранение не подтверждено');adoptBudget({data:r.data||next,revision:r.revision});return true}catch(e:any){setError(e.message);return false}finally{gate.current=false;setBusy(false)}}
+ async function save(next:Data){if(gate.current)return false;gate.current=true;epoch.current++;setBusy(true);setError('');try{const {result:r}=await requestJSON('/budget.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:next,revision:revision.current})},30000);if(r.revision!==revision.current+1)throw Error('Сохранение не подтверждено');adoptBudget({data:r.data||next,revision:r.revision});return true}catch(e:any){setError(e.message);return false}finally{gate.current=false;setBusy(false)}}
  function navigate(section:'hours'|'money'|'settings'|'shopping'){
   const url=section==='shopping'?'/shopping':section==='hours'?'/#hours':`/#${section}`;
   if(location.pathname+location.hash!==url)history.pushState({},'',url);
   setPage(section);
-  if(section==='hours')setHoursLoaded(true);
-  if(section==='money')setMoneyLoaded(true);
-  if(section==='shopping')setShoppingLoaded(true);
   if(section==='settings')setSettingsLoaded(true);
   if(page===section)setReopen(value=>value+1);
-  window.scrollTo(0,0);
  }
- return <div className={page==='settings'?'fresh-app':'fresh-app has-local-nav'}>{showSplash&&<SplashScreen onDone={finishSplash}/>}<header className="app-rail">
+ return <div className={page==='settings'?'fresh-app':'fresh-app has-local-nav'}><header className="app-rail">
   <a className="wordmark" href="/#hours" aria-label="Platon, рабочее время" onClick={e=>{e.preventDefault();navigate('hours')}}><BrandMark className="wordmark__mark"/><span className="wordmark__label">platon<span>.</span></span></a>
   <nav aria-label="Разделы трекера">
    <a href="/#hours" onClick={e=>{e.preventDefault();navigate('hours')}} className={page==='hours'?'active':''} aria-current={page==='hours'?'page':undefined}><Clock3 size={20}/><span>Время</span></a>
@@ -50,9 +51,9 @@ export default function FreshApp(){
   </nav>
  </header><main>
   {notice&&<div className={'global-notice '+notice.type} role={notice.type==='error'?'alert':'status'}><span>{notice.message}</span>{notice.onAction&&<button type="button" className="secondary mini" onClick={()=>{const action=notice.onAction;setNotice(null);action()}}>{notice.actionLabel||'Повторить'}</button>}<button type="button" className="quiet" aria-label="Закрыть уведомление" onClick={()=>setNotice(null)}>×</button></div>}
-  <div hidden={page!=='hours'}>{hoursLoaded&&<Suspense fallback={<section className="panel">Загружаю время…</section>}><FreshHours budget={data} active={page==='hours'} reopen={reopen}/></Suspense>}</div>
-  <div hidden={page!=='money'}>{moneyLoaded&&(data?<Suspense fallback={<section className="panel">Загружаю расходы…</section>}><Money data={data} active={page==='money'} reopen={reopen} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/></Suspense>:<section className="panel"><p>{budgetLoading?'Получаю бюджет…':'Не удалось загрузить бюджет.'}</p><button className="secondary" onClick={load}>Повторить</button></section>)}</div>
-  <div hidden={page!=='shopping'}>{shoppingLoaded&&<Suspense fallback={<section className="panel">Загружаю покупки…</section>}><ShoppingPage active={page==='shopping'}/></Suspense>}</div>
-  <div hidden={page!=='settings'}>{settingsLoaded&&<Suspense fallback={<section className="panel">Загружаю настройки…</section>}>{data?<Preferences data={data} save={save} busy={busy} refreshBudget={load}/>:<><header className="page-heading"><h1>Настройки</h1></header><section className="panel settings-state" role={budgetLoading?'status':'alert'} aria-busy={budgetLoading}><h2>{budgetLoading?'Загружаю настройки…':'Не удалось загрузить настройки'}</h2><p className="hint">{budgetLoading?'Подготавливаю сохранённые данные.':'Проверь соединение и попробуй загрузить данные ещё раз.'}</p>{!budgetLoading&&<button type="button" className="secondary" onClick={load}>Повторить загрузку</button>}</section></>}</Suspense>}</div>
+  <div className="route-view" hidden={page!=='hours'}><FreshHours budget={data} active={page==='hours'} reopen={reopen}/></div>
+  <div className="route-view" hidden={page!=='money'}>{data?<Money data={data} active={page==='money'} reopen={reopen} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/>:<><header className="page-heading"><h1>Расходы</h1></header>{budgetLoading?<div className="route-placeholder" aria-busy="true"><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div></div>:<section className="panel"><p>Не удалось загрузить бюджет.</p><button className="secondary" onClick={load}>Повторить</button></section>}</>}</div>
+  <div className="route-view" hidden={page!=='shopping'}><ShoppingPage active={page==='shopping'}/></div>
+  <div className="route-view" hidden={page!=='settings'}>{settingsLoaded&&<>{data?<Preferences data={data} save={save} busy={busy} refreshBudget={load}/>:<><header className="page-heading"><h1>Настройки</h1></header><section className="panel settings-state" role={budgetLoading?'status':'alert'} aria-busy={budgetLoading}><h2>{budgetLoading?'Загружаю настройки…':'Не удалось загрузить настройки'}</h2><p className="hint">{budgetLoading?'Подготавливаю сохранённые данные.':'Проверь соединение и попробуй загрузить данные ещё раз.'}</p>{!budgetLoading&&<button type="button" className="secondary" onClick={load}>Повторить загрузку</button>}</section></>}</>}</div>
  </main></div>
 }
