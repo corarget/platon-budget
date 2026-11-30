@@ -178,7 +178,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  async function add(event:FormEvent){
   event.preventDefault();if(!name.trim()||saving)return;
   const parsed=parseProductLine(name.trim()),unit=parsed.unit||'auto';
-  const id=crypto.randomUUID(),item={id,name:parsed.name,unit,qty:amount(parsed.value===undefined?'1':String(parsed.value),unit)};
+  const id=crypto.randomUUID(),item:{id:string,name:string,unit:Unit,qty:number}={id,name:parsed.name,unit,qty:amount(parsed.value===undefined?'1':String(parsed.value),unit)};
   const quick=find(item.name,'quick').catch(()=>null);
   setStatus('');
   try{
@@ -271,7 +271,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
        <button type="button" className="quiet shopping-edit-trigger" aria-expanded={editor?.id===item.id} onClick={()=>openEditor(item)}>Редактировать</button>
        {!item.quote&&!item.checked&&feedback[item.id]!=='Ищу цену…'&&<button type="button" className="quiet shopping-edit-trigger" onClick={()=>suggestion?openEditor(item,true):void estimate(item,true)}>{suggestion?'Посмотреть варианты':'Найти цену'}</button>}
        {editor?.id===item.id&&<form className="shopping-edit" onSubmit={saveEditor}>
-        <label className="shopping-edit-name">Название<input name="name" value={editor.name} maxLength={100} required onChange={event=>{lookupId.current++;const parsed=parseProductLine(event.target.value,editor.name.match(measuredAmount)?.[0]);setEditor(old=>old?({...old,name:event.target.value,quote:null,products:[],selectedName:undefined,query:undefined,amount:parsed.value!==undefined?decimal(parsed.value):old.amount,unit:parsed.unit||old.unit,searching:false}):old)}}/></label>
+        <label className="shopping-edit-name">Название<input name="name" value={editor.name} maxLength={100} required onChange={event=>{lookupId.current++;const parsed=parseProductLine(event.target.value);setEditor(old=>old?({...old,name:event.target.value,quote:null,products:[],selectedName:undefined,query:undefined,amount:parsed.value!==undefined?decimal(parsed.value):old.amount,unit:parsed.unit||old.unit,searching:false}):old)}}/></label>
         <label>Количество<input name="amount" value={editor.amount} maxLength={9} inputMode="decimal" onChange={event=>setEditor(old=>old?({...old,amount:event.target.value}):old)}/></label>
         <label>Единица<select name="unit" value={editor.unit} onChange={event=>setEditor(old=>old?({...old,unit:event.target.value as Unit,quote:null,products:[],selectedName:undefined,query:undefined}):old)}><option value="auto">Авто</option><option value="pack">шт./уп.</option><option value="kg">кг</option><option value="l">л</option></select></label>
         <label>Цена за единицу, BYN<input name="price" value={editor.price} maxLength={9} inputMode="decimal" placeholder="Вручную" onChange={event=>setEditor(old=>old?({...old,price:event.target.value}):old)}/></label>
