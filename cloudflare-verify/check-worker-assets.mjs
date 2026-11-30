@@ -187,6 +187,25 @@ try {
       googleToken: "test-google-token", hoursUrl: "https://script.google.com/macros/s/test/exec", journal: [],
     });
     assert.equal(imported.status, 201);
+    assert.equal((await mf.dispatchFetch(host + "/api/appearance")).status,401);
+    const defaultAppearance = {
+      canvasColor:"#171b1e",panelColor:"#22282b",surfaceColor:"#2b3236",inputColor:"#1c2225",
+      borderColor:"#414c51",textColor:"#edf0eb",mutedColor:"#aeb8b1",accentColor:"#b7a06b",
+      backgroundOpacity:100,overlayOpacity:0,panelOpacity:96,surfaceOpacity:100,inputOpacity:100,
+      borderOpacity:72,blur:0,radius:14,controlRadius:10,shadowOpacity:18,backgroundImage:"",
+    };
+    const emptyAppearance = await (await fetchAuth("/api/appearance")).json();
+    assert.deepEqual([emptyAppearance.revision,emptyAppearance.appearance],[0,null]);
+    const savedAppearance = await fetchAuth("/api/appearance",{appearance:defaultAppearance});
+    assert.equal(savedAppearance.status,200);
+    const appearancePayload = await savedAppearance.json();
+    assert.equal(appearancePayload.saved,true);
+    assert.equal(appearancePayload.revision,1);
+    const syncedAppearance = await (await fetchAuth("/api/appearance")).json();
+    assert.equal(syncedAppearance.revision,1);
+    assert.deepEqual(syncedAppearance.appearance,defaultAppearance);
+    assert.equal((await fetchAuth("/api/appearance",{appearance:{...defaultAppearance,backgroundImage:"javascript:alert(1)"}})).status,400);
+    console.log("PASS: authenticated D1 appearance sync, defaults, revisions and background validation.");
     const keyPath = "/api/apple-pay/settings";
     const sendApplePay = (key, body) => mf.dispatchFetch(host + "/api/apple-pay", {
       method: "POST", headers: {"Content-Type":"application/json",Authorization:"Bearer "+key}, body: JSON.stringify(body),
