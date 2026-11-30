@@ -31,13 +31,15 @@
 - Clarified why hour entry is unavailable when the Sheets connection is offline or not writable.
 - Shortened the first-run splash to 460 ms and restored its explicit, reduced-motion-aware styling.
 - Replaced the chart category palette with muted, non-pink category colors.
+- Versioned the regenerated PWA icon as v4, corrected its PNG favicon MIME type and bumped the service-worker cache to v22-graphite.
 - Added deterministic UX regression checks and a pull-request workflow that runs checks without deploying.
 
 ## Verification
 
 - TypeScript check: passed.
 - Frontend tests, including the new UX regression checks: passed.
-- Worker bundle/integration verification: run in GitHub Actions; see the pull-request checks for the final result.
+- Worker bundle and integration tests: passed in GitHub Actions.
+- CI run: https://github.com/corarget/platon-budget/actions/runs/46334574406
 - Production Cloudflare Worker and production D1: unchanged.
 - No deployment was performed.
 
