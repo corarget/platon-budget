@@ -5,7 +5,6 @@ import {registerApp} from './pwa';
 import {initializeAppearance} from './AppearanceEditor';
 import './desk.css';
 import './glassy-theme.css';
-import '../cloudflare-worker-ready/shopping/shopping.css';
 initializeAppearance();
 window.addEventListener('storage',event=>{if(event.key==='platon.appearance.v2')initializeAppearance()});
 registerApp();
