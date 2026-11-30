@@ -92,6 +92,59 @@ export function applyAppearance(a:Appearance){
  document.querySelector('meta[name=theme-color]')?.setAttribute('content',a.canvasColor);
 }
 export function initializeAppearance(){applyAppearance(readAppearance())}
+let startupAppearanceSync:Promise<{revision:number,appearance:Appearance|null}>|null=null;
+let appearanceEdited=false;
+async function compactAppearance(value:Appearance):Promise<Appearance>{
+ const source=value.backgroundImage;
+ if(!source.startsWith('data:image/')||source.length<=90_000)return value;
+ const blob=await(await fetch(source)).blob();
+ const bitmap=await createImageBitmap(blob);
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ if(!ctx){bitmap.close();throw new Error('Не удалось сжать фоновое изображение.')}
+ let data='';
+ for(const edge of [1400,1100,900,720]){
+  const scale=Math.min(1,edge/Math.max(bitmap.width,bitmap.height));
+  canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  for(const quality of [.68,.54,.42]){data=canvas.toDataURL('image/webp',quality);if(data.length<=90_000)break}
+  if(data.length<=90_000)break;
+ }
+ bitmap.close();
+ if(data.length>90_000)throw new Error('Фоновое изображение слишком большое для синхронизации.');
+ return {...value,backgroundImage:data};
+}
+async function postAppearance(value:Appearance){
+ const response=await fetch('/api/appearance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appearance:value})});
+ const result=await response.json().catch(()=>null);
+ if(!response.ok||!result?.saved)throw new Error(result?.error||'Не удалось синхронизировать оформление.');
+ return result as {revision:number,saved:boolean};
+}
+export function syncAppearanceOnStartup(){
+ if(!startupAppearanceSync){
+  const localAtStart=JSON.stringify(readAppearance());
+  startupAppearanceSync=(async()=>{
+   const response=await fetch('/api/appearance',{cache:'no-store'});
+   const result=await response.json().catch(()=>null);
+   if(!response.ok||!result)throw new Error(result?.error||'Не удалось получить оформление.');
+   const revision=result.revision||0;
+   if(result.appearance){
+    const remote={...DEFAULT,...result.appearance};
+    if(!appearanceEdited&&JSON.stringify(readAppearance())===localAtStart){
+     setPreference(APPEARANCE_KEY,remote);applyAppearance(remote);
+    }
+    return {revision,appearance:remote};
+   }
+   if(!appearanceEdited){
+    const local=await compactAppearance(readAppearance());
+    const saved=await postAppearance(local);
+    setPreference(APPEARANCE_KEY,local);applyAppearance(local);
+    return {revision:saved.revision,appearance:local};
+   }
+   return {revision,appearance:null};
+  })();
+ }
+ return startupAppearanceSync;
+}
 function Range({label,value,min=0,max=100,unit='%',onChange}:{label:string,value:number,min?:number,max?:number,unit?:string,onChange:(v:number)=>void}){
  return <label className="appearance-range"><span>{label}<b>{value}{unit}</b></span><input type="range" min={min} max={max} value={value} onChange={e=>onChange(Number(e.target.value))}/></label>
 }
@@ -101,18 +154,18 @@ export default function AppearanceEditor(){
  const revision=useRef(0),hydrated=useRef(false),pending=useRef(false),lastSaved=useRef(''),valueRef=useRef(value),saveQueue=useRef(Promise.resolve());
  useEffect(()=>{valueRef.current=value},[value]);
  async function saveRemote(snapshot:Appearance){
-  const response=await fetch('/api/appearance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appearance:snapshot})});
-  const result=await response.json().catch(()=>null);
-  if(!response.ok||!result?.saved)throw new Error(result?.error||'Не удалось синхронизировать оформление.');
+  const safe=await compactAppearance(snapshot);
+  const result=await postAppearance(safe);
   revision.current=result.revision;
-  lastSaved.current=JSON.stringify(snapshot);
-  if(JSON.stringify(valueRef.current)===lastSaved.current)pending.current=false;
+  lastSaved.current=JSON.stringify(safe);
+  if(JSON.stringify(valueRef.current)===JSON.stringify(snapshot)){
+   pending.current=false;
+   if(JSON.stringify(safe)!==JSON.stringify(snapshot)){valueRef.current=safe;setValue(safe)}
+  }
  }
  async function pullRemote(force=false){
   if(document.hidden||(pending.current&&!force))return;
-  const response=await fetch('/api/appearance',{cache:'no-store'});
-  const result=await response.json().catch(()=>null);
-  if(!response.ok||!result)throw new Error(result?.error||'Не удалось получить оформление.');
+  const result=force?await syncAppearanceOnStartup():await (async()=>{const response=await fetch('/api/appearance',{cache:'no-store'});const data=await response.json().catch(()=>null);if(!response.ok||!data)throw new Error(data?.error||'Не удалось получить оформление.');return data})();
   const incomingRevision=result.revision||0;
   const newer=incomingRevision>revision.current;
   revision.current=incomingRevision;
@@ -161,7 +214,7 @@ export default function AppearanceEditor(){
   },500);
   return()=>window.clearTimeout(timer);
  },[value]);
- const updateValue=(next:Appearance|((current:Appearance)=>Appearance))=>{pending.current=true;setValue(next)};
+ const updateValue=(next:Appearance|((current:Appearance)=>Appearance))=>{appearanceEdited=true;pending.current=true;setValue(next)};
  const change=(key:keyof Appearance,next:Appearance[keyof Appearance])=>updateValue(oldValue=>({...oldValue,[key]:next}));
  async function upload(file?:File){
   if(!file)return;
