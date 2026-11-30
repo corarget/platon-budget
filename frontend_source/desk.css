@@ -1073,3 +1073,11 @@ html,body{max-width:100%}
 @media(prefers-reduced-motion:reduce) {
   .brand-splash,.brand-splash__lockup { animation:none; }
 }
+
+.global-notice { position:fixed; z-index:40; right:16px; bottom:16px; display:flex; align-items:center; gap:10px; width:min(480px,calc(100vw - 32px)); padding:12px 14px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); color:var(--ink); box-shadow:0 8px 28px rgb(0 0 0 / .24); backdrop-filter:blur(var(--panel-blur,0px)); }
+.global-notice > span { flex:1; min-width:0; font-size:13px; line-height:1.45; overflow-wrap:anywhere; }
+.global-notice.error { border-color:color-mix(in srgb,var(--danger) 55%,var(--line)); }
+.global-notice.success { border-color:color-mix(in srgb,var(--success) 55%,var(--line)); }
+.global-notice .quiet { flex:none; min-width:32px; }
+.appearance-sync-status { display:block; margin-top:5px; color:var(--muted); font-size:11px; }
+@media(max-width:600px) { .global-notice { right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); width:calc(100vw - 24px); } }

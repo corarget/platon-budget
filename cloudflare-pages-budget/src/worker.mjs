@@ -7,13 +7,14 @@ import { handleHours } from "./hours.mjs";
 import { serveUiAsset, withTrackerExtras } from "./ui-assets.generated.mjs";
 import { serveTrackerApp, trackerScripts } from "./tracker-app.mjs";
 import { handleShopping, searchCatalogs } from "./shopping.mjs";
+import { handleAppearance } from "./appearance.mjs";
 import { importApplePay, manageApplePay } from "./apple-pay.mjs";
 import { devicesPage, createPairing } from "./pairing.mjs";
 import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
 const shell = new Set(["/", "/index", "/index.html", "/shopping", "/shopping/"]);
-const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings"]);
+const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/appearance", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings"]);
 
 async function handleBudget(request, db) {
   if (request.method === "GET") {
@@ -155,6 +156,11 @@ export default {
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
+      if (path === "/api/appearance") {
+        if (request.method !== "GET" && request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET, POST" });
+        if (request.method === "POST") checkOrigin(request);
+        return await handleAppearance(request, env.DB);
+      }
       if (path === "/api/devices/pair") {
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });
         checkOrigin(request);
@@ -180,7 +186,8 @@ export default {
         const asset = privateAsset ? url : new URL("/index.html", url);
         const response = await env.ASSETS.fetch(new Request(asset, { method: request.method }));
         const headers = new Headers(response.headers);
-        headers.set("Cache-Control", "private, no-store");
+        headers.set("Cache-Control", privateAsset && /^\/assets\/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8,}\.(?:js|css)$/.test(path)
+          ? "private, max-age=31536000, immutable" : "private, no-store");
         headers.set("X-Frame-Options", "DENY");
         const result = new Response(response.body, { status: response.status, headers });
         return privateAsset || request.method === "HEAD" || !result.ok ? result : withTrackerExtras(result, trackerScripts);

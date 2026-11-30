@@ -21,7 +21,7 @@ export function serveTrackerApp(path, method) {
   return new Response(method === "HEAD" ? null : isStyle ? css : javascript, {
     headers: {
       "Content-Type": isStyle ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8",
-      "Cache-Control": "private, no-store",
+      "Cache-Control": "private, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
     },
   });
