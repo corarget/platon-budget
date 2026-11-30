@@ -114,11 +114,18 @@ export async function compactAppearance(value:Appearance):Promise<Appearance>{
  return {...value,backgroundImage:data};
 }
 export async function postAppearance(value:Appearance){
- const response=await fetch('/api/appearance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appearance:value})});
- const result=await response.json().catch(()=>null);
- if(!response.ok||!result?.saved)throw new Error(result?.error||'Не удалось синхронизировать оформление.');
- currentAppearanceRevision=result.revision;
- return result as {revision:number,saved:boolean};
+ let lastError:Error|undefined;
+ for(let attempt=0;attempt<3;attempt++){
+  let response:Response;
+  try{response=await fetch('/api/appearance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appearance:value})})}
+  catch(error){lastError=error as Error;if(attempt<2){await new Promise(resolve=>setTimeout(resolve,200*(attempt+1)));continue}break}
+  const result=await response.json().catch(()=>null);
+  if(response.ok&&result?.saved){currentAppearanceRevision=result.revision;return result as {revision:number,saved:boolean}}
+  const error=new Error(result?.error||'Не удалось синхронизировать оформление.');
+  if(attempt<2&&(response.status===429||response.status>=500)){lastError=error;await new Promise(resolve=>setTimeout(resolve,200*(attempt+1)));continue}
+  throw error;
+ }
+ throw lastError||new Error('Нет соединения для синхронизации оформления.');
 }
 export function startAppearanceSync(){
  if(appearanceSyncStarted)return;
