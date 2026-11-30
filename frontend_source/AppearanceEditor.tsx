@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import {setPreference} from './domain';
-import {type Appearance,DEFAULT,APPEARANCE_KEY,THEMES,BACKGROUNDS,rgba,luminance,readAppearance,applyAppearance,markAppearanceEdited,compactAppearance,postAppearance,syncAppearanceOnStartup} from './appearance-core';
+import {type Appearance,DEFAULT,APPEARANCE_KEY,THEMES,BACKGROUNDS,rgba,luminance,backgroundCss,readAppearance,applyAppearance,markAppearanceEdited,compactAppearance,postAppearance,syncAppearanceOnStartup} from './appearance-core';
 
 function Range({label,value,min=0,max=100,unit='%',onChange}:{label:string,value:number,min?:number,max?:number,unit?:string,onChange:(v:number)=>void}){
  return <label className="appearance-range"><span>{label}<b>{value}{unit}</b></span><input type="range" min={min} max={max} value={value} onChange={e=>onChange(Number(e.target.value))}/></label>
