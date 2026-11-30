@@ -52,7 +52,7 @@ try{
    });
    await page.goto(url+'/#money',{waitUntil:'domcontentloaded'});
    await page.locator('.route-view:not([hidden]) h1').waitFor();
-   await page.locator('#boot-splash.boot-complete').waitFor();
+   await page.waitForFunction(()=>document.querySelector('#boot-splash')?.classList.contains('boot-complete'));
    assert.equal(budgetResolved,false,'Splash must hand off after the initial route shell commits, without waiting for remote budget data');
    await page.locator('#boot-splash').waitFor({state:'detached'});
    assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),reducedMotion,'Operating-system reduced-motion preference must be respected');
