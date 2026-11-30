@@ -84,3 +84,9 @@ assert.match(shoppingPage,/void estimateRef\.current\(rows\)/);
 assert.match(read('index.html'),/boot-reveal/);
 assert.match(read('index.html'),/platon\.appearance\.v2/);
 assert.match(serviceWorker,/fonts\/inter-variable\.ttf/);
+
+assert.match(shoppingPage,/function applyLocalChange/);
+assert.match(shoppingPage,/appliedSequence.current=sequence/);
+assert.match(shoppingPage,/activeRef.current&&document.visibilityState/);
+assert.match(shoppingPage,/Нет связи. Список доступен только для просмотра/);
+assert.match(freshHours,/if\(!active\)return/);

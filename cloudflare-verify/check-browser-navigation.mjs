@@ -19,25 +19,46 @@ const url='http://127.0.0.1:'+server.address().port;
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date()),month=date.slice(0,7);
 const budget={revision:1,data:{months:{[month]:{salary:1000,categories:[{name:'Продукты',limit:200}]}},transactions:[]}};
 const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,activeDays:0,sessions:0,categories:[],days:[]}],entries:[],taskTypes:[],writeEnabled:true,startEntryEnabled:true},recent:[]};
-const items=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
+const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 try{
- for(const [name,engine,viewport] of [['desktop Chromium',chromium,{width:1440,height:900}],['mobile WebKit',webkit,{width:390,height:844}]]){
+ for(const [name,engine,viewport] of [['desktop Chromium',chromium,{width:1440,height:900}],['mobile WebKit',webkit,{width:390,height:844}],['narrow Chromium',chromium,{width:320,height:740}]]){
   const browser=await engine.launch({headless:true});
   try{
-   const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:name.includes('mobile'),hasTouch:name.includes('mobile')});
+   const mobile=viewport.width<=650;
+   const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile});
    const page=await context.newPage(),errors=[];
+   let shoppingItems=[...initialItems],failNextShoppingRead=false;
    page.on('pageerror',error=>errors.push(error.message));
    await page.route('**/budget.ashx',async route=>{await delay(900);await route.fulfill({json:budget})});
    await page.route('**/hours.ashx*',async route=>{await delay(1100);await route.fulfill({json:hours})});
-   await page.route('**/api/shopping',async route=>{await delay(1200);await route.fulfill({json:{items}})});
-   await page.route('**/api/appearance',route=>route.fulfill({json:{revision:1,appearance:{}}}));
+   await page.route('**/api/shopping',async route=>{
+    if(route.request().method()==='POST'){
+     const body=JSON.parse(route.request().postData()||'{}');
+     if(body.action==='add'&&!shoppingItems.some(item=>item.id===body.id)){
+      shoppingItems.unshift({id:body.id,name:body.name,qty:body.qty,unit:body.unit==='kg'||body.unit==='l'?body.unit:'pack',checked:false,quote:null,autoUnit:body.unit==='auto'});
+     }
+     await route.fulfill({json:{saved:true}});return;
+    }
+    if(failNextShoppingRead){failNextShoppingRead=false;await route.fulfill({status:503,json:{error:'Временная ошибка чтения'}});return}
+    await delay(1200);await route.fulfill({json:{items:shoppingItems}});
+   });
+   await page.route('**/api/shopping/price',route=>route.fulfill({json:{products:[],unavailable:true}}));
+   await page.route('**/api/appearance',async route=>{
+    if(route.request().method()==='POST'){await route.fulfill({json:{saved:true,revision:2}});return}
+    await route.fulfill({json:{revision:1,appearance:{}}});
+   });
    await page.goto(url+'/#money',{waitUntil:'domcontentloaded'});
    await page.locator('.route-view:not([hidden]) h1').waitFor();
    await page.locator('#boot-splash').waitFor({state:'detached'});
+   const loadedFonts=await page.evaluate(async()=>{
+    await Promise.all([document.fonts.load('400 16px "Inter"'),document.fonts.load('700 16px "Manrope"')]);
+    return [...document.fonts].map(face=>({family:face.family.replace(/["']/g,''),status:face.status}));
+   });
+   assert.ok(loadedFonts.some(face=>face.family==='Inter'&&face.status==='loaded'),'Inter variable font must load');
+   assert.ok(loadedFonts.some(face=>face.family==='Manrope'&&face.status==='loaded'),'Manrope variable font must load');
    await page.evaluate(()=>{window.__navigationSentinel='same-document'});
-   const nav=page.locator('.app-rail nav');
-   const visible=page.locator('.route-view:not([hidden])');
+   const nav=page.locator('.app-rail nav'),visible=page.locator('.route-view:not([hidden])');
    assert.equal(await visible.count(),1);
    await nav.getByRole('link',{name:'Покупки',exact:true}).click();
    await visible.getByRole('heading',{name:'Покупки',exact:true}).waitFor();
@@ -61,13 +82,36 @@ try{
    await page.goBack();
    await visible.getByRole('heading',{name:'Рабочее время',exact:true}).waitFor();
    assert.equal(await visible.getByRole('button',{name:'Все записи',exact:true}).getAttribute('aria-pressed'),'true');
-   if(name.includes('mobile')){
+
+   await nav.getByRole('link',{name:'Покупки',exact:true}).click();
+   await visible.getByRole('heading',{name:'Покупки',exact:true}).waitFor();
+   await visible.getByText('Продукт 23',{exact:true}).waitFor();
+   failNextShoppingRead=true;
+   await input.fill('Сохранённая позиция');
+   await visible.getByRole('button',{name:'Добавить',exact:true}).click();
+   await visible.getByText('Сохранённая позиция',{exact:true}).waitFor();
+   await visible.getByText(/Изменение сохранено\. Не удалось обновить список/).waitFor();
+   assert.equal(await visible.getByRole('button',{name:'Добавить',exact:true}).isDisabled(),true,'Offline shopping must be read-only');
+   assert.equal(await page.locator('.global-notice.error').count(),0,'A confirmed write must not become a failed-write notification');
+
+   await nav.getByRole('link',{name:'Настройки',exact:true}).click();
+   await visible.getByRole('heading',{name:'Настройки',exact:true}).waitFor();
+   assert.equal(await visible.locator('.appearance-theme').count(),10,'All ten theme presets must render');
+   await visible.getByRole('button',{name:/Лён/}).click();
+   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#e8e1d5');
+   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+   await visible.getByRole('button',{name:/Океан/}).click();
+   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#17282c');
+   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
+
+   if(mobile){
     const box=await page.locator('.app-rail').boundingBox();
     assert.ok(box.height<=80&&box.y>viewport.height-120,'Mobile rail must stay at the bottom');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');
+    assert.equal(await visible.locator('.appearance-theme').count(),10);
    }
    assert.deepEqual(errors,[]);
-   console.log('PASS:',name,'startup, SPA history, persistent drafts, scroll restoration and mobile geometry');
+   console.log('PASS:',name,'fonts, ten themes, SPA history, scroll restoration, confirmed-write recovery and responsive geometry');
   }finally{await browser.close()}
  }
 }finally{await new Promise(resolve=>server.close(resolve))}
