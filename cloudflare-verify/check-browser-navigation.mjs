@@ -17,8 +17,8 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port;
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date()),month=date.slice(0,7);
-let budgetRevision=1,budgetSalary=1000,budgetCash=null;
-const budgetResponse=()=>({revision:budgetRevision,data:{months:{[month]:{salary:budgetSalary,categories:[{name:'Продукты',limit:200}]}},transactions:[],...(budgetCash?{cash:budgetCash}:{})}});
+let budgetRevision=1,budgetSalary=1000,budgetCash=null,budgetCategories=[{name:'Продукты',limit:200}];
+const budgetResponse=()=>({revision:budgetRevision,data:{months:{[month]:{salary:budgetSalary,categories:budgetCategories}},transactions:[],...(budgetCash?{cash:budgetCash}:{})}});
 const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,activeDays:0,sessions:0,categories:[],days:[]}],entries:[],taskTypes:[],writeEnabled:true,startEntryEnabled:true},recent:[]};
 const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -124,6 +124,16 @@ try{
    assert.equal(await visible.getByRole('button',{name:'Сохранить сумму'}).isDisabled(),true,'Stale opening balance must not overwrite remote changes');
    await visible.getByRole('button',{name:'Загрузить актуальные значения'}).click();
    assert.equal(await openingInput.inputValue(),'80','Opening balance must reload the latest remote value');
+
+   const categoryPanel=visible.locator('.settings-budget');
+   await categoryPanel.getByRole('button',{name:/Добавить категорию/}).click();
+   await categoryPanel.getByRole('textbox',{name:'Название категории новой'}).fill('Транспорт');
+   budgetRevision=4;budgetCategories=[{name:'Продукты',limit:200},{name:'Транспорт',limit:100}];
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await categoryPanel.getByText(/Категории изменились на другом устройстве/).waitFor();
+   assert.equal(await categoryPanel.getByRole('button',{name:'Сохранить категории'}).isDisabled(),true,'Stale categories must not overwrite remote changes');
+   await categoryPanel.getByRole('button',{name:'Загрузить актуальные категории'}).click();
+   await categoryPanel.getByRole('textbox',{name:'Название категории Транспорт'}).waitFor();
 
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at any tested width');
    if(mobile){

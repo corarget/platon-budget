@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Plus, RotateCcw, Trash2} from 'lucide-react';
 import {budgetMonth, money, monthLabel, today, type Category, type Data} from './domain';
 import {categoryColor} from './chart-utils';
@@ -56,6 +56,7 @@ export default function BudgetLimits({data,save,busy}:SettingsProps) {
     <button className="secondary" disabled={busy}>Открыть месяц</button>
    </form>
   </details>
+  {conflict&&<p className="salary-duplicate" role="alert">Категории изменились на другом устройстве. <button type="button" className="quiet" onClick={reload}>Загрузить актуальные категории</button></p>}
   {notice&&<p className="hint" role="status">{notice}</p>}
  </section>;
 }
@@ -63,7 +64,15 @@ export default function BudgetLimits({data,save,busy}:SettingsProps) {
 function LimitEditor({data,save,busy,month}:SettingsProps&{month:string}) {
  const config=budgetMonth(data.months,month);
  const [draft,setDraft]=useState<Draft[]|null>(null);
- const [notice,setNotice]=useState('');
+ const [notice,setNotice]=useState(''),[conflict,setConflict]=useState(false);
+ const baseSignature=useRef(JSON.stringify(config.categories));
+ useEffect(()=>{
+  const remote=JSON.stringify(config.categories);
+  if(remote===baseSignature.current)return;
+  if(draft)setConflict(true);
+  else{baseSignature.current=remote;setConflict(false)}
+ },[config.categories,draft]);
+ function reload(){baseSignature.current=JSON.stringify(config.categories);setDraft(null);setConflict(false);setNotice('')}
  const rows=draft||config.categories.map(({name,limit,archived},id)=>({id,original:name,name,limit:String(limit),archived:!!archived}));
  const used=new Set(data.transactions.filter(row=>row.date.startsWith(month)).map(row=>categoryKey(row.category)));
  const active=rows.filter(row=>!row.archived),archived=rows.filter(row=>row.archived);
@@ -82,9 +91,10 @@ function LimitEditor({data,save,busy,month}:SettingsProps&{month:string}) {
 
  return <form className="limit-editor" onSubmit={async event=>{
   event.preventDefault();
+  if(conflict){setNotice('Категории изменились на другом устройстве. Сначала загрузи актуальные значения.');return}
   try {
    const next=updateCategories(data,month,rows);
-   if(await save(next)){setDraft(null);setNotice('Категории сохранены.');}
+   if(await save(next)){baseSignature.current=JSON.stringify(next.months[month].categories);setDraft(null);setConflict(false);setNotice('Категории сохранены.');}
   } catch(error){setNotice((error as Error).message);}
  }}>
   <fieldset disabled={busy}>
@@ -111,7 +121,7 @@ function LimitEditor({data,save,busy,month}:SettingsProps&{month:string}) {
      <button type="button" className="quiet" aria-label={'Вернуть '+row.name} onClick={()=>update(row.id,{archived:false})}><RotateCcw size={15}/> Вернуть</button></div>)}
    </details>}
    <div className="settings-actions">
-    <button className="primary" disabled={!draft}>Сохранить категории</button>
+    <button className="primary" disabled={!draft||conflict}>Сохранить категории</button>
     {draft&&<button type="button" className="quiet" onClick={()=>{setDraft(null);setNotice('')}}>Отменить правки</button>}
    </div>
   </fieldset>
