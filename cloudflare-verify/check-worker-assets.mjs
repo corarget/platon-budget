@@ -129,8 +129,12 @@ try {
     assert.match(allClient,/Расходы по категориям/);
     assert.doesNotMatch(allClient,/webgl2/);
     assert.match(allClient,/brand-mark\.svg/);
-    assert.match(allClient,/boot-complete/);
+    assert.match(allClient,/platon:startup-ready/);
     assert.match(html,/id="boot-splash"/);
+    assert.match(html,/boot-complete/);
+    assert.match(html,/boot-error/);
+    assert.match(html,/platon:startup-ready/);
+    assert.match(html,/brand-mark\.svg\?v=4/);
     assert.doesNotMatch(allClient,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});
