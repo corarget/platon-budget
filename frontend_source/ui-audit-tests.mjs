@@ -29,6 +29,26 @@ for(const id of ['linen','sage','ocean','terracotta','mocca'])assert.match(appea
 assert.match(appearance,/THEMES.length/);
 assert.ok(desk.includes('font-family: "Inter"'));
 assert.ok(desk.includes('font-family: "Manrope"'));
+
+const defaultTheme=appearanceCore.match(/export const DEFAULT:Appearance=\{([\s\S]*?)\n\};/)[1];
+const themeLines=themeDefinitions.split('\n').filter(line=>/\{id:'/.test(line));
+function linear(hex){const v=parseInt(hex,16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}
+function relativeLuminance(hex){const v=hex.slice(1);return .2126*linear(v.slice(0,2))+.7152*linear(v.slice(2,4))+.0722*linear(v.slice(4,6))}
+function contrast(a,b){const values=[relativeLuminance(a),relativeLuminance(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05)}
+for(const line of themeLines){
+ const id=line.match(/\{id:'([^']+)'/)[1];
+ const value=line.includes('value:DEFAULT')?defaultTheme:line.slice(line.indexOf('value:{')+7,line.lastIndexOf('}'));
+ const color=key=>value.match(new RegExp(key+":'(#(?:[0-9a-fA-F]{6}))'"))[1];
+ const canvas=color('canvasColor'),panel=color('panelColor'),ink=color('textColor'),muted=color('mutedColor'),accent=color('accentColor');
+ const buttonInk=relativeLuminance(accent)>.18?'#20231f':'#f2f1eb';
+ assert.ok(contrast(canvas,ink)>=4.5,id+' body text on canvas');
+ assert.ok(contrast(panel,ink)>=4.5,id+' body text on panels');
+ assert.ok(contrast(canvas,muted)>=4.5,id+' secondary text on canvas');
+ assert.ok(contrast(panel,muted)>=4.5,id+' secondary text on panels');
+ assert.ok(contrast(canvas,accent)>=4.5,id+' accent on canvas');
+ assert.ok(contrast(accent,buttonInk)>=4.5,id+' button text on accent');
+}
+
 assert.doesNotMatch(themeDefinitions,/violet|#8b5cf6|#a78bfa/i);
 assert.doesNotMatch(desk,/#8b5cf6|#a78bfa|#f78cb5|#f285ad|#3e2d42/i);
 assert.doesNotMatch(themeCss,/#8b5cf6|#a78bfa|#f78cb5|#f285ad/i);
