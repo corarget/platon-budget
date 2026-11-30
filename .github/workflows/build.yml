@@ -29,6 +29,12 @@ jobs:
         run: npm run build
       - name: Integration tests
         run: npm test
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium webkit
+      - name: Browser navigation and startup regression
+        run: node cloudflare-verify/check-browser-navigation.mjs
       - name: Publish to Cloudflare Workers
         if: ${{ success() && env.CLOUDFLARE_API_TOKEN != '' }}
         run: npx --yes wrangler@4 deploy --config wrangler.jsonc
