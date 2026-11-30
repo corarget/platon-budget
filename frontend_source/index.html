@@ -74,6 +74,7 @@ try{
  function finish(){
   if(settled)return;
   settled=true;
+  document.documentElement.setAttribute('data-startup-ready','true');
   window.clearTimeout(failureTimer);
   const minimumVisibleTime=reducedMotion?240:760;
   const remaining=Math.max(0,minimumVisibleTime-(Date.now()-startedAt));
