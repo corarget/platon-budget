@@ -4,7 +4,7 @@ import BrandMark from './BrandMark';
 export default function SplashScreen({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer = window.setTimeout(onDone, reduced ? 300 : 1000);
+    const timer = window.setTimeout(onDone, reduced ? 120 : 460);
     return () => window.clearTimeout(timer);
   }, [onDone]);
 

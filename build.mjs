@@ -22,7 +22,7 @@ function pngChunk(type, data) {
 }
 function createBrandLogoPng() {
   const size = 512, pixels = Buffer.alloc(size * size * 4);
-  const colors = { dark:[35,41,44,255], light:[245,240,230,255], accent:[247,142,182,255] };
+  const colors = { dark:[35,41,44,255], light:[245,240,230,255], accent:[183,160,107,255] };
   function pixel(x,y,color) {
     if (x<0||y<0||x>=size||y>=size) return;
     pixels.set(color, (y*size+x)*4);
@@ -112,8 +112,8 @@ await writeFile(
 const siteIndex = new URL("assets/index.html", worker);
 let html = await readFile(siteIndex, "utf8");
 html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="./brand-mark.svg">');
-html = html.replace(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="./logo.png?v=3">');
-html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#0a0b0f">');
+html = html.replace(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="./logo.png?v=4">');
+html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#171b1e">');
 html = html.replace(/src="\.\/assets\/index-[^"]+\.js"/, `src="./${script.fileName}"`);
 html = html.replace(/href="\.\/assets\/index-[^"]+\.css"/, `href="./${style.fileName}"`);
 await writeFile(siteIndex, html);

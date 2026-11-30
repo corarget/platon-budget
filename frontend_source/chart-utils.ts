@@ -1,6 +1,6 @@
 export function categoryColor(name:string):string{
  const key=name.trim().toLowerCase();
- const palette=['#f5a9cb','#c69cdb','#d8b7e7','#f3c3bd','#b59ad3','#d992ba','#d3acbd','#f0d3e5','#e6a2a3','#bda4dd','#cdabc8','#dbbdcf'];
+ const palette=['#c5a56f','#83a8a0','#9caf83','#c28c69','#8ca4b1','#b4aa78','#7f9b8c','#c19b7d','#a2b2a6','#b57f73','#8fa0a7','#c0aa85'];
  const known:Record<string,number>={'notion and docs':0,'customer support':1,'billing & invoicing':2,'knowledge database':3,'communication':4,'education':5,'o//order fee calculation':6,"andrei's tasks":7,'продукты':0,'гулянки':1,'вб':2,'под':4,'транспорт':5,'кафе':3,'развлечения':6,'другое':7,'жильё':8,'здоровье':9,'одежда':10,'телефон':3,'сигареты':5,'таблетки':6,'проездной':7,'жижа':8,'испары':9,'зал':10};
  if(known[key]!==undefined)return palette[known[key]];
  let hash=2166136261;for(let i=0;i<key.length;i++)hash=Math.imul(hash^key.charCodeAt(i),16777619);

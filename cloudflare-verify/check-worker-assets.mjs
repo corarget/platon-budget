@@ -54,7 +54,7 @@ try {
     assert.equal(home.status, 200);
     const html = await home.text();
     assert.match(html, /<div id="root">/);
-    assert.ok(html.includes("logo.png?v=3"));
+    assert.ok(html.includes("logo.png?v=4"));
     assert.ok(html.includes("brand-mark.svg"));
     assert.ok(html.includes("/fonts/manrope-variable.ttf"));
     assert.ok(html.includes("/fonts/inter-variable.ttf"));
@@ -62,10 +62,10 @@ try {
     assert.equal(manifestResponse.status, 200);
     const manifest = await manifestResponse.json();
     assert.equal(manifest.icons[0].sizes, "512x512");
-    assert.equal(manifest.icons[0].src, "./logo.png?v=3");
+    assert.equal(manifest.icons[0].src, "./logo.png?v=4");
     const serviceWorker = await mf.dispatchFetch(host + "/sw.js", { headers });
     assert.equal(serviceWorker.status, 200);
-    assert.match(await serviceWorker.text(), /v21-violet/);
+    assert.match(await serviceWorker.text(), /v22-graphite/);
     assert.match(html, /logo\.png/);
     const logo = await mf.dispatchFetch(host + "/logo.png", { headers });
     assert.equal(logo.status, 200);
@@ -93,7 +93,7 @@ try {
     assert.deepEqual([pngWidth,pngHeight],[512,512]);
     assert.equal(inflateSync(Buffer.concat(pngData)).length,(512*4+1)*512);
     assert.doesNotMatch(html, /hours-progress-v2\.(js|css)/);
-    assert.match(html, /name="theme-color" content="#0a0b0f"/);
+    assert.match(html, /name="theme-color" content="#171b1e"/);
     const [, script] = html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/);
     const [, style] = html.match(/href="\.\/(assets\/index-[\w-]+\.css)"/);
     assert.notEqual(script, "assets/index-TQ9kY0oO.js");
@@ -105,8 +105,8 @@ try {
     assert.match(frontend.headers.get("Content-Type"),/^text\/javascript/);
     const client = await frontend.text();
     assert.match(client,/Потрачено сегодня/);
-    assert.match(client,/Тёплое стекло/);
-    assert.match(client,/Песчаные дюны/);
+    assert.match(client,/Графит/);
+    assert.match(client,/Без фона/);
     assert.match(client,/endAutofilled/);
     assert.match(client,/Выбор даты/);
     assert.match(client,/Подробная статистика/);
@@ -131,7 +131,7 @@ try {
     assert.ok(cssText.includes("font-family:var(--font-body)"));
     assert.ok(cssText.includes("font-family:var(--font-display)"));
     assert.ok(cssText.includes("color:var(--ink)"));
-    assert.ok(cssText.includes("width:min(var(--content-width"));
+    assert.ok(cssText.includes("max-width:var(--content-width"));
     assert.equal(cssText.includes("cdn.21st.dev"), false);
     const withArchived = {revision:0,data:{months:{
       "2026-10":{salary:1000,categories:[{name:"Старые покупки",limit:50,archived:true}]},

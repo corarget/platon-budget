@@ -1,16 +1,38 @@
 function applySavedAppearance(){
  try{
-  const saved=JSON.parse(localStorage.getItem("platon.appearance.violet")||"null");
-
+  const storageKey="platon.appearance.v2",legacyKey="platon.appearance.violet";
   const appearanceDefaults={
-   canvasColor:"#0a0b0f",panelColor:"#131622",surfaceColor:"#1b1f30",inputColor:"#131622",borderColor:"#2a3046",
-   textColor:"#f4f5fa",mutedColor:"#9ba3bc",accentColor:"#8b5cf6",
-   backgroundImage:"radial-gradient(ellipse 68% 42% at 14% -4%,rgb(139 92 246 / 20%),transparent 70%),radial-gradient(ellipse 52% 38% at 90% 10%,rgb(167 139 250 / 12%),transparent 72%)",
-   backgroundOpacity:100,overlayOpacity:0,panelOpacity:68,surfaceOpacity:88,inputOpacity:100,borderOpacity:100,
-   blur:20,radius:24,controlRadius:12,shadowOpacity:46
+   canvasColor:"#171b1e",panelColor:"#22282b",surfaceColor:"#2b3236",inputColor:"#1c2225",borderColor:"#414c51",
+   textColor:"#edf0eb",mutedColor:"#aeb8b1",accentColor:"#b7a06b",backgroundImage:"",
+   backgroundOpacity:100,overlayOpacity:0,panelOpacity:96,surfaceOpacity:100,inputOpacity:100,borderOpacity:72,
+   blur:0,radius:14,controlRadius:10,shadowOpacity:18
   };
+  const parse=key=>{try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}};
+  let saved=parse(storageKey);
+  if(!saved){
+   const legacy=parse(legacyKey);
+   if(legacy){
+    const oldViolet=String(legacy.canvasColor||"").toLowerCase()==="#0a0b0f"&&String(legacy.accentColor||"").toLowerCase()==="#8b5cf6";
+    const oldBackground=String(legacy.backgroundImage||"").includes("139 92 246")||String(legacy.backgroundImage||"").includes("167 139 250");
+    saved=oldViolet?{
+     ...appearanceDefaults,
+     backgroundImage:oldBackground?appearanceDefaults.backgroundImage:(legacy.backgroundImage??appearanceDefaults.backgroundImage),
+     backgroundOpacity:legacy.backgroundOpacity??appearanceDefaults.backgroundOpacity,
+     overlayOpacity:legacy.overlayOpacity??appearanceDefaults.overlayOpacity,
+     panelOpacity:legacy.panelOpacity===68?appearanceDefaults.panelOpacity:(legacy.panelOpacity??appearanceDefaults.panelOpacity),
+     surfaceOpacity:legacy.surfaceOpacity===88?appearanceDefaults.surfaceOpacity:(legacy.surfaceOpacity??appearanceDefaults.surfaceOpacity),
+     inputOpacity:legacy.inputOpacity??appearanceDefaults.inputOpacity,
+     borderOpacity:legacy.borderOpacity??appearanceDefaults.borderOpacity,
+     radius:legacy.radius===24?appearanceDefaults.radius:(legacy.radius??appearanceDefaults.radius),
+     controlRadius:legacy.controlRadius===12?appearanceDefaults.controlRadius:(legacy.controlRadius??appearanceDefaults.controlRadius),
+     shadowOpacity:legacy.shadowOpacity===46?appearanceDefaults.shadowOpacity:(legacy.shadowOpacity??appearanceDefaults.shadowOpacity)
+    }:{...appearanceDefaults,...legacy};
+    localStorage.setItem(storageKey,JSON.stringify(saved));
+   }
+  }
   const a={...appearanceDefaults,...(saved||{})};
   const rgb=h=>{const s=String(h||"").replace("#","");const v=parseInt(s.length===3?s.split("").map(x=>x+x).join(""):s,16);return [(v>>16)&255,(v>>8)&255,v&255]};
+  const luminance=h=>{const c=rgb(h).map(v=>v/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
   const rgba=(h,n)=>{const [r,g,b]=rgb(h);return "rgb("+r+" "+g+" "+b+" / "+Math.max(0,Math.min(1,n))+")"};
   const rawBackground=String(a.backgroundImage||"").trim();
   const backgroundImage=rawBackground?(rawBackground.startsWith("data:")||/^https?:\/\//i.test(rawBackground)?'url("'+rawBackground.replace(/["\\\r\n]/g,"")+'")':rawBackground):"none";
@@ -19,13 +41,14 @@ function applySavedAppearance(){
    "--canvas":a.canvasColor,"--panel":rgba(a.panelColor,a.panelOpacity/100),"--surface":rgba(a.surfaceColor,a.surfaceOpacity/100),
    "--input":rgba(a.inputColor,a.inputOpacity/100),"--line":rgba(a.borderColor,a.borderOpacity/100),
    "--ink":a.textColor,"--muted":a.mutedColor,"--accent":a.accentColor,"--pink":a.accentColor,
-   "--accent-soft":rgba(a.accentColor,.14),"--control-radius":a.controlRadius+"px","--radius":a.radius+"px",
+   "--accent-strong":a.accentColor,"--accent-contrast":luminance(a.accentColor)>.18?"#20231f":"#f2f1eb",
+   "--accent-soft":rgba(a.accentColor,.15),"--control-radius":a.controlRadius+"px","--radius":a.radius+"px",
    "--appearance-background-image":backgroundImage,"--background-opacity":String(a.backgroundOpacity/100),
-   "--background-overlay":String(a.overlayOpacity/100),"--panel-blur":a.blur+"px",
-   "--shadow-opacity":String(a.shadowOpacity/100),"--on-forest":a.textColor
+   "--background-overlay":String(a.overlayOpacity/100),"--panel-blur":"0px",
+   "--shadow-opacity":String(a.shadowOpacity/100)
   };
   for(const [key,value] of Object.entries(vars))if(value!==undefined&&!String(value).includes("NaN"))root.style.setProperty(key,String(value));
-  root.style.colorScheme=parseInt(a.textColor.slice(1),16)>0x808080?'dark':'light';
+  root.style.colorScheme=luminance(a.canvasColor)<.45?"dark":"light";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content",a.canvasColor);
  }catch{}
 }
