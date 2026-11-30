@@ -2,7 +2,7 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './FreshApp';
 import {registerApp} from './pwa';
-import {initializeAppearance,syncAppearanceOnStartup} from './AppearanceEditor';
+import {initializeAppearance,syncAppearanceOnStartup} from './appearance-core';
 import './desk.css';
 import './glassy-theme.css';
 initializeAppearance();
