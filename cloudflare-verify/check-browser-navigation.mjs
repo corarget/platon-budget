@@ -17,7 +17,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port;
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date()),month=date.slice(0,7);
-let budgetRevision=1,budgetSalary=1000,budgetCash:null|{openingDate:string,openingBalance:number,incomes:unknown[]}=null;
+let budgetRevision=1,budgetSalary=1000,budgetCash=null;
 const budgetResponse=()=>({revision:budgetRevision,data:{months:{[month]:{salary:budgetSalary,categories:[{name:'Продукты',limit:200}]}},transactions:[],...(budgetCash?{cash:budgetCash}:{})}});
 const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,activeDays:0,sessions:0,categories:[],days:[]}],entries:[],taskTypes:[],writeEnabled:true,startEntryEnabled:true},recent:[]};
 const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
