@@ -343,6 +343,15 @@ try {
     for (const name of names) {
       assert.equal((await fetchAuth("/api/shopping",{action:"add",id:crypto.randomUUID(),name,qty:1000,unit:"auto"})).status,200);
     }
+    const unpriced = (await (await fetchAuth("/api/shopping")).json()).items;
+    for(const name of names.slice(0,3)) {
+      const item = unpriced.find(row=>row.name===name);
+      const search = await fetchAuth("/api/shopping/price?q="+encodeURIComponent(name)+"&fresh=1");
+      assert.equal(search.status,200);
+      const offer = (await search.json()).products.find(product=>product.eligible!==false&&product.snapshot!==true);
+      assert.ok(offer,"Expected a live offer for "+name);
+      assert.equal((await fetchAuth("/api/shopping",{action:"estimate",id:item.id,name:item.name,unit:item.unit,inferUnit:true,quote:offer,checkedAt:offer.checkedAt})).status,200);
+    }
     const persistedOffers = (await (await fetchAuth("/api/shopping")).json()).items;
     for(const name of names.slice(0,3)) {
       const item = persistedOffers.find(row=>row.name===name);
