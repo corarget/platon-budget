@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import {setPreference} from './domain';
-import {type Appearance,DEFAULT,APPEARANCE_KEY,THEMES,BACKGROUNDS,rgba,luminance,backgroundCss,readAppearance,applyAppearance,markAppearanceEdited,compactAppearance,postAppearance,syncAppearanceOnStartup} from './appearance-core';
+import {type Appearance,DEFAULT,APPEARANCE_KEY,THEMES,BACKGROUNDS,rgba,luminance,backgroundCss,readAppearance,applyAppearance,markAppearanceEdited,markAppearanceSaved,compactAppearance,postAppearance,syncAppearanceOnStartup} from './appearance-core';
 
 function Range({label,value,min=0,max=100,unit='%',onChange}:{label:string,value:number,min?:number,max?:number,unit?:string,onChange:(v:number)=>void}){
  return <label className="appearance-range"><span>{label}<b>{value}{unit}</b></span><input type="range" min={min} max={max} value={value} onChange={e=>onChange(Number(e.target.value))}/></label>
@@ -17,12 +17,12 @@ export default function AppearanceEditor(){
   revision.current=result.revision;
   lastSaved.current=JSON.stringify(safe);
   if(JSON.stringify(valueRef.current)===JSON.stringify(snapshot)){
-   pending.current=false;
+   pending.current=false;markAppearanceSaved();
    if(JSON.stringify(safe)!==JSON.stringify(snapshot)){valueRef.current=safe;setValue(safe)}
   }
  }
  async function pullRemote(force=false){
-  if(document.hidden||(pending.current&&!force))return;
+  if((document.hidden&&!force)||(pending.current&&!force))return;
   const result=force?await syncAppearanceOnStartup():await (async()=>{const response=await fetch('/api/appearance',{cache:'no-store'});const data=await response.json().catch(()=>null);if(!response.ok||!data)throw new Error(data?.error||'Не удалось получить оформление.');return data})();
   const incomingRevision=result.revision||0;
   const newer=incomingRevision>revision.current;
@@ -49,14 +49,23 @@ export default function AppearanceEditor(){
   let alive=true;
   const initial=async()=>{
    try{await pullRemote(true)}
-   catch(error){if(alive){hydrated.current=true;setSyncStatus('Нет связи · пока сохранено на этом устройстве')}}
+   catch(error){
+    if(alive){
+     hydrated.current=true;setSyncStatus('Нет связи · пока сохранено на этом устройстве');
+     if(pending.current)void saveRemote(valueRef.current).catch(saveError=>window.dispatchEvent(new CustomEvent('platon:notify',{detail:{message:(saveError as Error).message,type:'error'}})));
+    }
+   }
+  };
+  const changed=(event:Event)=>{
+   if(pending.current)return;
+   const detail=(event as CustomEvent<{appearance:Appearance,revision:number}>).detail;
+   if(!detail?.appearance)return;
+   revision.current=detail.revision;lastSaved.current=JSON.stringify(detail.appearance);hydrated.current=true;
+   setValue(detail.appearance);setSyncStatus('Синхронизировано между устройствами');
   };
   void initial();
-  const refresh=()=>{if(!document.hidden&&!pending.current)void pullRemote().catch(()=>setSyncStatus('Нет связи · показываю последнее сохранённое оформление'))};
-  const timer=window.setInterval(refresh,45000);
-  window.addEventListener('focus',refresh);
-  document.addEventListener('visibilitychange',refresh);
-  return()=>{alive=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)};
+  window.addEventListener('platon:appearance-updated',changed);
+  return()=>{alive=false;window.removeEventListener('platon:appearance-updated',changed)};
  },[]);
  useEffect(()=>{
   applyAppearance(value);setPreference(APPEARANCE_KEY,value);
