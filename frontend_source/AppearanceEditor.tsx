@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import {readPreference,setPreference} from './domain';
 
@@ -97,22 +97,87 @@ function Range({label,value,min=0,max=100,unit='%',onChange}:{label:string,value
 }
 export default function AppearanceEditor(){
  const [value,setValue]=useState<Appearance>(()=>readAppearance());
- useEffect(()=>{applyAppearance(value);setPreference(APPEARANCE_KEY,value)},[value]);
- const change=(key:keyof Appearance,next:Appearance[keyof Appearance])=>setValue(old=>({...old,[key]:next}));
+ const [syncStatus,setSyncStatus]=useState('Синхронизация…');
+ const revision=useRef(0),hydrated=useRef(false),pending=useRef(false),lastSaved=useRef(''),valueRef=useRef(value),saveQueue=useRef(Promise.resolve());
+ useEffect(()=>{valueRef.current=value},[value]);
+ async function saveRemote(snapshot:Appearance){
+  const response=await fetch('/api/appearance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appearance:snapshot})});
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||!result?.saved)throw new Error(result?.error||'Не удалось синхронизировать оформление.');
+  revision.current=result.revision;
+  lastSaved.current=JSON.stringify(snapshot);
+  if(JSON.stringify(valueRef.current)===lastSaved.current)pending.current=false;
+ }
+ async function pullRemote(){
+  if(document.hidden||pending.current)return;
+  const response=await fetch('/api/appearance',{cache:'no-store'});
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||!result)throw new Error(result?.error||'Не удалось получить оформление.');
+  revision.current=result.revision||0;
+  if(result.appearance){
+   const remote={...DEFAULT,...result.appearance};
+   lastSaved.current=JSON.stringify(remote);
+   setValue(remote);
+   setSyncStatus('Синхронизировано между устройствами');
+  }else{
+   lastSaved.current='';
+   setSyncStatus('Сохраняю оформление в аккаунте…');
+   await saveRemote(valueRef.current);
+   setSyncStatus('Синхронизировано между устройствами');
+  }
+  hydrated.current=true;
+ }
+ useEffect(()=>{
+  let alive=true;
+  const initial=async()=>{
+   try{await pullRemote()}
+   catch(error){if(alive){hydrated.current=true;setSyncStatus('Нет связи · пока сохранено на этом устройстве')}}
+  };
+  void initial();
+  const refresh=()=>{if(!document.hidden&&!pending.current)void pullRemote().catch(()=>setSyncStatus('Нет связи · показываю последнее сохранённое оформление'))};
+  const timer=window.setInterval(refresh,45000);
+  window.addEventListener('focus',refresh);
+  document.addEventListener('visibilitychange',refresh);
+  return()=>{alive=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)};
+ },[]);
+ useEffect(()=>{
+  applyAppearance(value);setPreference(APPEARANCE_KEY,value);
+  const snapshot=JSON.stringify(value);
+  if(!hydrated.current||snapshot===lastSaved.current)return;
+  pending.current=true;
+  const timer=window.setTimeout(()=>{
+   saveQueue.current=saveQueue.current.then(async()=>{
+    if(snapshot!==JSON.stringify(valueRef.current))return;
+    try{await saveRemote(value);setSyncStatus('Синхронизировано между устройствами')}
+    catch(error){setSyncStatus('Не удалось синхронизировать · изменения сохранены локально');window.dispatchEvent(new CustomEvent('platon:notify',{detail:{message:(error as Error).message,type:'error'}}))}
+   });
+  },500);
+  return()=>window.clearTimeout(timer);
+ },[value]);
+ const updateValue=(next:Appearance)=>{pending.current=true;setValue(next)};
+ const change=(key:keyof Appearance,next:Appearance[keyof Appearance])=>updateValue(oldValue=>({...oldValue,[key]:next}) as unknown as Appearance);
  async function upload(file?:File){
   if(!file)return;
   if(!file.type.startsWith('image/'))return;
   if(file.size>8*1024*1024){alert('Изображение должно быть меньше 8 МБ.');return}
   try{
    const bitmap=await createImageBitmap(file);
-   const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
    const canvas=document.createElement('canvas');
-   canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
    const ctx=canvas.getContext('2d');
    if(!ctx)throw new Error('Не удалось обработать изображение.');
-   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-   const data=canvas.toDataURL('image/webp',.78);
-   if(data.length>1_500_000)throw new Error('Файл слишком большой после обработки. Выбери изображение поменьше.');
+   let data='';
+   for(const edge of [1400,1100,900,720]){
+    const scale=Math.min(1,edge/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    for(const quality of [.68,.54,.42]){
+     data=canvas.toDataURL('image/webp',quality);
+     if(data.length<=90_000)break;
+    }
+    if(data.length<=90_000)break;
+   }
+   bitmap.close();
+   if(data.length>90_000)throw new Error('Не удалось сжать фон до размера для синхронизации. Выбери изображение попроще.');
    change('backgroundImage',data);
   }catch(e){alert((e as Error).message||'Не удалось загрузить изображение.')}
  }
@@ -121,11 +186,11 @@ export default function AppearanceEditor(){
  const previewStyle={backgroundColor:value.canvasColor,backgroundImage:backgroundCss(value.backgroundImage),backgroundSize:'cover',color:value.textColor,borderRadius:value.radius} as CSSProperties;
  return <section className="panel appearance-editor">
   <header className="appearance-heading">
-   <div><h2>Оформление</h2><p className="hint">Выбери основу. Изменения применяются сразу и сохраняются на этом устройстве.</p></div>
-   <button type="button" className="secondary mini" onClick={()=>setValue({...DEFAULT})}>Сбросить</button>
+   <div><h2>Оформление</h2><p className="hint">Изменения применяются сразу и синхронизируются между ПК и телефоном.</p><small className="appearance-sync-status" role="status">{syncStatus}</small></div>
+   <button type="button" className="secondary mini" onClick={()=>updateValue({...DEFAULT})}>Сбросить</button>
   </header>
   <div className="appearance-section-title"><div><b>Тема</b><span>Пять спокойных цветовых схем</span></div></div>
-  <div className="appearance-theme-grid">{THEMES.map(theme=><button type="button" key={theme.id} className={activeTheme===theme.id?'appearance-theme selected':'appearance-theme'} aria-pressed={activeTheme===theme.id} onClick={()=>setValue(old=>({...old,...theme.value}))}><span className="appearance-theme-swatches">{[theme.value.canvasColor,theme.value.panelColor,theme.value.accentColor,theme.value.textColor].map((color,i)=><i key={i} style={{background:color}}/>)}</span><b>{theme.name}</b><small>{theme.description}</small></button>)}</div>
+  <div className="appearance-theme-grid">{THEMES.map(theme=><button type="button" key={theme.id} className={activeTheme===theme.id?'appearance-theme selected':'appearance-theme'} aria-pressed={activeTheme===theme.id} onClick={()=>updateValue({...value,...theme.value})}><span className="appearance-theme-swatches">{[theme.value.canvasColor,theme.value.panelColor,theme.value.accentColor,theme.value.textColor].map((color,i)=><i key={i} style={{background:color}}/>)}</span><b>{theme.name}</b><small>{theme.description}</small></button>)}</div>
   <div className="appearance-section-title"><div><b>Фон</b><span>Ненавязчивый фон без декоративного шума</span></div></div>
   <div className="appearance-background-grid">{BACKGROUNDS.map(background=><button type="button" key={background.id} className={activeBackground===background.id?'appearance-background selected':'appearance-background'} aria-pressed={activeBackground===background.id} onClick={()=>change('backgroundImage',background.css)}><span style={{background:background.css||value.canvasColor}}/><b>{background.name}</b></button>)}</div>
   <div className="appearance-layout">
