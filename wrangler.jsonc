@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "platon-budget-live",
+  "account_id": "7097635bdf2c5492585c930ede9de244",
   "main": "./cloudflare-worker-ready/.cloudflare/output/v1/workers/default/bundle/index.js",
   "compatibility_date": "2026-11-19",
   "workers_dev": true,
