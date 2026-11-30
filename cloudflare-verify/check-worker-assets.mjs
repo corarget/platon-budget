@@ -103,19 +103,28 @@ try {
     assert.equal(frontend.status,200);
     assert.match(frontend.headers.get("Content-Type"),/^text\/javascript/);
     const client = await frontend.text();
-    assert.match(client,/Потрачено сегодня/);
-    assert.match(client,/Графит/);
-    assert.match(client,/Без фона/);
-    assert.match(client,/endAutofilled/);
-    assert.match(client,/Выбор даты/);
-    assert.match(client,/Подробная статистика/);
-    assert.match(client,/Часы по дням/);
-    assert.match(client,/Разбивка за месяц/);
-    assert.match(client,/Расходы по категориям/);
-    assert.doesNotMatch(client,/webgl2/);
-    assert.match(client,/brand-mark\.svg/);
-    assert.match(client,/splash-seen\.v4/);
-    assert.doesNotMatch(client,/Сегодня по категориям/);
+    const routeChunkNames = [...new Set([...client.matchAll(/([A-Za-z][\\w-]+-[A-Za-z0-9_-]+\\.js)/g)].map(match=>match[1]))]
+      .filter(name=>name!==script.split("/").at(-1));
+    const routeChunkTexts = [];
+    for(const name of routeChunkNames){
+      const chunk=await mf.dispatchFetch(host+"/assets/"+name,{headers});
+      assert.equal(chunk.status,200,"Lazy route chunk unavailable: "+name);
+      routeChunkTexts.push(await chunk.text());
+    }
+    const allClient = client + "\\n" + routeChunkTexts.join("\\n");
+    assert.match(allClient,/Потрачено сегодня/);
+    assert.match(allClient,/Графит/);
+    assert.match(allClient,/Без фона/);
+    assert.match(allClient,/endAutofilled/);
+    assert.match(allClient,/Выбор даты/);
+    assert.match(allClient,/Подробная статистика/);
+    assert.match(allClient,/Часы по дням/);
+    assert.match(allClient,/Разбивка за месяц/);
+    assert.match(allClient,/Расходы по категориям/);
+    assert.doesNotMatch(allClient,/webgl2/);
+    assert.match(allClient,/brand-mark\\.svg/);
+    assert.match(allClient,/splash-seen\\.v4/);
+    assert.doesNotMatch(allClient,/Сегодня по категориям/);
     for (const alias of ["index-TQ9kY0oO-spend-v1.js","index-TQ9kY0oO-tracker-v2.js"]) {
       const previousClient = await mf.dispatchFetch(host + "/assets/" + alias,{headers});
       assert.equal(await previousClient.text(),client);
