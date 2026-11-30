@@ -4,7 +4,7 @@ import { serviceWorkerSource } from "./sw-data.generated.mjs";
 import { sealToken } from "./token.mjs";
 import { setupPage } from "./setup-page.mjs";
 import { handleHours } from "./hours.mjs";
-import { serveUiAsset, withTrackerExtras, shoppingPage } from "./ui-assets.generated.mjs";
+import { serveUiAsset, withTrackerExtras } from "./ui-assets.generated.mjs";
 import { serveTrackerApp, trackerScripts } from "./tracker-app.mjs";
 import { handleShopping, searchCatalogs } from "./shopping.mjs";
 import { importApplePay, manageApplePay } from "./apple-pay.mjs";
@@ -12,7 +12,7 @@ import { devicesPage, createPairing } from "./pairing.mjs";
 import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
-const shell = new Set(["/", "/index", "/index.html"]);
+const shell = new Set(["/", "/index", "/index.html", "/shopping", "/shopping/"]);
 const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings"]);
 
 async function handleBudget(request, db) {
@@ -102,7 +102,6 @@ export default {
     const path = url.pathname;
     const privateAsset = path.startsWith("/assets/") && path !== "/assets/connect.js";
     const setup = path === "/setup";
-    const shopping = path === "/shopping" || path === "/shopping/";
     const devices = path === "/devices";
     try {
       if (/^\/_worker(?:\.|\/|$)/i.test(decodeURIComponent(path))) return new Response(null, { status: 404 });
@@ -129,7 +128,7 @@ export default {
           "X-Content-Type-Options": "nosniff",
         }});
       }
-      if (!shell.has(path) && !api.has(path) && !privateAsset && !setup && !shopping && !devices && path !== "/connect") {
+      if (!shell.has(path) && !api.has(path) && !privateAsset && !setup && !devices && path !== "/connect") {
         return await env.ASSETS.fetch(request);
       }
 
@@ -142,7 +141,7 @@ export default {
       if (path === "/connect") return await connect(request, accessKey, key, env.DB);
 
       if (!await authenticated(request, key)) {
-        return shell.has(path) || setup || shopping || devices ? redirectToConnect() : json({ error: "Открой трекер через личную ссылку." }, 401);
+        return shell.has(path) || setup || devices ? redirectToConnect() : json({ error: "Открой трекер через личную ссылку." }, 401);
       }
       if (setup) {
         const imported = await env.DB?.prepare("SELECT 1 AS imported FROM app_state WHERE id = 1").first()
@@ -150,16 +149,8 @@ export default {
         if (imported) return new Response(null, { status: 303, headers: { Location: "/", "Cache-Control": "no-store" } });
         return setupPage();
       }
-      if (shopping || devices) {
+      if (devices) {
         if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
-        if (shopping) {
-          const page = shoppingPage(request.method);
-          return new HTMLRewriter().on("meta[charset]", {
-            element(meta) {
-              meta.after(`<link rel="stylesheet" href="${trackerScripts.style}">`, { html: true });
-            },
-          }).transform(page);
-        }
         return devicesPage();
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);

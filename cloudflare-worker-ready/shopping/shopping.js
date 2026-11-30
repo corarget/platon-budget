@@ -1,84 +1,5 @@
-function applySavedAppearance(){
- try{
-  const storageKey="platon.appearance.v2",legacyKey="platon.appearance.violet";
-  const appearanceDefaults={
-   canvasColor:"#171b1e",panelColor:"#22282b",surfaceColor:"#2b3236",inputColor:"#1c2225",borderColor:"#414c51",
-   textColor:"#edf0eb",mutedColor:"#aeb8b1",accentColor:"#b7a06b",backgroundImage:"",
-   backgroundOpacity:100,overlayOpacity:0,panelOpacity:96,surfaceOpacity:100,inputOpacity:100,borderOpacity:72,
-   blur:0,radius:14,controlRadius:10,shadowOpacity:18
-  };
-  const parse=key=>{try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}};
-  let saved=parse(storageKey);
-  if(!saved){
-   const legacy=parse(legacyKey);
-   if(legacy){
-    const oldViolet=String(legacy.canvasColor||"").toLowerCase()==="#0a0b0f"&&String(legacy.accentColor||"").toLowerCase()==="#8b5cf6";
-    const oldBackground=String(legacy.backgroundImage||"").includes("139 92 246")||String(legacy.backgroundImage||"").includes("167 139 250");
-    saved=oldViolet?{
-     ...appearanceDefaults,
-     backgroundImage:oldBackground?appearanceDefaults.backgroundImage:(legacy.backgroundImage??appearanceDefaults.backgroundImage),
-     backgroundOpacity:legacy.backgroundOpacity??appearanceDefaults.backgroundOpacity,
-     overlayOpacity:legacy.overlayOpacity??appearanceDefaults.overlayOpacity,
-     panelOpacity:legacy.panelOpacity===68?appearanceDefaults.panelOpacity:(legacy.panelOpacity??appearanceDefaults.panelOpacity),
-     surfaceOpacity:legacy.surfaceOpacity===88?appearanceDefaults.surfaceOpacity:(legacy.surfaceOpacity??appearanceDefaults.surfaceOpacity),
-     inputOpacity:legacy.inputOpacity??appearanceDefaults.inputOpacity,
-     borderOpacity:legacy.borderOpacity??appearanceDefaults.borderOpacity,
-     radius:legacy.radius===24?appearanceDefaults.radius:(legacy.radius??appearanceDefaults.radius),
-     controlRadius:legacy.controlRadius===12?appearanceDefaults.controlRadius:(legacy.controlRadius??appearanceDefaults.controlRadius),
-     shadowOpacity:legacy.shadowOpacity===46?appearanceDefaults.shadowOpacity:(legacy.shadowOpacity??appearanceDefaults.shadowOpacity)
-    }:{...appearanceDefaults,...legacy};
-    localStorage.setItem(storageKey,JSON.stringify(saved));
-   }
-  }
-  const a={...appearanceDefaults,...(saved||{})};
-  const rgb=h=>{const s=String(h||"").replace("#","");const v=parseInt(s.length===3?s.split("").map(x=>x+x).join(""):s,16);return [(v>>16)&255,(v>>8)&255,v&255]};
-  const luminance=h=>{const c=rgb(h).map(v=>v/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
-  const rgba=(h,n)=>{const [r,g,b]=rgb(h);return "rgb("+r+" "+g+" "+b+" / "+Math.max(0,Math.min(1,n))+")"};
-  const rawBackground=String(a.backgroundImage||"").trim();
-  const backgroundImage=rawBackground?(rawBackground.startsWith("data:")||/^https?:\/\//i.test(rawBackground)?'url("'+rawBackground.replace(/["\\\r\n]/g,"")+'")':rawBackground):"none";
-  const root=document.documentElement;
-  const vars={
-   "--canvas":a.canvasColor,"--panel":rgba(a.panelColor,a.panelOpacity/100),"--surface":rgba(a.surfaceColor,a.surfaceOpacity/100),
-   "--input":rgba(a.inputColor,a.inputOpacity/100),"--line":rgba(a.borderColor,a.borderOpacity/100),
-   "--ink":a.textColor,"--muted":a.mutedColor,"--accent":a.accentColor,"--pink":a.accentColor,
-   "--accent-strong":a.accentColor,"--accent-contrast":luminance(a.accentColor)>.18?"#20231f":"#f2f1eb",
-   "--accent-soft":rgba(a.accentColor,.15),"--control-radius":a.controlRadius+"px","--radius":a.radius+"px",
-   "--appearance-background-image":backgroundImage,"--background-opacity":String(a.backgroundOpacity/100),
-   "--background-overlay":String(a.overlayOpacity/100),"--panel-blur":"0px",
-   "--shadow-opacity":String(a.shadowOpacity/100)
-  };
-  for(const [key,value] of Object.entries(vars))if(value!==undefined&&!String(value).includes("NaN"))root.style.setProperty(key,String(value));
-  root.style.colorScheme=luminance(a.canvasColor)<.45?"dark":"light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",a.canvasColor);
- }catch{}
-}
 const main = document.getElementById("shopping-app");
-if (main) applySavedAppearance();
 const unitLabels = { pack: "шт./уп.", kg: "кг", l: "л" };
-const icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h3l3 11h10l4-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>';
-
-function appendNavLink() {
-  const nav = document.querySelector(".fresh-app .app-rail nav");
-  if (!nav) return false;
-  if (nav.querySelector('a[href="/shopping"]')) return true;
-  const link = document.createElement("a");
-  link.href = "/shopping";
-  link.setAttribute("aria-label", "Покупки");
-  link.innerHTML = icon + "<span>Покупки</span>";
-  const settings = nav.querySelector('a[href="#settings"]');
-  nav.insertBefore(link, settings);
-  return true;
-}
-
-if (!main && !appendNavLink()) {
-  const root = document.getElementById("root");
-  if (root) {
-    const observer = new MutationObserver(() => {
-      if (appendNavLink()) observer.disconnect();
-    });
-    observer.observe(root,{childList:true,subtree:true});
-  }
-}
 const packUnit = String.raw`(?:шт(?:ук[аи]?)?|уп(?:ак(?:ов(?:ка|ки|ок|ку))?)?|пачк[аиу]|пачек|бутылк[аиу]|бутылок)\.?`;
 const measureUnit = String.raw`(?:кг|килограмм(?:а|ов)?|г(?:р(?:амм(?:а|ов)?)?)?|мл|миллилитр(?:а|ов)?|л(?:итр(?:а|ов)?)?)`;
 const explicitCount = new RegExp(String.raw`(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*${packUnit}(?![\p{L}\d])`, "iu");
@@ -660,10 +581,11 @@ function initializeShopping() {
 
   refreshShopping().catch(error => { empty.textContent = "Не удалось загрузить список."; report(error); });
   const refreshVisible = () => {
-    if (document.visibilityState === "visible") refreshShopping().catch(report);
+    if (document.visibilityState === "visible" && !main.closest("[hidden]")) refreshShopping().catch(report);
   };
   window.addEventListener("focus", refreshVisible);
   window.addEventListener("online", refreshVisible);
+  window.addEventListener("platon-shopping:activate", refreshVisible);
   window.addEventListener("pageshow", event => { if (event.persisted) refreshVisible(); });
   document.addEventListener("visibilitychange", refreshVisible);
 }

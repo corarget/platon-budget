@@ -155,11 +155,11 @@ try {
     assert.equal(setup.status, 200);
 
     const shoppingHtml = await (await mf.dispatchFetch(host + "/shopping", { headers })).text();
-    assert.match(shoppingHtml, /Список покупок/);
-    assert.match(shoppingHtml, /shopping-v18\.js/);
-    assert.match(shoppingHtml, /shopping-v18\.css/);
-    assert.match(shoppingHtml, /class="wordmark__mark" src="\/brand-mark\.svg\?v=4"/);
-    assert.match(shoppingHtml, /href="\/assets\/index-[\w-]+\.css"/);
+    assert.match(shoppingHtml, /id="root"/);
+    assert.match(shoppingHtml, /assets\/index-[\w-]+\.js/);
+    assert.match(shoppingHtml, /assets\/index-[\w-]+\.css/);
+    assert.doesNotMatch(shoppingHtml, /shopping-v18\.(?:js|css)/);
+    assert.match(cssText,/shopping-layout/);
     const shoppingCss = await mf.dispatchFetch(host + "/assets/shopping-v18.css", { headers });
     assert.equal(shoppingCss.status, 200);
     assert.match(shoppingCss.headers.get("Content-Type"), /^text\/css/);
@@ -173,11 +173,9 @@ try {
     assert.equal(shoppingJs.status, 200);
     assert.match(shoppingJs.headers.get("Content-Type"), /^text\/javascript/);
     const shoppingJsText = await shoppingJs.text();
-    assert.match(shoppingJsText,/applySavedAppearance/);
-    assert.match(shoppingJsText,/appearanceDefaults/);
-    assert.match(shoppingJsText,/backgroundOpacity:100/);
+    assert.doesNotMatch(shoppingJsText,/applySavedAppearance|appearanceDefaults|backgroundOpacity:100/);
+    assert.match(shoppingJsText,/platon-shopping:activate/);
     assert.doesNotMatch(shoppingJsText,/--plum/);
-    assert.match(shoppingJsText,/saved\|\|\{\}/);
     assert.match(await (await mf.dispatchFetch(host + "/devices", { headers })).text(), /Создать ссылку/);
     const fetchAuth = async (path, body, cookie = headers.Cookie) => mf.dispatchFetch(host + path, {
       method: body === undefined ? "GET" : "POST",
@@ -331,8 +329,9 @@ try {
     const browser = new Window({url:host+"/shopping", settings:{enableJavaScriptEvaluation:true,suppressInsecureJavaScriptEnvironmentWarning:true}});
     try {
       const page = await (await fetchAuth("/shopping")).text();
-      assert.match(page,/shopping-v18\.js/);
-      browser.document.body.innerHTML = page.split("<body>")[1].split("</body>")[0];
+      assert.match(page,/id="root"/);
+      const fixture = await readFile(new URL("../cloudflare-worker-ready/shopping/shopping.html", import.meta.url), "utf8");
+      browser.document.body.innerHTML = fixture.split("<body>")[1].split("</body>")[0];
       let lookupOnline = false;
       browser.fetch = (path, options) => {
         if (!lookupOnline && path.startsWith("/api/shopping/price?")) {
