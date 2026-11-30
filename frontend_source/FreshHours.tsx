@@ -38,7 +38,13 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
  });
  setSelected(m=>r.data.months.some((x:HM)=>x.key===m)?m:r.data.months.at(-1)?.key||m);setStamp(stamp);if(!response.headers.get('X-Platon-Offline'))setPreference('hoursSnapshot',{data:r.data,recent:r.recent||[],stamp,connected:!!r.connected||!!r.saved})}};
  async function refresh(){if(lock.current||refreshGate.current)return;refreshGate.current=true;const version=generation.current;if(!lastData.current)setLoading(true);try{const {result:r,response}=await requestJSON('/hours.ashx?refresh=1',{cache:'no-store'});if(version!==generation.current)return;adopt(r,response);lastRead.current=Date.now();setError('')}catch(e:any){if(version===generation.current)setError('Не удалось обновить часы. '+e.message)}finally{refreshGate.current=false;setLoading(false)}}
- useEffect(()=>{refresh();persistJobs(jobsRef.current);const focus=()=>{if(!document.hidden&&Date.now()-lastRead.current>10000)refresh()},timer=setInterval(focus,30000);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);return()=>{clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus)}},[]);
+ useEffect(()=>{
+  if(!active)return;
+  refresh();persistJobs(jobsRef.current);
+  const focus=()=>{if(!document.hidden&&Date.now()-lastRead.current>10000)refresh()},timer=setInterval(focus,30000);
+  window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);
+  return()=>{clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus)};
+ },[active]);
  useEffect(()=>{
   function updateDraftDate(){
    const date=today();

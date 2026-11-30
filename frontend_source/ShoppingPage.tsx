@@ -15,7 +15,37 @@ const CACHE_KEY='platon.shopping.v1';
 const labels:{[key:string]:string}={pack:'шт./уп.',kg:'кг',l:'л'};
 const storeNames:{[key:string]:string}={edostavka:'Е-доставка',green:'Green',sosedi:'Соседи'};
 function readCache():Item[]|null{
- try{const value=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return Array.isArray(value?.items)?value.items:null}catch{return null}
+ try{const value=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return Array.isArray(value?.items)?value.items.filter((item:Item)=>item&&typeof item.id==='string'&&typeof item.name==='string'&&Number.isInteger(item.qty)&&item.qty>0&&['pack','kg','l'].includes(item.unit)&&typeof item.checked==='boolean').slice(0,300):null}catch{return null}
+}
+function applyLocalChange(items:Item[],body:Record<string,unknown>):Item[]{
+ const id=typeof body.id==='string'?body.id:'';
+ switch(body.action){
+  case 'add':{
+   if(!id||items.some(item=>item.id===id))return items;
+   const unit=body.unit==='kg'||body.unit==='l'?body.unit:'pack';
+   return [{id,name:String(body.name||''),qty:typeof body.qty==='number'?body.qty:1000,unit,checked:false,quote:null,autoUnit:body.unit==='auto'},...items];
+  }
+  case 'toggle':return items.map(item=>item.id===id?{...item,checked:body.checked===true}:item);
+  case 'delete':return items.filter(item=>item.id!==id);
+  case 'clear':{
+   const ids=new Set(Array.isArray(body.ids)?body.ids.filter((value):value is string=>typeof value==='string'):[]);
+   return items.filter(item=>!ids.has(item.id));
+  }
+  case 'edit':{
+   const unit=body.unit==='kg'||body.unit==='l'?body.unit:'pack',autoUnit=body.unit==='auto';
+   return items.map(item=>item.id===id?{...item,name:typeof body.name==='string'?body.name:item.name,qty:typeof body.qty==='number'?body.qty:item.qty,unit,quote:body.quote===null?null:body.quote as Quote|null,autoUnit,legacyDefault:false}:item);
+  }
+  case 'amount':{
+   const unit=body.unit==='kg'||body.unit==='l'?body.unit:'pack';
+   return items.map(item=>item.id===id?{...item,qty:typeof body.qty==='number'?body.qty:item.qty,unit,autoUnit:false,legacyDefault:false}:item);
+  }
+  case 'price':return items.map(item=>item.id===id?{...item,quote:body.quote as Quote|null}:item);
+  case 'estimate':{
+   const quote=body.quote as Quote,unit=body.inferUnit===true?quote?.basis:(body.unit==='kg'||body.unit==='l'?body.unit:'pack');
+   return items.map(item=>item.id===id?{...item,quote,unit:unit||item.unit,autoUnit:false,legacyDefault:false}:item);
+  }
+  default:return items;
+ }
 }
 function money(cents:number){return (cents/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' BYN'}
 function decimal(value:number){return String(value).replace('.',',')}
@@ -97,13 +127,14 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  const [name,setName]=useState('');
  const [status,setStatus]=useState('');
  const [loading,setLoading]=useState(cached===null);
- const [connection,setConnection]=useState<'online'|'offline'>('online');
+ const [connection,setConnection]=useState<'online'|'offline'>(()=>navigator.onLine?'online':'offline');
  const [saving,setSaving]=useState(false);
  const [editor,setEditor]=useState<Editor|null>(null);
  const [feedback,setFeedback]=useState<Record<string,string>>({});
  const [suggestions,setSuggestions]=useState<Record<string,SearchResult>>({});
- const itemsRef=useRef(items),refreshing=useRef<Promise<Item[]>|null>(null),attempted=useRef(new Map<string,number>()),lookingUp=useRef(new Set<string>()),lookupId=useRef(0);
+ const itemsRef=useRef(items),activeRef=useRef(active),refreshing=useRef<Promise<Item[]>|null>(null),attempted=useRef(new Map<string,number>()),lookingUp=useRef(new Set<string>()),lookupId=useRef(0);
  const readSequence=useRef(0),appliedSequence=useRef(0),lastRead=useRef(0),lastItems=useRef(JSON.stringify(items));
+ useEffect(()=>{activeRef.current=active},[active]);
  const load=useCallback(async()=>{
   const sequence=++readSequence.current;
   const result=await request<{items:Item[]}>('/api/shopping');
@@ -118,7 +149,18 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  const change=useCallback(async(body:Record<string,unknown>)=>{
   const userAction=body.action!=='estimate';
   if(userAction)setSaving(true);
-  try{await request('/api/shopping',body);return await load()}
+  try{
+   await request<{saved:boolean}>('/api/shopping',body);
+   const next=applyLocalChange(itemsRef.current,body);
+   const sequence=++readSequence.current;appliedSequence.current=sequence;
+   if(next!==itemsRef.current){
+    itemsRef.current=next;lastItems.current=JSON.stringify(next);setItems(next);setHasSnapshot(true);
+    try{localStorage.setItem(CACHE_KEY,JSON.stringify({items:next,updatedAt:Date.now()}))}catch{}
+   }
+   lastRead.current=Date.now();setConnection('online');
+   void load().catch(()=>{setConnection('offline');if(activeRef.current)setStatus('Изменение сохранено. Не удалось обновить список с сервера; локальная копия сохранена.')});
+   return next;
+  }
   catch(error){setConnection('offline');throw error}
   finally{if(userAction)setSaving(false)}
  },[load]);
@@ -168,15 +210,13 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  },[estimate]);
  const estimateRef=useRef(estimateUnpriced);
  useEffect(()=>{estimateRef.current=estimateUnpriced},[estimateUnpriced]);
- const activeRef=useRef(active);
- useEffect(()=>{activeRef.current=active},[active]);
  const refresh=useCallback(()=>{
   if(refreshing.current)return refreshing.current;
   const task=load().then(rows=>{if(activeRef.current)void estimateRef.current(rows);return rows}).finally(()=>{refreshing.current=null});
   refreshing.current=task;return task;
  },[load]);
  useEffect(()=>{
-  const run=()=>{if(document.visibilityState==='visible'&&Date.now()-lastRead.current>10000)void refresh().catch(error=>{setLoading(false);setConnection('offline');if(activeRef.current)setStatus((error as Error).message)})};
+  const run=()=>{if(activeRef.current&&document.visibilityState==='visible'&&Date.now()-lastRead.current>10000)void refresh().catch(error=>{setLoading(false);setConnection('offline');if(activeRef.current)setStatus((error as Error).message)})};
   run();
   const timer=window.setInterval(run,45_000);
   window.addEventListener('focus',run);window.addEventListener('online',run);document.addEventListener('visibilitychange',run);
@@ -263,14 +303,14 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
  }
  const bestPrice=(item:Item)=>item.quote?offerDescription(item.quote,false):feedback[item.id]||'Цена пока неизвестна';
  return <section id="shopping-app" className="shopping-page">
-  <header className="page-heading"><h1>Покупки</h1><span className="muted">{saving?'Сохраняю…':loading?'Обновляю…':connection==='offline'?'Локальная копия':'Синхронизировано'}</span></header>
+  <header className="page-heading"><h1>Покупки</h1><span className="muted">{saving?'Сохраняю…':loading?'Обновляю…':connection==='offline'?'Нет связи · только просмотр':'Синхронизировано'}</span></header>
   <div className="shopping-layout">
    <section className="panel shopping-add-panel">
     <form className="shopping-form" onSubmit={add}>
      <label>Что купить?<input name="name" value={name} onChange={event=>setName(event.target.value)} required maxLength={100} autoComplete="off" placeholder="Например, молоко 2пр 1 л"/></label>
-     <button type="submit" className="primary" disabled={saving||!name.trim()}>Добавить</button>
+     <button type="submit" className="primary" disabled={saving||connection==='offline'||!name.trim()}>Добавить</button>
     </form>
-    <p className="shopping-status" role="status">{status}</p>
+    <p className="shopping-status" role="status">{connection==='offline'?'Нет связи. Список доступен только для просмотра. ':''}{status}</p>
    </section>
    <section className="panel shopping-list">
     <div className="panel-heading"><h2>Список покупок</h2><span className="muted">{items.length?totals.checked+' из '+items.length+' куплено':''}</span></div>
@@ -282,7 +322,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
        <div className="shopping-row-main">
         <div className="shopping-item"><strong className="shopping-item-name">{item.displayName||item.name}</strong>{item.quote&&productSpecs(item.quote)&&<div className="shopping-product-specs">{productSpecs(item.quote)}</div>}<div className="muted">{decimal(item.qty/1000)}{item.autoUnit?'':' '+labels[item.unit]}{value?.packs?' · к покупке '+value.packs+' уп.':''}</div></div>
         <div className="shopping-subtotal">{value?money(value.cents):'—'}</div>
-        <div className="shopping-row-buttons"><button type="button" className="shopping-check" aria-pressed={item.checked} disabled={saving} onClick={()=>void toggle(item)}>{item.checked?'✓ Куплено':'Купил'}</button><button type="button" className="quiet danger" disabled={saving} onClick={()=>void remove(item)}>Удалить</button></div>
+        <div className="shopping-row-buttons"><button type="button" className="shopping-check" aria-pressed={item.checked} disabled={saving||connection==='offline'} onClick={()=>void toggle(item)}>{item.checked?'✓ Куплено':'Купил'}</button><button type="button" className="quiet danger" disabled={saving||connection==='offline'} onClick={()=>void remove(item)}>Удалить</button></div>
        </div>
        <div className="shopping-detail">{bestPrice(item)}{safeUrl&&<a className="shopping-source-link" href={url} target="_blank" rel="noopener noreferrer">Открыть товар ↗</a>}{item.quote?.difference&&<div className="shopping-price-note">Близкий вариант: {item.quote.difference}</div>}{item.quote&&!value&&<div className="shopping-price-note">Цена указана за другую единицу.</div>}</div>
        <button type="button" className="quiet shopping-edit-trigger" aria-expanded={editor?.id===item.id} onClick={()=>openEditor(item)}>Редактировать</button>
@@ -296,7 +336,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
          {editor.products.length>0&&<div className="shopping-options"><button type="button" className="shopping-selected-offer" onClick={()=>selectOffer(editor.products[0])}><strong>{conciseOffer(editor.products[0])}</strong><span>{money(editor.products[0].priceCents)+'/'+labels[editor.products[0].basis]}</span></button>{editor.products.length>1&&<details className="shopping-other-options"><summary>Другие варианты ({editor.products.length-1})</summary>{editor.products.slice(1).map((product,index)=><button type="button" className="shopping-option" key={product.source+':'+product.id+':'+index} onClick={()=>selectOffer(product)}><strong>{conciseOffer(product)}</strong><span>{money(product.priceCents)+'/'+labels[product.basis]}</span></button>)}</details>}</div>}
         </div>
         {editor.message&&<p className="shopping-status" role="status">{editor.message}</p>}
-        <div className="shopping-edit-buttons"><button type="submit" className="primary" disabled={saving}>Сохранить</button><button type="button" className="quiet" onClick={()=>{lookupId.current++;setEditor(null)}}>Отмена</button></div>
+        <div className="shopping-edit-buttons"><button type="submit" className="primary" disabled={saving||connection==='offline'}>Сохранить</button><button type="button" className="quiet" onClick={()=>{lookupId.current++;setEditor(null)}}>Отмена</button></div>
        </form>}
       </article>
      })}
@@ -306,7 +346,7 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
    </section>
    <aside className="shopping-cart" aria-label="Корзина">
     <section className="panel shopping-summary"><h2>Вся корзина</h2><output>{!hasSnapshot?'—':!items.length||items.length>totals.unpriced?money(totals.all):'—'}</output><p className="muted">{totals.unpriced?'Позиций без цены: '+totals.unpriced+' · без доставки':'По позициям с ценой · без доставки'}</p><div className="fact"><span>Осталось купить</span><b>{!hasSnapshot?'—':totals.remaining?(totals.remaining>totals.leftUnpriced?money(totals.left):'—'):'0,00 BYN'}</b></div><p className="hint">Цены из каталогов Минска. Источник и дата указаны у товара.</p></section>
-    <button type="button" className="shopping-clear" disabled={!items.length||saving} onClick={()=>void clear()}>Очистить корзину</button>
+    <button type="button" className="shopping-clear" disabled={!items.length||saving||connection==='offline'} onClick={()=>void clear()}>Очистить корзину</button>
    </aside>
   </div>
  </section>;

@@ -116,7 +116,7 @@ export default function AppearanceEditor(){
    <div><h2>Оформление</h2><p className="hint">Изменения применяются сразу и синхронизируются между ПК и телефоном.</p><small className="appearance-sync-status" role="status">{syncStatus}</small></div>
    <button type="button" className="secondary mini" onClick={()=>updateValue({...DEFAULT})}>Сбросить</button>
   </header>
-  <div className="appearance-section-title"><div><b>Тема</b><span>Пять спокойных цветовых схем</span></div></div>
+  <div className="appearance-section-title"><div><b>Тема</b><span>{THEMES.length} готовых цветовых схем</span></div></div>
   <div className="appearance-theme-grid">{THEMES.map(theme=><button type="button" key={theme.id} className={activeTheme===theme.id?'appearance-theme selected':'appearance-theme'} aria-pressed={activeTheme===theme.id} onClick={()=>updateValue({...value,...theme.value})}><span className="appearance-theme-swatches">{[theme.value.canvasColor,theme.value.panelColor,theme.value.accentColor,theme.value.textColor].map((color,i)=><i key={i} style={{background:color}}/>)}</span><b>{theme.name}</b><small>{theme.description}</small></button>)}</div>
   <div className="appearance-section-title"><div><b>Фон</b><span>Ненавязчивый фон без декоративного шума</span></div></div>
   <div className="appearance-background-grid">{BACKGROUNDS.map(background=><button type="button" key={background.id} className={activeBackground===background.id?'appearance-background selected':'appearance-background'} aria-pressed={activeBackground===background.id} onClick={()=>change('backgroundImage',background.css)}><span style={{background:background.css||value.canvasColor}}/><b>{background.name}</b></button>)}</div>
