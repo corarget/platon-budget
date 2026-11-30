@@ -103,6 +103,7 @@ assert.match(worker,/\/api\/appearance/);
 assert.match(build,/cssCodeSplit:\s*true/);
 assert.match(build,/frontend\.output\.find/);
 assert.match(serviceWorker,/cache\.put\(request,response\.clone\(\)\)/);
+assert.match(serviceWorker,/brand-mark\.svg\?v=4/);
 assert.match(main,/appearance-core/);
 assert.doesNotMatch(main,/AppearanceEditor/);
 
