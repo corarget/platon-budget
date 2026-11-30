@@ -105,7 +105,7 @@ try{
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#17282c');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
 
-   await visible.getByRole('button',{name:'План и ожидаемое окно'}).click();
+   await visible.locator('summary').filter({hasText:'План и ожидаемое окно'}).click();
    const salaryInput=visible.getByRole('spinbutton',{name:'Плановая зарплата, BYN'});
    await salaryInput.fill('1100');
    budgetRevision=2;budgetSalary=1200;
@@ -115,7 +115,7 @@ try{
    await visible.getByRole('button',{name:'Загрузить актуальные значения'}).click();
    assert.equal(await salaryInput.inputValue(),'1200','Salary plan must reload the latest remote value');
 
-   await visible.getByRole('button',{name:'Деньги до первой зарплаты'}).click();
+   await visible.locator('summary').filter({hasText:'Деньги до первой зарплаты'}).click();
    const openingInput=visible.getByRole('spinbutton',{name:'Сумма, BYN'});
    await openingInput.fill('50');
    budgetRevision=3;budgetCash={openingDate:date,openingBalance:80,incomes:[]};
