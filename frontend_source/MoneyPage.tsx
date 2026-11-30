@@ -63,3 +63,5 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
 
 </>;
 }
+
+export default Money;
