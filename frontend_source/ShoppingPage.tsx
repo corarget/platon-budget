@@ -14,8 +14,8 @@ type Editor={id:string;name:string;amount:string;unit:Unit;price:string;quote:Pr
 const CACHE_KEY='platon.shopping.v1';
 const labels:{[key:string]:string}={pack:'шт./уп.',kg:'кг',l:'л'};
 const storeNames:{[key:string]:string}={edostavka:'Е-доставка',green:'Green',sosedi:'Соседи'};
-function readCache():Item[]{
- try{const value=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return Array.isArray(value?.items)?value.items:[]}catch{return []}
+function readCache():Item[]|null{
+ try{const value=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return Array.isArray(value?.items)?value.items:null}catch{return null}
 }
 function money(cents:number){return (cents/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' BYN'}
 function decimal(value:number){return String(value).replace('.',',')}
@@ -93,17 +93,16 @@ function emitError(error:unknown,retry?:()=>void){
 }
 
 export default function ShoppingPage({active=true}:{active?:boolean}){
- const [items,setItems]=useState<Item[]>(readCache);
+ const [cached]=useState(readCache),[items,setItems]=useState<Item[]>(cached??[]),[hasSnapshot,setHasSnapshot]=useState(cached!==null);
  const [name,setName]=useState('');
  const [status,setStatus]=useState('');
- const [loading,setLoading]=useState(true);
+ const [loading,setLoading]=useState(cached===null);
  const [connection,setConnection]=useState<'online'|'offline'>('online');
  const [saving,setSaving]=useState(false);
  const [editor,setEditor]=useState<Editor|null>(null);
  const [feedback,setFeedback]=useState<Record<string,string>>({});
  const [suggestions,setSuggestions]=useState<Record<string,SearchResult>>({});
  const itemsRef=useRef(items),refreshing=useRef<Promise<Item[]>|null>(null),attempted=useRef(new Map<string,number>()),lookingUp=useRef(new Set<string>()),lookupId=useRef(0);
- useEffect(()=>{itemsRef.current=items;try{localStorage.setItem(CACHE_KEY,JSON.stringify({items,updatedAt:Date.now()}))}catch{}},[items]);
  const readSequence=useRef(0),appliedSequence=useRef(0),lastRead=useRef(0),lastItems=useRef(JSON.stringify(items));
  const load=useCallback(async()=>{
   const sequence=++readSequence.current;
@@ -112,7 +111,8 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
   appliedSequence.current=sequence;lastRead.current=Date.now();
   const signature=JSON.stringify(result.items);
   if(signature!==lastItems.current){lastItems.current=signature;itemsRef.current=result.items;setItems(result.items)}
-  setLoading(false);setConnection('online');setStatus('');
+  try{localStorage.setItem(CACHE_KEY,JSON.stringify({items:itemsRef.current,updatedAt:Date.now()}))}catch{}
+  setHasSnapshot(true);setLoading(false);setConnection('online');setStatus('');
   return itemsRef.current;
  },[]);
  const change=useCallback(async(body:Record<string,unknown>)=>{
@@ -302,10 +302,10 @@ export default function ShoppingPage({active=true}:{active?:boolean}){
      })}
     </div>
     {loading&&!items.length&&<p className="hint">Загружаю список…</p>}
-    {!loading&&!items.length&&<p className="hint">Пока пусто. Добавь первый продукт.</p>}
+    {!loading&&!items.length&&<p className="hint">{hasSnapshot?'Пока пусто. Добавь первый продукт.':'Список пока недоступен. Проверь соединение.'}</p>}
    </section>
    <aside className="shopping-cart" aria-label="Корзина">
-    <section className="panel shopping-summary"><h2>Вся корзина</h2><output>{loading&&!items.length?'—':!items.length||items.length>totals.unpriced?money(totals.all):'—'}</output><p className="muted">{totals.unpriced?'Позиций без цены: '+totals.unpriced+' · без доставки':'По позициям с ценой · без доставки'}</p><div className="fact"><span>Осталось купить</span><b>{loading&&!items.length?'—':totals.remaining?(totals.remaining>totals.leftUnpriced?money(totals.left):'—'):'0,00 BYN'}</b></div><p className="hint">Цены из каталогов Минска. Источник и дата указаны у товара.</p></section>
+    <section className="panel shopping-summary"><h2>Вся корзина</h2><output>{!hasSnapshot?'—':!items.length||items.length>totals.unpriced?money(totals.all):'—'}</output><p className="muted">{totals.unpriced?'Позиций без цены: '+totals.unpriced+' · без доставки':'По позициям с ценой · без доставки'}</p><div className="fact"><span>Осталось купить</span><b>{!hasSnapshot?'—':totals.remaining?(totals.remaining>totals.leftUnpriced?money(totals.left):'—'):'0,00 BYN'}</b></div><p className="hint">Цены из каталогов Минска. Источник и дата указаны у товара.</p></section>
     <button type="button" className="shopping-clear" disabled={!items.length||saving} onClick={()=>void clear()}>Очистить корзину</button>
    </aside>
   </div>

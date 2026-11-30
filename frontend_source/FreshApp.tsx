@@ -15,7 +15,7 @@ function routePage(){
  return location.hash==='#money'?'money':location.hash==='#settings'?'settings':'hours';
 }
 export default function FreshApp(){
- const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[page,setPage]=useState(routePage),[settingsLoaded,setSettingsLoaded]=useState(()=>routePage()==='settings'),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[budgetLoading,setBudgetLoading]=useState(true),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs),[notice,setNotice]=useState<{message:string,type:'success'|'error'|'info',onAction?:()=>void,actionLabel?:string}|null>(null);
+ const [cached]=useState<any>(()=>readPreference('budgetSnapshot',null)),[page,setPage]=useState(routePage),[settingsLoaded,setSettingsLoaded]=useState(()=>routePage()==='settings'),[data,setData]=useState<Data|null>(cached?.data||null),[busy,setBusy]=useState(false),[budgetLoading,setBudgetLoading]=useState(!cached?.data),[stamp,setStamp]=useState(cached?.stamp||''),[jobs,setJobs]=useState<ExpenseJob[]>(expenseJobs),[notice,setNotice]=useState<{message:string,type:'success'|'error'|'info',onAction?:()=>void,actionLabel?:string}|null>(null);
  const currentPage=useRef(page),scrollPositions=useRef<Record<string,number>>({});
  const dataRef=useRef<Data|null>(data);
  const switchPage=(next:ReturnType<typeof routePage>)=>{
