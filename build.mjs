@@ -121,7 +121,7 @@ const serviceWorkerSource = serviceWorkerTemplate.replaceAll("__PLATON_VERSION__
   .replace(/const VERSION='[^']*'/, "const VERSION='platon-everyday-" + serviceWorkerVersion + "'");
 await writeFile(
   new URL("src/sw-data.generated.mjs", root),
-  `export const serviceWorkerSource = ${JSON.stringify(serviceWorkerSource)};\\n`,
+  `export const serviceWorkerSource = ${JSON.stringify(serviceWorkerSource)};\n`,
 );
 
 const build = await rolldown({
