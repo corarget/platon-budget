@@ -24,7 +24,7 @@ assert.match(appearanceCore,/appearance\.v2/);
 assert.match(appearanceCore,/appearance\.violet/);
 assert.match(appearanceCore,/const THEMES/);
 const themeDefinitions=appearanceCore.slice(appearanceCore.indexOf('const THEMES'),appearanceCore.indexOf('const BACKGROUNDS'));
-assert.equal((themeDefinitions.match(/\{id:/g)||[]).length,10);
+assert.equal((themeDefinitions.match(/\{id:'[^']+'/g)||[]).length,10);
 for(const id of ['linen','sage','ocean','terracotta','mocca'])assert.match(appearanceCore,new RegExp("id:'"+id+"'"));
 assert.match(appearance,/THEMES.length/);
 assert.ok(desk.includes('font-family: "Inter"'));
