@@ -2,7 +2,7 @@ export type ParsedProductLine={name:string;value?:number;unit?:'pack'|'kg'|'l'};
 const explicitCount=/(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*(?:шт(?:ук[аи]?)?|уп(?:ак(?:ов(?:ка|ки|ок|ку))?)?|пачк[аиу]|пачек|бутылк[аиу]|бутылок)\.?(?![\p{L}\d])/iu;
 const trailingMultiplier=/[×хx*]\s*(\d+)(?:\s*(?:шт(?:ук[аи]?)?|уп(?:ак(?:ов(?:ка|ки|ок|ку))?)?|пачк[аиу]|пачек|бутылк[аиу]|бутылок)\.?)?$/iu;
 const packageMultiplier=/(?<![\p{L}\d.,])(\d+)\s*[×хx*]\s*(?=\d+(?:[.,]\d{1,3})?\s*(?:кг|килограмм(?:а|ов)?|г(?:р(?:амм(?:а|ов)?)?)?|мл|миллилитр(?:а|ов)?|л(?:итр(?:а|ов)?)?)(?![\p{L}\d]))/iu;
-const measuredAmount=/(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*(кг|килограмм(?:а|ов)?|г(?:р(?:амм(?:а|ов)?)?)?|мл|миллилитр(?:а|ов)?|л(?:итр(?:а|ов)?)?)\.?(?![\p{L}\d])/iu;
+export const measuredAmount=/(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*(кг|килограмм(?:а|ов)?|г(?:р(?:амм(?:а|ов)?)?)?|мл|миллилитр(?:а|ов)?|л(?:итр(?:а|ов)?)?)\.?(?![\p{L}\d])/iu;
 export function parseProductLine(text:string,packageSize?:string):ParsedProductLine{
  const packages=text.match(trailingMultiplier)??text.match(packageMultiplier)??text.match(explicitCount);
  const count=packages??text.match(/(?<![№#])\s+(\d+)$/u);
