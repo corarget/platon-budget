@@ -37,7 +37,7 @@ function relativeLuminance(hex){const v=hex.slice(1);return .2126*linear(v.slice
 function contrast(a,b){const values=[relativeLuminance(a),relativeLuminance(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05)}
 for(const line of themeLines){
  const id=line.match(/\{id:'([^']+)'/)[1];
- const value=line.includes('value:DEFAULT')?defaultTheme:line.slice(line.indexOf('value:{')+7,line.lastIndexOf('}'));
+ const value=line.includes('canvasColor:DEFAULT.canvasColor')?defaultTheme:line.slice(line.indexOf('value:{')+7,line.lastIndexOf('}'));
  const color=key=>value.match(new RegExp(key+":'(#(?:[0-9a-fA-F]{6}))'"))[1];
  const canvas=color('canvasColor'),panel=color('panelColor'),ink=color('textColor'),muted=color('mutedColor'),accent=color('accentColor');
  const buttonInk=relativeLuminance(accent)>.18?'#20231f':'#f2f1eb';
