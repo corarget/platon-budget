@@ -134,7 +134,7 @@ try{
    await visible.locator('.appearance-theme').first().waitFor();
    assert.equal(await visible.locator('.appearance-theme').count(),10,'All ten theme presets must render');
    await visible.getByRole('button',{name:/Лён/}).click();
-   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#e8e1d5');
+   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#d8c8ab');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
    await visible.getByRole('button',{name:/Океан/}).click();
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#17282c');
