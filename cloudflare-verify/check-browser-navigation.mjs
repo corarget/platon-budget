@@ -55,7 +55,7 @@ try{
      if(hourConflict){hourConflict=false;await route.fulfill({status:409,json:{error:'Исходная строка уже изменена. Загрузи актуальные данные.'}});return}
      hourRow={...hourRow,end:payload.end};
     }else if(offlineHoursRead){
-     await route.fulfill({headers:{'X-Platon-Offline':'1'},json:{...hours,data:{...hours.data,entries:[hourRow]}}});return;
+     await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Свежие данные недоступны.'})});return;
     }else await delay(1100);
     await route.fulfill({json:{...hours,saved:editing,data:{...hours.data,editAllEnabled:true,editReceiptsEnabled:true,allowedTypes:['Документы'],entries:[hourRow]}}});
    });
