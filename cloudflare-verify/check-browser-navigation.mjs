@@ -30,7 +30,7 @@ try{
    const mobile=viewport.width<=650;
    const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile,reducedMotion:reducedMotion?'reduce':'no-preference'});
    const page=await context.newPage(),errors=[];
-   let hourRow={date,start:'09:00',end:'10:00',category:'Документы',sourceRow:12},hourPosts=0,hourConflict=false;
+   let hourRow={date,start:'09:00',end:'10:00',category:'Документы',sourceRow:12},hourPosts=0,hourConflict=false,offlineHoursRead=false;
    let shoppingItems=[...initialItems],shoppingReadFailures=0;
    page.on('pageerror',error=>errors.push(error.message));
    await page.addInitScript(()=>{
@@ -54,6 +54,8 @@ try{
      hourPosts++;
      if(hourConflict){hourConflict=false;await route.fulfill({status:409,json:{error:'Исходная строка уже изменена. Загрузи актуальные данные.'}});return}
      hourRow={...hourRow,end:payload.end};
+    }else if(offlineHoursRead){
+     await route.fulfill({headers:{'X-Platon-Offline':'1'},json:{...hours,data:{...hours.data,entries:[hourRow]}}});return;
     }else await delay(1100);
     await route.fulfill({json:{...hours,saved:editing,data:{...hours.data,editAllEnabled:true,editReceiptsEnabled:true,allowedTypes:['Документы'],entries:[hourRow]}}});
    });
@@ -196,6 +198,11 @@ try{
     hourConflict=true;
     await visible.getByRole('button',{name:'Сохранить изменения'}).click();
     await visible.getByRole('button',{name:'Загрузить актуальные данные'}).waitFor();
+    offlineHoursRead=true;
+    await visible.getByRole('button',{name:'Загрузить актуальные данные'}).click();
+    await visible.getByText(/Свежие данные недоступны/).waitFor();
+    assert.equal(await visible.locator('.outbox-row.failed').count(),1);
+    offlineHoursRead=false;
     await visible.getByRole('button',{name:'Загрузить актуальные данные'}).click();
     await page.getByText('Данные обновлены. Открой запись и внеси изменения заново.',{exact:true}).first().waitFor();
     assert.equal(await visible.getByRole('button',{name:'Изменить запись 09:00–10:45, Документы',exact:true}).count(),1);
