@@ -136,7 +136,12 @@ try{
    await visible.getByRole('button',{name:/Лён/}).click();
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#d8c8ab');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+   const customBackground=visible.getByRole('textbox',{name:'Ссылка на изображение'});
+   await customBackground.fill('https://example.com/background.jpg');
    await visible.getByRole('button',{name:/Океан/}).click();
+   assert.equal(await customBackground.inputValue(),'https://example.com/background.jpg','Choosing a theme must preserve the custom background');
+   assert.equal(await visible.getByRole('button',{name:/Океан/}).getAttribute('aria-pressed'),'true');
+   assert.equal(await visible.getByRole('button',{name:/Лён/}).evaluate(button=>getComputedStyle(button).backgroundColor),'rgb(230, 216, 189)','Theme cards must preview their own palette');
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#17282c');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
 
