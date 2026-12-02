@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {resolve,extname} from 'node:path';
+import {resolve,extname,sep} from 'node:path';
 import {chromium,webkit} from 'playwright';
 
 const root=resolve('cloudflare-worker-ready/.cloudflare/output/v1/workers/default/assets');
@@ -10,7 +10,7 @@ const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  const target=['/','/shopping','/shopping/','/index.html'].includes(path)?'/index.html':path;
  const file=resolve(root,'.'+target);
- if(!file.startsWith(root+'/')){res.writeHead(403);res.end();return}
+ if(!file.startsWith(root+sep)){res.writeHead(403);res.end();return}
  try{const body=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream'});res.end(body)}
  catch{res.writeHead(404);res.end()}
 });
@@ -30,6 +30,7 @@ try{
    const mobile=viewport.width<=650;
    const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile,reducedMotion:reducedMotion?'reduce':'no-preference'});
    const page=await context.newPage(),errors=[];
+   let hourRow={date,start:'09:00',end:'10:00',category:'Документы',sourceRow:12},hourPosts=0;
    let shoppingItems=[...initialItems],shoppingReadFailures=0;
    page.on('pageerror',error=>errors.push(error.message));
    await page.addInitScript(()=>{
@@ -42,7 +43,19 @@ try{
     await page.evaluate(()=>{window.__budgetResolved=true}).catch(()=>{});
     await route.fulfill({json:budgetResponse()});
    });
-   await page.route('**/hours.ashx*',async route=>{await delay(1100);await route.fulfill({json:hours})});
+   await page.route('**/hours.ashx*',async route=>{
+    const editing=route.request().method()==='POST';
+    if(editing){
+     const payload=route.request().postDataJSON();
+     assert.equal(payload.action,'edit');
+     assert.equal(payload.originalRow,'12');
+     assert.equal(payload.originalEnd,hourRow.end);
+     assert.match(payload.operationId,/^[A-Za-z0-9_-]{10,100}$/);
+     hourPosts++;
+     hourRow={...hourRow,end:payload.end};
+    }else await delay(1100);
+    await route.fulfill({json:{...hours,saved:editing,data:{...hours.data,editAllEnabled:true,editReceiptsEnabled:true,allowedTypes:['Документы'],entries:[hourRow]}}});
+   });
    await page.route('**/api/shopping',async route=>{
     if(route.request().method()==='POST'){
      const body=JSON.parse(route.request().postData()||'{}');
@@ -87,6 +100,12 @@ try{
    await nav.getByRole('link',{name:'Время',exact:true}).click();
    await visible.getByRole('heading',{name:'Рабочее время',exact:true}).waitFor();
    await visible.getByRole('button',{name:'Все записи',exact:true}).click();
+   await visible.getByRole('button',{name:'Изменить',exact:true}).click();
+   await visible.getByRole('textbox',{name:'Конец работы'}).fill('10:45');
+   await visible.getByRole('button',{name:'Сохранить изменения'}).click();
+   await visible.getByText('09:00–10:45',{exact:true}).waitFor();
+   assert.equal(hourPosts,1);
+
    await nav.getByRole('link',{name:'Время',exact:true}).click();
    assert.equal(await visible.getByRole('button',{name:'Все записи',exact:true}).getAttribute('aria-pressed'),'true');
    await nav.getByRole('link',{name:'Покупки',exact:true}).click();

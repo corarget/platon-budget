@@ -72,7 +72,8 @@ function currentHours(sheet) {
   data.typeCreationEnabled = true;
   data.editAllEnabled = true;
   data.startEntryEnabled = true;
-  data.scriptVersion = '2026-11-25-v12-sheet-edits';
+  data.editReceiptsEnabled = true;
+  data.scriptVersion = '2026-12-02-v13-edit-receipts';
   return data;
 }
 function ensureTypeValidation(sheet,row,book,category){
@@ -95,21 +96,21 @@ function editedValuesMatch(display, body, values) {
   return rowMatches(display,{originalDate:body.date,originalStart:body.start,originalEnd:body.end,originalCategory:body.category}) &&
     durationMinutes(display[3])===(values.unfinished?null:values.duration);
 }
-function findEditRow(sheet, body, stored) {
-  const last = Math.max(2, sheet.getLastRow());
-  const originalRow=Number(body.originalRow);
-  if(Number.isInteger(originalRow)&&originalRow>=1&&originalRow<=last){
-    const candidate=sheet.getRange(originalRow,4,1,5).getDisplayValues()[0];
-    if(rowMatches(candidate,body))return originalRow;
-  }
-  if (stored && stored.row >= 1 && stored.row <= last) {
-    const candidate = sheet.getRange(stored.row,4,1,5).getDisplayValues()[0];
-    if (rowMatches(candidate, body)) return stored.row;
-  }
-  const rows = sheet.getRange(1,4,last,5).getDisplayValues(), matches=[];
-  rows.forEach((row,index)=>{ if(rowMatches(row,body)) matches.push(index+1); });
-  if (matches.length !== 1) throw new Error(matches.length ? 'Найдено несколько одинаковых строк. Исправь эту запись в таблице.' : 'Исходная строка уже изменена или удалена. Обнови данные.');
+function matchingHourRows(sheet, matches) {
+  const last = sheet.getLastRow();
+  if (!last) return [];
+  return sheet.getRange(1,4,last,5).getDisplayValues().flatMap((row,index)=>matches(row)?[index+1]:[]);
+}
+function hourConflict(message) {
+  return Object.assign(new Error(message), {code:'hours_conflict'});
+}
+function findEditRow(sheet, body) {
+  const matches = matchingHourRows(sheet, row=>rowMatches(row,body));
+  if (matches.length !== 1) throw hourConflict(matches.length ? 'Найдено несколько одинаковых строк. Уточни нужную запись в таблице.' : 'Исходная строка уже изменена или удалена. Обнови данные и открой её снова.');
   return matches[0];
+}
+function editSignature(body) {
+  return JSON.stringify([body.requestId,body.originalDate,body.originalStart,body.originalEnd,body.originalCategory,body.date,body.start,body.end,body.category]);
 }
 function updateMonthTotal(sheet, row) {
   const names=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -174,7 +175,8 @@ function doPost(e) {
     }
     const finishOnly=body.mode==='edit'&&body.originalEnd===''&&Boolean(body.end)&&
       body.date===body.originalDate&&body.start===body.originalStart&&body.category===body.originalCategory;
-    const values=validateEntry(body,allowedTypes(book),finishOnly);
+    const preserveType=body.mode==='edit'&&body.category===body.originalCategory;
+    const values=validateEntry(body,allowedTypes(book),preserveType);
     lock=LockService.getScriptLock();lock.waitLock(20000);
     const properties=PropertiesService.getScriptProperties(),receiptKey='hours-request:'+body.requestId;
     const storedText=properties.getProperty(receiptKey), editMode=body.mode==='edit';
@@ -182,18 +184,43 @@ function doPost(e) {
       if(!/^2026-\d{2}-\d{2}$/.test(body.originalDate||'') || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(body.originalStart||'') || (body.originalEnd!=='' && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(body.originalEnd||'')))throw new Error('Не удалось проверить исходную запись');
       if(body.date.slice(0,7)!==body.originalDate.slice(0,7))throw new Error('Перенос между месяцами пока недоступен. Удали строку в таблице и создай новую.');
       const stored=storedText?JSON.parse(storedText):null;
-      const sameReceipt=stored&&['date','start','end','category'].every(key=>stored[key]===body[key]);
-      if(sameReceipt&&stored.row<=sheet.getLastRow()&&editedValuesMatch(sheet.getRange(stored.row,4,1,5).getDisplayValues()[0],body,values))
-        return reply({...currentHours(sheet),saved:true,edited:true,duplicate:true,row:stored.row});
-      const row=findEditRow(sheet,body,stored);
+      const operationId=body.operationId;
+      if(operationId!==undefined&&(typeof operationId!=='string'||!/^[A-Za-z0-9_-]{10,100}$/.test(operationId)))throw new Error('Некорректный идентификатор правки');
+      const operationKey=operationId?'hours-edit:'+operationId:null;
+      const signature=operationKey?editSignature(body):null;
+      const operation=operationKey?JSON.parse(properties.getProperty(operationKey)||'null'):null;
+      const confirm=(row,duplicate=false)=>reply({...currentHours(sheet),saved:true,edited:true,duplicate,row});
+      if(operation&&operation.signature!==signature)throw hourConflict('Идентификатор правки уже использован для других значений.');
+      if(operation?.done)return confirm(operation.row,true);
+      if(!operationKey&&stored&&['date','start','end','category'].every(key=>stored[key]===body[key])&&
+         matchingHourRows(sheet,display=>editedValuesMatch(display,body,values)).length===1)return confirm(stored.row,true);
+      let row;
+      if(operation){
+        const originals=matchingHourRows(sheet,display=>rowMatches(display,body));
+        const edited=matchingHourRows(sheet,display=>editedValuesMatch(display,body,values));
+        if(!originals.length&&edited.length===1&&edited[0]===operation.row){
+          updateMonthTotal(sheet,operation.row);SpreadsheetApp.flush();
+          properties.setProperty(operationKey,JSON.stringify({...operation,done:true}));
+          return confirm(operation.row,true);
+        }
+        if(originals.length!==1||originals[0]!==operation.row||edited.length)throw hourConflict('Результат предыдущей попытки не удалось однозначно проверить. Открой актуальную запись в таблице.');
+        row=operation.row;
+      }else{
+        row=findEditRow(sheet,body);
+        if(operationKey)properties.setProperty(operationKey,JSON.stringify({signature,row,at:Date.now(),done:false}));
+      }
       const formula=values.unfinished?'':values.end>=values.start?'=F'+row+'-E'+row:'=MOD(F'+row+'-E'+row+',1)';
       if(finishOnly){
         sheet.getRange(row,6,1,2).setValues([[values.end,formula]]);
         sheet.getRange(row,6).setNumberFormat('hh:mm');
         sheet.getRange(row,7).setNumberFormat('h":"mm');
       }else{
-        ensureTypeValidation(sheet,row,book,body.category);
-        sheet.getRange(row,4,1,5).setValues([[values.serial,values.start,values.end,formula,body.category]]);
+        const cells=[values.serial,values.start,values.end,formula];
+        if(!preserveType){ensureTypeValidation(sheet,row,book,body.category);cells.push(body.category);}
+        sheet.getRange(row,4,1,cells.length).setValues([cells]);
+        sheet.getRange(row,4).setNumberFormat('dd"."mm"."yyyy');
+        sheet.getRange(row,5,1,2).setNumberFormat('hh:mm');
+        sheet.getRange(row,7).setNumberFormat('h":"mm');
       }
       updateMonthTotal(sheet,row);SpreadsheetApp.flush();
       const verified=sheet.getRange(row,4,1,5).getDisplayValues()[0];
@@ -201,7 +228,14 @@ function doPost(e) {
       properties.setProperty(receiptKey,JSON.stringify({row,at:Date.now(),date:body.date,start:body.start,end:body.end,category:body.category}));
       CacheService.getScriptCache().remove('hours-summary-v5');
       CacheService.getScriptCache().remove('hours-summary-v8');
-      return reply({...currentHours(sheet),saved:true,edited:true,row});
+      if(operationKey){
+        properties.setProperty(operationKey,JSON.stringify({signature,row,at:Date.now(),done:true}));
+        const expired=Date.now()-30*86400000;
+        Object.entries(properties.getProperties()).filter(([key])=>key.startsWith('hours-edit:')).forEach(([key,value])=>{
+          if(JSON.parse(value).at<expired)properties.deleteProperty(key);
+        });
+      }
+      return confirm(row);
     }
     if(storedText)return reply({...currentHours(sheet),saved:true,duplicate:true});
     const rows=sheet.getRange(1,2,Math.max(2,sheet.getLastRow()),7).getDisplayValues();
@@ -249,6 +283,6 @@ function doPost(e) {
     CacheService.getScriptCache().remove('hours-summary-v5');
     CacheService.getScriptCache().remove('hours-summary-v8');
     return reply({...currentHours(sheet),saved:true,row});
-  } catch(error) {return reply({error:String(error.message||error)});}
+  } catch(error) {return reply({error:String(error.message||error),code:error.code});}
   finally {if(lock)lock.releaseLock();}
 }

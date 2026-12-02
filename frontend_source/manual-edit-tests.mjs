@@ -1,5 +1,5 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
-const context={};vm.createContext(context);vm.runInContext(fs.readFileSync('../google-script/Code.gs','utf8'),context);
+const context={PropertiesService:{getScriptProperties:()=>({getProperty:()=>null})}};vm.createContext(context);vm.runInContext(fs.readFileSync('../google-script/Code.gs','utf8'),context);
 const original=['18.11.2026','12:01','12:55','0:54',"Andrei's Tasks"],other=['18.11.2026','14:00','15:00','1:00','Communication'];
 let rows=[['Header','','','',''],original.slice(),other.slice()];
 const sheet={getLastRow:()=>rows.length,getRange:(row,col,count)=>({getDisplayValues:()=>rows.slice(row-1,row-1+count)})};
@@ -8,6 +8,6 @@ assert.equal(context.findEditRow(sheet,body,null),2);
 rows.unshift(['Inserted','','','','']);assert.equal(context.findEditRow(sheet,body,null),3);
 rows[2][4]='Edited in sheet';assert.throws(()=>context.findEditRow(sheet,body,null),/изменена или удалена/);
 rows=[original.slice(),original.slice()];assert.throws(()=>context.findEditRow(sheet,{...body,originalRow:''},null),/несколько/);
-assert.equal(context.findEditRow(sheet,{...body,originalRow:'2'},null),2);
+assert.throws(()=>context.findEditRow(sheet,{...body,originalRow:'2'}),{code:'hours_conflict'});
 rows=[];assert.throws(()=>context.findEditRow(sheet,body,null),/изменена или удалена/);
 console.log('PASS: manual edit without receipt, moved row, external changes, duplicates and deletion.');

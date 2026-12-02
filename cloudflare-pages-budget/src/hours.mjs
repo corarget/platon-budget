@@ -32,7 +32,7 @@ async function googleRequest(url, payload = null) {
     }
 
     const result = JSON.parse(await readText(response, 3_000_000));
-    if (payload && typeof result?.error === "string") throw new HttpError(400, result.error);
+    if (payload && typeof result?.error === "string") throw new HttpError(result.code === "hours_conflict" ? 409 : 400, result.error);
     if (result?.schemaVersion === 1 && Array.isArray(result.months) && !result.error) return result;
     break;
   }
@@ -89,7 +89,14 @@ export async function handleHours(request, env) {
     return unsealToken(settings.google_token, previousKey);
   });
   if (action !== "entry") payload.mode = action;
+  if (action === "edit") {
+    const capabilities = await googleRequest(url);
+    if (!capabilities.editAllEnabled || (payload.operationId && !capabilities.editReceiptsEnabled)) {
+      throw new HttpError(503, "Для правки часов требуется обновить подключённый Apps Script. Запись сохранена для повтора.");
+    }
+  }
   const data = await googleRequest(url, payload);
+  if (action === "edit" && data.edited !== true) throw new HttpError(502, "Apps Script не подтвердил правку строки.");
   if (!data.saved) throw new HttpError(400, "Apps Script не подтвердил запись.");
 
   // Google is authoritative. A journal failure must not turn a saved row into a retry.
