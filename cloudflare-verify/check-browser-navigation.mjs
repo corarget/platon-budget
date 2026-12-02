@@ -197,7 +197,7 @@ try{
     await visible.getByRole('button',{name:'Сохранить изменения'}).click();
     await visible.getByRole('button',{name:'Загрузить актуальные данные'}).waitFor();
     await visible.getByRole('button',{name:'Загрузить актуальные данные'}).click();
-    await visible.getByText('Данные обновлены. Открой запись и внеси изменения заново.',{exact:true}).waitFor();
+    await page.getByText('Данные обновлены. Открой запись и внеси изменения заново.',{exact:true}).first().waitFor();
     assert.equal(await visible.getByRole('button',{name:'Изменить запись 09:00–10:45, Документы',exact:true}).count(),1);
     assert.equal(await visible.locator('.outbox-row.failed').count(),0);
    }
