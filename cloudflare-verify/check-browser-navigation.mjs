@@ -105,7 +105,10 @@ try{
    await editButton.press('Enter');
    const startField=visible.getByRole('textbox',{name:'Начало работы'});
    assert.equal(await startField.evaluate(field=>field===document.activeElement),true);
-   await startField.press('Escape');
+   await startField.press('Tab');
+   const endField=visible.getByRole('textbox',{name:'Конец работы'});
+   assert.equal(await endField.evaluate(field=>field===document.activeElement),true);
+   await endField.press('Escape');
    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Изменить запись 09:00–10:00, Документы');
    assert.equal(await editButton.getAttribute('aria-expanded'),'false');
    await editButton.click();
