@@ -128,20 +128,32 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
    return {...r,requestId:r.requestId||newTransactionId()};
   }
   return r.requestId?r:null};
+ const editTrigger=useRef<HTMLButtonElement|null>(null);
+ const editForm=useRef<HTMLFormElement|null>(null);
+ useLayoutEffect(()=>{
+  if(editedRowKey)editForm.current?.querySelector<HTMLInputElement>('input[aria-label="Начало работы"]')?.focus();
+ },[editedRowKey]);
+ function cancelEdit(){
+  const trigger=editTrigger.current;
+  stopEdit();
+  requestAnimationFrame(()=>{if(trigger?.isConnected)trigger.focus();else document.getElementById('hour-form')?.querySelector<HTMLInputElement>('input[aria-label="Начало работы"]')?.focus()});
+ }
  function stopEdit(){
+  editTrigger.current=null;
   if(beforeEdit.current)setDraft(beforeEdit.current);
   beforeEdit.current=null;setEditing(null);setEditedRowKey('');setError('');setNote('');
  }
- function editRow(r:Row,key:string){
+ function editRow(r:Row,key:string,trigger:HTMLButtonElement){
+  editTrigger.current=trigger;
   if(!beforeEdit.current)beforeEdit.current=draft;
   setEditing(r);setEditedRowKey(key);setDraft(r);setError('');setNote('');
-  if(view==='today')requestAnimationFrame(()=>document.getElementById('hour-form')?.scrollIntoView({behavior:'smooth',block:'nearest'}));
+
  }
  function changeView(next:string){stopEdit();setView(next)}
  const clockMinutes=(s:string)=>{const v=normalizeTime(s);return v?+v.slice(0,2)*60+(+v.slice(3)):null},startValue=clockMinutes(draft.start),endValue=clockMinutes(draft.end),preview=startValue!==null&&endValue!==null?(endValue-startValue+1440)%1440:0,unfinishedRow=all.find(r=>!r.end&&r.start&&!jobs.some(j=>j.original&&sameStart(j.original,r)));
  const payout=payoutWindow(budget||{months:{},transactions:[]},selected||today().slice(0,7));
  const now=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Minsk',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
- const hourForm=<form className="hour-form" aria-label={editing?'Редактирование часов':'Запись часов'} onSubmit={submit} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}>
+ const hourForm=<form ref={editing?editForm:undefined} className="hour-form" aria-label={editing?'Редактирование часов':'Запись часов'} onSubmit={submit} onKeyDown={e=>{if(editing&&e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();cancelEdit();return}if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}>
  <fieldset disabled={typeBusy}>
   <QuickDate date={draft.date} onChange={date=>change('date',date)}/>
   <div className="form-grid">{(['start','end'] as const).map((key,i)=><label key={key}>{i?'До':'С'}<div className="time-field"><input aria-label={i?'Конец работы':'Начало работы'} autoComplete="off" inputMode="numeric" value={draft[key]} maxLength={5} onClick={()=>{if(key==='end'&&draft.endAutofilled)change('end','')}} onChange={e=>change(key,e.target.value)} onBlur={()=>{const v=normalizeTime(draft[key]);if(v&&v!==draft[key])change(key,v)}} required={key==='start'}/><button type="button" onClick={()=>change(key,now())}>Сейчас</button></div></label>)}</div><div className="entry-preview"><span>{preview?'Длительность: '+dur(preview):'Укажи начало и конец'}</span>{preview>0&&startValue!==null&&endValue!==null&&endValue<startValue&&<small>Окончание на следующий день</small>}</div><div className="type-picker"><span className="field-title">Тип задачи</span><div className="chips">{visibleTypes.map(c=><button type="button" aria-pressed={category===c} style={{'--task-color':categoryColor(c)} as React.CSSProperties} className={category===c?'selected':''} key={c} onClick={()=>change('category',c)}>{c}</button>)}</div><div className="type-actions"><button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>{
@@ -151,7 +163,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
  {expandedTypes&&<div className="type-creation">
   <button type="button" className="type-add" aria-expanded={addingType} onClick={()=>setAddingType(v=>!v)}>＋ Новый тип</button>
   {addingType&&<div className="new-type"><input aria-label="Название нового типа" placeholder="Название типа" maxLength={80} value={newType} onChange={e=>setNewType(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();createType()}}}/><button type="button" className="secondary" disabled={!newType.trim()||typeBusy||!data?.typeCreationEnabled} onClick={createType}>{typeBusy?'Добавляю…':'Добавить'}</button>{!data?.typeCreationEnabled&&<small>Для добавления типов обнови отдельный Code.gs до v9.</small>}</div>}
- </div>}</div><button className="primary wide" disabled={!connected||offline||!data?.writeEnabled}>{editing?(editing.end?'Сохранить изменения':draft.end.trim()?'Завершить запись':'Сохранить начало'):!draft.end.trim()?'Записать начало':'＋ Записать часы'}</button>{editing?<button type="button" className="quiet" onClick={stopEdit}>Отменить</button>:<p className="hint" role="status" aria-live="polite">{note||(!connected?(loading?'Подключаюсь к таблице…':'Нет соединения с таблицей. Нажми «Обновить», чтобы повторить.'):offline?'Нет сети. Восстанови соединение и нажми «Обновить».':!data?.writeEnabled?'Запись пока недоступна. Проверь подключение таблицы в настройках.':'Без конца — запишем дату, начало и тип в таблицу. Завершить можно позже.')}</p>}</fieldset></form>;
+ </div>}</div><button className="primary wide" disabled={!connected||offline||!data?.writeEnabled}>{editing?(editing.end?'Сохранить изменения':draft.end.trim()?'Завершить запись':'Сохранить начало'):!draft.end.trim()?'Записать начало':'＋ Записать часы'}</button>{editing?<button type="button" className="quiet" onClick={cancelEdit}>Отменить</button>:<p className="hint" role="status" aria-live="polite">{note||(!connected?(loading?'Подключаюсь к таблице…':'Нет соединения с таблицей. Нажми «Обновить», чтобы повторить.'):offline?'Нет сети. Восстанови соединение и нажми «Обновить».':!data?.writeEnabled?'Запись пока недоступна. Проверь подключение таблицы в настройках.':'Без конца — запишем дату, начало и тип в таблицу. Завершить можно позже.')}</p>}</fieldset></form>;
  const renderRow=(r:Row,i:number,journal=false)=>{
   const key=r.requestId||(r.sourceRow?'sheet-'+r.sourceRow:r.date+r.start+i);
   const original=editable(r), a=clockMinutes(r.start), b=clockMinutes(r.end);
@@ -162,7 +174,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
     {journal&&<span className="record-date">{r.date.slice(8)}.{r.date.slice(5,7)}</span>}
     <div className="record-summary"><b>{r.start}{r.end?'–'+r.end:''}</b><small className="category-tag" style={{'--task-color':categoryColor(r.category)} as React.CSSProperties}>{r.category}</small></div>
     <b>{r.end?dur(duration):'Не завершено'}</b>
-    {original?<button type="button" className="secondary mini" aria-expanded={isEditing} onClick={()=>isEditing?stopEdit():editRow(original,key)}>{r.end?'Изменить':'Завершить'}</button>:<a className="quiet" href="https://docs.google.com/spreadsheets/" target="_blank" rel="noreferrer">В таблице ↗</a>}
+    {original?<button type="button" className="secondary mini" aria-expanded={isEditing} onClick={e=>isEditing?cancelEdit():editRow(original,key,e.currentTarget)}>{r.end?'Изменить':'Завершить'}</button>:<a className="quiet" href="https://docs.google.com/spreadsheets/" target="_blank" rel="noreferrer">В таблице ↗</a>}
    </div>
    {journal&&isEditing&&<div className="record-editor">{hourForm}</div>}
   </div>
@@ -173,7 +185,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   <div className="panel quick-metric"><Clock3 size={16} aria-hidden="true"/><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>
   <div className="panel quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>За неделю</h2><strong>{data?formatHourClock(minutesThisWeek(months,today())):'—'}</strong></div>
  </section>
- <section className="panel" id="hour-form"><header className="workspace-form-head"><h2>{editing?'Изменить запись':'Записать время'}</h2><Clock3 size={22} aria-hidden="true"/></header>{!editing&&unfinishedRow&&<div className="pending-session"><div><b>Не завершено: {unfinishedRow.start}</b><span>{unfinishedRow.date} · {unfinishedRow.category}</span></div><button type="button" className="secondary mini" onClick={()=>{const row=editable(unfinishedRow);if(row)editRow(row,'pending')}}>Завершить</button></div>}{editing&&!editing.end&&<div className="pending-session"><div><b>Начало уже в таблице: {editing.start}</b><span>Укажи конец — обновим эту же строку</span></div></div>}{!editing&&pending&&!all.some(row=>sameStart(pending,row))&&<div className="pending-session"><div><b>Начато в {pending.start}</b><span>{pending.date===today()?'Сегодня':new Date(pending.date+'T12:00').toLocaleDateString('ru-RU')} · допиши конец, когда закончишь</span></div><button className="quiet" type="button" onClick={()=>{setPending(null);setPreference('hoursPending',null);setDraft(d=>({...d,start:'',end:'',requestId:undefined,endAutofilled:false}));setNote('Начатая запись отменена')}}>Отменить начало</button></div>}{hourForm}</section><section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{data?todayRows.length+' записей · '+dur(td?.minutes||0):'—'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section><aside className="time-overview" aria-label="Сводка времени">
+ <section className="panel" id="hour-form"><header className="workspace-form-head"><h2>{editing?'Изменить запись':'Записать время'}</h2><Clock3 size={22} aria-hidden="true"/></header>{!editing&&unfinishedRow&&<div className="pending-session"><div><b>Не завершено: {unfinishedRow.start}</b><span>{unfinishedRow.date} · {unfinishedRow.category}</span></div><button type="button" className="secondary mini" onClick={e=>{const row=editable(unfinishedRow);if(row)editRow(row,'pending',e.currentTarget)}}>Завершить</button></div>}{editing&&!editing.end&&<div className="pending-session"><div><b>Начало уже в таблице: {editing.start}</b><span>Укажи конец — обновим эту же строку</span></div></div>}{!editing&&pending&&!all.some(row=>sameStart(pending,row))&&<div className="pending-session"><div><b>Начато в {pending.start}</b><span>{pending.date===today()?'Сегодня':new Date(pending.date+'T12:00').toLocaleDateString('ru-RU')} · допиши конец, когда закончишь</span></div><button className="quiet" type="button" onClick={()=>{setPending(null);setPreference('hoursPending',null);setDraft(d=>({...d,start:'',end:'',requestId:undefined,endAutofilled:false}));setNote('Начатая запись отменена')}}>Отменить начало</button></div>}{hourForm}</section><section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{data?todayRows.length+' записей · '+dur(td?.minutes||0):'—'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section><aside className="time-overview" aria-label="Сводка времени">
   <section className="hours-month-card">
    <div className="panel-heading"><h2>За месяц</h2><span>{monthLabel(today().slice(0,7))}</span></div>
    <strong className="hours-month-number">{data?dur(current?.minutes||0):'—'}</strong>
