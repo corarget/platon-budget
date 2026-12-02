@@ -22,7 +22,7 @@ export function minutesThisWeek(months:HM[],date:string) {
  },0),0);
 }
 export default function FreshHours({budget,active,reopen}:{budget:Data|null,active:boolean,reopen:number}){
- const [snapshot]=useState<any>(()=>readPreference('hoursSnapshot',null)),[jobs,setJobs]=useState<HourJob[]>(restoreJobs);const jobsRef=useRef(jobs),refreshGate=useRef(false),generation=useRef(0);
+ const [snapshot]=useState<any>(()=>readPreference('hoursSnapshot',null)),[jobs,setJobs]=useState<HourJob[]>(restoreJobs);const jobsRef=useRef(jobs),refreshGate=useRef<symbol|null>(null),generation=useRef(0);
  const updateJobs=(fn:(items:HourJob[])=>HourJob[])=>{const next=fn(jobsRef.current);persistJobs(next);jobsRef.current=next;setJobs(next)};
  const [expandedTypes,setExpandedTypes]=useState(false),[addingType,setAddingType]=useState(false),[newType,setNewType]=useState(''),[typeBusy,setTypeBusy]=useState(false),[pending,setPending]=useState<Row|null>(()=>readPreference('hoursPending',null));
  const [data,setData]=useState<any>(snapshot?.data||null),[recent,setRecent]=useState<Row[]>(snapshot?.recent||[]),[view,setView]=useState('today'),[selected,setSelected]=useState(()=>readPreference('hoursMonth',today().slice(0,7))),[day,setDay]=useState<number|null>(null),[draft,setDraft]=useState<HourDraft>(initialHourDraft),[editing,setEditing]=useState<Row|null>(null),[loading,setLoading]=useState(!snapshot?.data),[error,setError]=useState(''),[note,setNote]=useState(''),[stamp,setStamp]=useState(snapshot?.stamp||''),[source,setSource]=useState(''),[connected,setConnected]=useState(!!snapshot?.connected),[offline,setOffline]=useState(!navigator.onLine);const lock=useRef(false), beforeEdit=useRef<HourDraft|null>(null),draftDay=useRef(today());
@@ -46,12 +46,13 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   notify(message,'info');
  }
  async function refresh(requireLive=false){
-  if(lock.current||refreshGate.current){
+  if(lock.current||(!requireLive&&refreshGate.current)){
    if(requireLive)setError('Дождись завершения текущего запроса и повтори загрузку.');
    return false;
   }
-  refreshGate.current=true;
-  const version=generation.current;
+  const ticket=Symbol();
+  refreshGate.current=ticket;
+  const version=requireLive?++generation.current:generation.current;
   if(!lastData.current)setLoading(true);
   try{
    const {result,response}=await requestJSON('/hours.ashx?refresh=1',{cache:'no-store'});
@@ -67,8 +68,10 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
    if(version===generation.current)setError('Не удалось обновить часы. '+e.message);
    return false;
   }finally{
-   refreshGate.current=false;
-   setLoading(false);
+   if(refreshGate.current===ticket){
+    refreshGate.current=null;
+    setLoading(false);
+   }
   }
  }
  useEffect(()=>{
