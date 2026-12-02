@@ -8,6 +8,7 @@ import {Data,today,readPreference,setPreference,monthLabel,calendarWeekStart} fr
 import {newTransactionId} from './ids';import {normalizeTime} from './time';import {categoryColor,taskTypes,rankTaskTypes} from './chart-utils';
 import {HourRow as Row,HourJob,restoreJobs,persistJobs,jobPayload,hourJobConfirmed,requestJSON} from './hour-outbox';
 import {sameStart,visibleHourRows} from './hour-records';
+import {notify} from './notifications';
 type Cat={name:string,minutes:number};type HM={key:string,minutes:number,activeDays:number,sessions:number,categories:Cat[],days:HoursDay[]};
 type HourDraft = Row & {endAutofilled?: boolean};
 function initialHourDraft(): HourDraft {
@@ -44,7 +45,9 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   updateJobs(items=>items.filter(job=>job.id!==jobId));
   stopEdit();
   await refresh();
-  setNote('Данные обновлены. Открой запись и внеси изменения заново.');
+  const message='Данные обновлены. Открой запись и внеси изменения заново.';
+  setNote(message);
+  notify(message,'info');
  }
  async function refresh(){if(lock.current||refreshGate.current)return;refreshGate.current=true;const version=generation.current;if(!lastData.current)setLoading(true);try{const {result:r,response}=await requestJSON('/hours.ashx?refresh=1',{cache:'no-store'});if(version!==generation.current)return;adopt(r,response);lastRead.current=Date.now();setError('')}catch(e:any){if(version===generation.current)setError('Не удалось обновить часы. '+e.message)}finally{refreshGate.current=false;setLoading(false)}}
  useEffect(()=>{
@@ -162,7 +165,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
  const hourForm=<form ref={editing?editForm:undefined} className="hour-form" aria-label={editing?'Редактирование часов':'Запись часов'} onSubmit={submit} onKeyDown={e=>{if(editing&&e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();cancelEdit();return}if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}>
  <fieldset disabled={typeBusy}>
   <QuickDate date={draft.date} onChange={date=>change('date',date)}/>
-  <div className="form-grid">{(['start','end'] as const).map((key,i)=><label key={key}>{i?'До':'С'}<div className="time-field"><input aria-label={i?'Конец работы':'Начало работы'} autoComplete="off" inputMode="numeric" value={draft[key]} maxLength={5} onClick={()=>{if(key==='end'&&draft.endAutofilled)change('end','')}} onChange={e=>change(key,e.target.value)} onBlur={()=>{const v=normalizeTime(draft[key]);if(v&&v!==draft[key])change(key,v)}} required={key==='start'}/><button type="button" onClick={()=>change(key,now())}>Сейчас</button></div></label>)}</div><div className="entry-preview"><span>{preview?'Длительность: '+dur(preview):'Укажи начало и конец'}</span>{preview>0&&startValue!==null&&endValue!==null&&endValue<startValue&&<small>Окончание на следующий день</small>}</div><div className="type-picker"><span className="field-title">Тип задачи</span><div className="chips">{visibleTypes.map(c=><button type="button" aria-pressed={category===c} style={{'--task-color':categoryColor(c)} as React.CSSProperties} className={category===c?'selected':''} key={c} onClick={()=>change('category',c)}>{c}</button>)}</div><div className="type-actions"><button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>{
+  <div className="form-grid">{(['start','end'] as const).map((key,i)=><label key={key}>{i?'До':'С'}<div className="time-field"><input aria-label={i?'Конец работы':'Начало работы'} autoComplete="off" inputMode="numeric" value={draft[key]} maxLength={5} onClick={()=>{if(key==='end'&&draft.endAutofilled)change('end','')}} onChange={e=>change(key,e.target.value)} onKeyDown={e=>{if(editing&&key==='start'&&e.key==='Tab'&&!e.shiftKey){e.preventDefault();editForm.current?.querySelector<HTMLInputElement>('input[aria-label="Конец работы"]')?.focus()}}} onBlur={()=>{const v=normalizeTime(draft[key]);if(v&&v!==draft[key])change(key,v)}} required={key==='start'}/><button type="button" onClick={()=>change(key,now())}>Сейчас</button></div></label>)}</div><div className="entry-preview"><span>{preview?'Длительность: '+dur(preview):'Укажи начало и конец'}</span>{preview>0&&startValue!==null&&endValue!==null&&endValue<startValue&&<small>Окончание на следующий день</small>}</div><div className="type-picker"><span className="field-title">Тип задачи</span><div className="chips">{visibleTypes.map(c=><button type="button" aria-pressed={category===c} style={{'--task-color':categoryColor(c)} as React.CSSProperties} className={category===c?'selected':''} key={c} onClick={()=>change('category',c)}>{c}</button>)}</div><div className="type-actions"><button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>{
   setExpandedTypes(!expandedTypes);
   if(expandedTypes)setAddingType(false);
  }}><span>{expandedTypes?'Свернуть':'Все типы ('+types.length+')'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button></div>

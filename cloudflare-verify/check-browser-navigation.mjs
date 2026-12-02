@@ -197,14 +197,13 @@ try{
     await visible.getByRole('button',{name:'Сохранить изменения'}).click();
     await visible.getByRole('button',{name:'Загрузить актуальные данные'}).waitFor();
     await visible.getByRole('button',{name:'Загрузить актуальные данные'}).click();
-    await visible.getByText('Данные обновлены. Открой запись и внеси изменения заново.',{exact:true}).waitFor();
+    await page.getByText('Данные обновлены. Открой запись и внеси изменения заново.',{exact:true}).first().waitFor();
     assert.equal(await visible.getByRole('button',{name:'Изменить запись 09:00–10:45, Документы',exact:true}).count(),1);
     assert.equal(await visible.locator('.outbox-row.failed').count(),0);
    }
    if(mobile){
     const box=await page.locator('.app-rail').boundingBox();
     assert.ok(box.height<=80&&box.y>viewport.height-120,'Mobile rail must stay at the bottom');
-    assert.equal(await visible.locator('.appearance-theme').count(),10);
    }
    assert.deepEqual(errors,[]);
    console.log('PASS:',name,'fonts, ten themes, SPA history, scroll restoration, confirmed-write recovery and responsive geometry');

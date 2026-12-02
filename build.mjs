@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,6 +66,7 @@ const style = frontend.output.find(file => file.type === "asset" && file.fileNam
   ?? frontend.output.find(file => file.type === "asset" && file.fileName.endsWith(".css"));
 if (!style) throw new Error("Vite did not emit the tracker entry stylesheet.");
 const site = new URL("./cloudflare-pages-budget/site/", import.meta.url);
+await rm(site, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 for (const file of frontend.output) {
   const destination = new URL(file.fileName, site);
@@ -91,6 +92,7 @@ const output = new URL("./cloudflare-worker-ready/.cloudflare/output/v1/", impor
 const worker = new URL("workers/default/", output);
 const bundle = new URL("bundle/", worker);
 
+await rm(output, { recursive: true, force: true });
 await mkdir(bundle, { recursive: true });
 await Promise.all([
   cp(new URL("site/", root), new URL("assets/", worker), { recursive: true }),
