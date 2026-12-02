@@ -26,7 +26,7 @@ export const THEMES:{id:string,name:string,description:string,value:Partial<Appe
  {id:'sage',name:'Шалфей',description:'Светлая природная палитра с зелёным акцентом',value:{canvasColor:'#dfe6dc',panelColor:'#eaf0e7',surfaceColor:'#d4dfd1',inputColor:'#f2f5ef',borderColor:'#b0bcae',textColor:'#29332d',mutedColor:'#566258',accentColor:'#4e6d58'}},
  {id:'ocean',name:'Океан',description:'Глубокий сине-зелёный графит',value:{canvasColor:'#17282c',panelColor:'#20373c',surfaceColor:'#2b4449',inputColor:'#1a3035',borderColor:'#456064',textColor:'#e9f1ef',mutedColor:'#a9bfba',accentColor:'#75b7aa'}},
  {id:'terracotta',name:'Кирпич',description:'Тёплая терракота и абрикосовый акцент',value:{canvasColor:'#442518',panelColor:'#59301e',surfaceColor:'#70402a',inputColor:'#4d291b',borderColor:'#916957',textColor:'#fff1e5',mutedColor:'#ddc2b0',accentColor:'#ffc18a'}},
- {id:'mocca',name:'Мокко',description:'Кофейные оттенки и мягкий карамельный акцент',value:{canvasColor:'#29231f',panelColor:'#37302a',surfaceColor:'#453b33',inputColor:'#302821',borderColor:'#605247',textColor:'#f1e9df',mutedColor:'#c7b9aa',accentColor:'#d0a47b'}}
+ {id:'mocca',name:'Мокко',description:'Глубокий кофейный фон и карамельный акцент',value:{canvasColor:'#26170d',panelColor:'#382317',surfaceColor:'#4b3021',inputColor:'#2e1d12',borderColor:'#775742',textColor:'#f1e9df',mutedColor:'#d4baa5',accentColor:'#e9aa72'}}
 ];
 
 export const BACKGROUNDS=[
