@@ -8,6 +8,7 @@ import {Data,today,readPreference,setPreference,monthLabel,calendarWeekStart} fr
 import {newTransactionId} from './ids';import {normalizeTime} from './time';import {categoryColor,taskTypes,rankTaskTypes} from './chart-utils';
 import {HourRow as Row,HourJob,restoreJobs,persistJobs,jobPayload,hourJobConfirmed,requestJSON} from './hour-outbox';
 import {sameStart,visibleHourRows} from './hour-records';
+import {notify} from './notifications';
 type Cat={name:string,minutes:number};type HM={key:string,minutes:number,activeDays:number,sessions:number,categories:Cat[],days:HoursDay[]};
 type HourDraft = Row & {endAutofilled?: boolean};
 function initialHourDraft(): HourDraft {
@@ -44,7 +45,9 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   updateJobs(items=>items.filter(job=>job.id!==jobId));
   stopEdit();
   await refresh();
-  setNote('Данные обновлены. Открой запись и внеси изменения заново.');
+  const message='Данные обновлены. Открой запись и внеси изменения заново.';
+  setNote(message);
+  notify(message,'info');
  }
  async function refresh(){if(lock.current||refreshGate.current)return;refreshGate.current=true;const version=generation.current;if(!lastData.current)setLoading(true);try{const {result:r,response}=await requestJSON('/hours.ashx?refresh=1',{cache:'no-store'});if(version!==generation.current)return;adopt(r,response);lastRead.current=Date.now();setError('')}catch(e:any){if(version===generation.current)setError('Не удалось обновить часы. '+e.message)}finally{refreshGate.current=false;setLoading(false)}}
  useEffect(()=>{
