@@ -18,7 +18,7 @@ async function files(dir){
  }
  return rows;
 }
-const assets=(await files(root)).filter(path=>/\.(?:js|css)$/.test(path));
+const assets=(await files(root)).filter(path=>relative(root,path).replaceAll('\\\\','/').startsWith('assets/')&&/\.(?:js|css)$/.test(path));
 const sizes=new Map(await Promise.all(assets.map(async path=>[relative(root,path).replaceAll('\\','/'),(await stat(path)).size])));
 const entry=entryMatch[1],css=cssMatch[1],javascript=[...sizes].filter(([name])=>name.endsWith('.js'));
 const lazy=javascript.filter(([name])=>name!==entry);
