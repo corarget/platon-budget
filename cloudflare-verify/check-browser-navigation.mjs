@@ -30,7 +30,7 @@ try{
    const mobile=viewport.width<=650;
    const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile,reducedMotion:reducedMotion?'reduce':'no-preference'});
    const page=await context.newPage(),errors=[];
-   let hourRow={date,start:'09:00',end:'10:00',category:'Документы',sourceRow:12},hourPosts=0;
+   let hourRow={date,start:'09:00',end:'10:00',category:'Документы',sourceRow:12},hourPosts=0,hourConflict=false;
    let shoppingItems=[...initialItems],shoppingReadFailures=0;
    page.on('pageerror',error=>errors.push(error.message));
    await page.addInitScript(()=>{
@@ -52,6 +52,7 @@ try{
      assert.equal(payload.originalEnd,hourRow.end);
      assert.match(payload.operationId,/^[A-Za-z0-9_-]{10,100}$/);
      hourPosts++;
+     if(hourConflict){hourConflict=false;await route.fulfill({status:409,json:{error:'Исходная строка уже изменена. Загрузи актуальные данные.'}});return}
      hourRow={...hourRow,end:payload.end};
     }else await delay(1100);
     await route.fulfill({json:{...hours,saved:editing,data:{...hours.data,editAllEnabled:true,editReceiptsEnabled:true,allowedTypes:['Документы'],entries:[hourRow]}}});
@@ -100,12 +101,12 @@ try{
    await nav.getByRole('link',{name:'Время',exact:true}).click();
    await visible.getByRole('heading',{name:'Рабочее время',exact:true}).waitFor();
    await visible.getByRole('button',{name:'Все записи',exact:true}).click();
-   const editButton=visible.getByRole('button',{name:'Изменить',exact:true});
+   const editButton=visible.getByRole('button',{name:'Изменить запись 09:00–10:00, Документы',exact:true});
    await editButton.press('Enter');
    const startField=visible.getByRole('textbox',{name:'Начало работы'});
    assert.equal(await startField.evaluate(field=>field===document.activeElement),true);
    await startField.press('Escape');
-   await page.waitForFunction(()=>document.activeElement?.textContent==='Изменить');
+   await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Изменить запись 09:00–10:00, Документы');
    assert.equal(await editButton.getAttribute('aria-expanded'),'false');
    await editButton.click();
    await visible.getByRole('textbox',{name:'Конец работы'}).fill('10:45');
@@ -183,6 +184,20 @@ try{
    await categoryPanel.getByRole('textbox',{name:'Название категории Транспорт'}).waitFor();
 
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at any tested width');
+   if(name==='mobile WebKit'){
+    await nav.getByRole('link',{name:'Время',exact:true}).click();
+    await visible.getByRole('heading',{name:'Рабочее время',exact:true}).waitFor();
+    await visible.getByRole('button',{name:'Все записи',exact:true}).click();
+    await visible.getByRole('button',{name:'Изменить запись 09:00–10:45, Документы',exact:true}).click();
+    await visible.getByRole('textbox',{name:'Конец работы'}).fill('11:00');
+    hourConflict=true;
+    await visible.getByRole('button',{name:'Сохранить изменения'}).click();
+    await visible.getByRole('button',{name:'Загрузить актуальные данные'}).waitFor();
+    await visible.getByRole('button',{name:'Загрузить актуальные данные'}).click();
+    await visible.getByText('Данные обновлены. Открой запись и внеси изменения заново.',{exact:true}).waitFor();
+    assert.equal(await visible.getByRole('button',{name:'Изменить запись 09:00–10:45, Документы',exact:true}).count(),1);
+    assert.equal(await visible.locator('.outbox-row.failed').count(),0);
+   }
    if(mobile){
     const box=await page.locator('.app-rail').boundingBox();
     assert.ok(box.height<=80&&box.y>viewport.height-120,'Mobile rail must stay at the bottom');
