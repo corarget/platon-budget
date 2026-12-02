@@ -100,7 +100,14 @@ try{
    await nav.getByRole('link',{name:'Время',exact:true}).click();
    await visible.getByRole('heading',{name:'Рабочее время',exact:true}).waitFor();
    await visible.getByRole('button',{name:'Все записи',exact:true}).click();
-   await visible.getByRole('button',{name:'Изменить',exact:true}).click();
+   const editButton=visible.getByRole('button',{name:'Изменить',exact:true});
+   await editButton.press('Enter');
+   const startField=visible.getByRole('textbox',{name:'Начало работы'});
+   assert.equal(await startField.evaluate(field=>field===document.activeElement),true);
+   await startField.press('Escape');
+   await page.waitForFunction(()=>document.activeElement?.textContent==='Изменить');
+   assert.equal(await editButton.getAttribute('aria-expanded'),'false');
+   await editButton.click();
    await visible.getByRole('textbox',{name:'Конец работы'}).fill('10:45');
    await visible.getByRole('button',{name:'Сохранить изменения'}).click();
    await visible.getByText('09:00–10:45',{exact:true}).waitFor();
