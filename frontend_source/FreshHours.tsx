@@ -38,18 +38,39 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   return previous;
  });
  setSelected(m=>r.data.months.some((x:HM)=>x.key===m)?m:r.data.months.at(-1)?.key||m);setStamp(stamp);if(!response.headers.get('X-Platon-Offline'))setPreference('hoursSnapshot',{data:r.data,recent:r.recent||[],stamp,connected:!!r.connected||!!r.saved})}};
- async function refreshAfterConflict(){
-  try{const {result,response}=await requestJSON('/hours.ashx?refresh=1',{cache:'no-store'});adopt(result,response)}catch{}
- }
  async function resolveConflict(jobId:string){
+  if(!await refresh(true))return;
   updateJobs(items=>items.filter(job=>job.id!==jobId));
-  stopEdit();
-  await refresh();
   const message='Данные обновлены. Открой запись и внеси изменения заново.';
   setNote(message);
   notify(message,'info');
  }
- async function refresh(){if(lock.current||refreshGate.current)return;refreshGate.current=true;const version=generation.current;if(!lastData.current)setLoading(true);try{const {result:r,response}=await requestJSON('/hours.ashx?refresh=1',{cache:'no-store'});if(version!==generation.current)return;adopt(r,response);lastRead.current=Date.now();setError('')}catch(e:any){if(version===generation.current)setError('Не удалось обновить часы. '+e.message)}finally{refreshGate.current=false;setLoading(false)}}
+ async function refresh(requireLive=false){
+  if(lock.current||refreshGate.current){
+   if(requireLive)setError('Дождись завершения текущего запроса и повтори загрузку.');
+   return false;
+  }
+  refreshGate.current=true;
+  const version=generation.current;
+  if(!lastData.current)setLoading(true);
+  try{
+   const {result,response}=await requestJSON('/hours.ashx?refresh=1',{cache:'no-store'});
+   if(version!==generation.current)return false;
+   if(requireLive&&(!result.connected||result.data?.schemaVersion!==1||response.headers.get('X-Platon-Offline')==='1')){
+    throw Error('Свежие данные недоступны. Проверь соединение и повтори.');
+   }
+   adopt(result,response);
+   lastRead.current=Date.now();
+   setError('');
+   return true;
+  }catch(e:any){
+   if(version===generation.current)setError('Не удалось обновить часы. '+e.message);
+   return false;
+  }finally{
+   refreshGate.current=false;
+   setLoading(false);
+  }
+ }
  useEffect(()=>{
   if(!active)return;
   refresh();persistJobs(jobsRef.current);
@@ -74,7 +95,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
  },[editing]);
  useEffect(()=>{setPreference('hoursPending',pending)},[pending]);
  useEffect(()=>{if(lock.current)return;const job=jobs.find(j=>j.status==='queued');if(!job)return;lock.current=true;generation.current++;updateJobs(items=>items.map(j=>j.id===job.id?{...j,status:'sending',error:undefined}:j));
- (async()=>{try{if(job.verify&&!job.original){const checked=await requestJSON('/hours.ashx?refresh=1',{cache:'no-store'});if(!checked.response.headers.get('X-Platon-Offline')&&hourJobConfirmed(job,checked.result)){adopt(checked.result,checked.response);updateJobs(items=>items.filter(j=>j.id!==job.id));return}}const {result:r,response}=await requestJSON('/hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(jobPayload(job))},45000);if(!r.saved)throw Error('Сохранение не подтверждено');adopt(r,response);updateJobs(items=>items.filter(j=>j.id!==job.id))}catch(e:any){updateJobs(items=>items.map(j=>j.id===job.id?{...j,status:'failed',error:e.message,conflict:e.status===409}:j));if(e.status===409)await refreshAfterConflict();window.dispatchEvent(new CustomEvent('platon-save-error',{detail:e.status===409?e.message:'Не удалось подтвердить запись часов. Она сохранена в разделе «Время» — можно повторить отправку.'}))}finally{lock.current=false;setLoading(false)}})();
+ (async()=>{try{if(job.verify&&!job.original){const checked=await requestJSON('/hours.ashx?refresh=1',{cache:'no-store'});if(!checked.response.headers.get('X-Platon-Offline')&&hourJobConfirmed(job,checked.result)){adopt(checked.result,checked.response);updateJobs(items=>items.filter(j=>j.id!==job.id));return}}const {result:r,response}=await requestJSON('/hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(jobPayload(job))},45000);if(!r.saved)throw Error('Сохранение не подтверждено');adopt(r,response);updateJobs(items=>items.filter(j=>j.id!==job.id))}catch(e:any){updateJobs(items=>items.map(j=>j.id===job.id?{...j,status:'failed',error:e.message,conflict:e.status===409}:j));window.dispatchEvent(new CustomEvent('platon-save-error',{detail:e.status===409?e.message:'Не удалось подтвердить запись часов. Она сохранена в разделе «Время» — можно повторить отправку.'}))}finally{lock.current=false;setLoading(false)}})();
  },[jobs]);
 
  async function createType(){const name=newType.trim();if(!name||typeBusy)return;if(lock.current){setError('Сначала дождись отправки часов, затем добавь тип');return}if(types.some(t=>t.toLowerCase()===name.toLowerCase())){setError('Этот тип задачи уже существует.');return}setTypeBusy(true);setError('');try{const {result:r,response}=await requestJSON('/hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'addType',category:name})},30000);if(!r.saved)throw Error('Добавление типа не подтверждено');adopt(r,response);setNewType('');setAddingType(false);setNote('Тип добавлен в таблицу')}catch(e:any){setError(e.message)}finally{setTypeBusy(false)}}
@@ -188,7 +209,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
    {journal&&isEditing&&<div className="record-editor">{hourForm}</div>}
   </div>
  };
- return <><div className="page-heading"><h1>Рабочее время</h1><button className="quiet sync-status" onClick={refresh}>↻ {loading?(stamp?'Данные '+stamp:'Обновляю'):stamp?'Обновлено '+stamp:'Обновить'}</button></div><div className="local-nav">{[['today','Сегодня'],['journal','Все записи'],['report','Статистика']].map(([key,label])=><button className={view===key?'selected':''} aria-pressed={view===key} onClick={()=>changeView(key)} key={key}>{label}</button>)}</div>{offline&&<div className="notice" role="status">Нет связи. Показаны последние доступные данные.</div>}{error&&<div className="notice danger" role="alert">{error}<button type="button" className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{jobs.length>0&&<section className="outbox" aria-label="Отправка записей">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div className="outbox-copy"><b>{job.entry.start}{job.entry.end?'–'+job.entry.end:''} · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется в таблицу':'Ожидает отправки'}</span></div>{job.status==='failed'&&<div className="outbox-actions">{job.conflict?<button type="button" className="secondary mini" onClick={()=>resolveConflict(job.id)}>Загрузить актуальные данные</button>:<button type="button" className="secondary mini" onClick={()=>updateJobs(items=>items.map(j=>j.id===job.id?{...j,status:'queued',error:undefined,verify:true}:j))}>Повторить</button>}<button type="button" className="quiet" onClick={()=>{updateJobs(items=>items.filter(j=>j.id!==job.id));refresh();}}>Снять с отправки</button></div>}</div>)}</section>}
+ return <><div className="page-heading"><h1>Рабочее время</h1><button className="quiet sync-status" onClick={()=>refresh()}>↻ {loading?(stamp?'Данные '+stamp:'Обновляю'):stamp?'Обновлено '+stamp:'Обновить'}</button></div><div className="local-nav">{[['today','Сегодня'],['journal','Все записи'],['report','Статистика']].map(([key,label])=><button className={view===key?'selected':''} aria-pressed={view===key} onClick={()=>changeView(key)} key={key}>{label}</button>)}</div>{offline&&<div className="notice" role="status">Нет связи. Показаны последние доступные данные.</div>}{error&&<div className="notice danger" role="alert">{error}<button type="button" className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{jobs.length>0&&<section className="outbox" aria-label="Отправка записей">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div className="outbox-copy"><b>{job.entry.start}{job.entry.end?'–'+job.entry.end:''} · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется в таблицу':'Ожидает отправки'}</span></div>{job.status==='failed'&&<div className="outbox-actions">{job.conflict?<button type="button" className="secondary mini" onClick={()=>resolveConflict(job.id)}>Загрузить актуальные данные</button>:<button type="button" className="secondary mini" onClick={()=>updateJobs(items=>items.map(j=>j.id===job.id?{...j,status:'queued',error:undefined,verify:true}:j))}>Повторить</button>}<button type="button" className="quiet" onClick={()=>{updateJobs(items=>items.filter(j=>j.id!==job.id));refresh();}}>Снять с отправки</button></div>}</div>)}</section>}
  {view==='today'&&<><div className="entry-layout time-workspace">
  <section className="quick-metrics" aria-label="Краткая сводка времени">
   <div className="panel quick-metric"><Clock3 size={16} aria-hidden="true"/><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>
