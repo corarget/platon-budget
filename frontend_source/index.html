@@ -86,13 +86,39 @@ try{
   },remaining);
  }
  window.addEventListener('platon:startup-ready',finish,{once:true});
- failureTimer=window.setTimeout(function(){
+ function showFailure(){
   if(settled)return;
   splash.classList.add('boot-error');
-  status.textContent='Не удалось открыть приложение. Проверь соединение и попробуй ещё раз.';
+  status.textContent='Не удалось открыть приложение. Повторный запуск обновит файлы интерфейса, сохранив записи и настройки.';
   retry.hidden=false;
- },10000);
- retry.addEventListener('click',function(){window.location.reload()});
+ }
+ // A mounted shell must not be hidden just because its ready event was missed.
+ failureTimer=window.setTimeout(function(){
+  if(document.querySelector('#root .app-rail'))finish();
+  else showFailure();
+ },8000);
+ window.addEventListener('vite:preloadError',showFailure);
+ window.addEventListener('error',function(event){
+  const target=event.target;
+  if(!settled&&(target instanceof HTMLScriptElement||event instanceof ErrorEvent))showFailure();
+ },true);
+ retry.addEventListener('click',async function(){
+  retry.disabled=true;
+  status.textContent='Обновляем файлы приложения…';
+  // Keep the data snapshots, localStorage outboxes, cookies and IndexedDB.
+  const recover=async function(){
+   if('serviceWorker' in navigator){
+    const registration=await navigator.serviceWorker.getRegistration('/');
+    if(registration)await registration.unregister();
+   }
+   if('caches' in window){
+    const keys=await caches.keys();
+    await Promise.all(keys.filter(function(key){return key.startsWith('platon-everyday-')&&key.endsWith('-static')}).map(function(key){return caches.delete(key)}));
+   }
+  };
+  try{await Promise.race([recover(),new Promise(function(resolve){setTimeout(resolve,3000)})])}catch(error){}
+  window.location.reload();
+ });
 })();
 </script>
 <script type="module" src="/main.tsx"></script>
