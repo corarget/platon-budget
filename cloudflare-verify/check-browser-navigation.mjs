@@ -100,7 +100,14 @@ try{
    await nav.getByRole('link',{name:'Время',exact:true}).click();
    await visible.getByRole('heading',{name:'Рабочее время',exact:true}).waitFor();
    await visible.getByRole('button',{name:'Все записи',exact:true}).click();
-   await visible.getByRole('button',{name:'Изменить',exact:true}).click();
+   const editButton=visible.getByRole('button',{name:'Изменить',exact:true});
+   await editButton.press('Enter');
+   const startField=visible.getByRole('textbox',{name:'Начало работы'});
+   assert.equal(await startField.evaluate(field=>field===document.activeElement),true);
+   await startField.press('Escape');
+   await page.waitForFunction(()=>document.activeElement?.textContent==='Изменить');
+   assert.equal(await editButton.getAttribute('aria-expanded'),'false');
+   await editButton.click();
    await visible.getByRole('textbox',{name:'Конец работы'}).fill('10:45');
    await visible.getByRole('button',{name:'Сохранить изменения'}).click();
    await visible.getByText('09:00–10:45',{exact:true}).waitFor();
@@ -134,9 +141,14 @@ try{
    await visible.locator('.appearance-theme').first().waitFor();
    assert.equal(await visible.locator('.appearance-theme').count(),10,'All ten theme presets must render');
    await visible.getByRole('button',{name:/Лён/}).click();
-   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#e8e1d5');
+   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#d8c8ab');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+   const customBackground=visible.getByRole('textbox',{name:'Ссылка на изображение'});
+   await customBackground.fill('https://example.com/background.jpg');
    await visible.getByRole('button',{name:/Океан/}).click();
+   assert.equal(await customBackground.inputValue(),'https://example.com/background.jpg','Choosing a theme must preserve the custom background');
+   assert.equal(await visible.getByRole('button',{name:/Океан/}).getAttribute('aria-pressed'),'true');
+   assert.equal(await visible.getByRole('button',{name:/Лён/}).evaluate(button=>getComputedStyle(button).backgroundColor),'rgb(230, 216, 189)','Theme cards must preview their own palette');
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#17282c');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
 

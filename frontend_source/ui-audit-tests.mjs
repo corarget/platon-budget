@@ -90,7 +90,7 @@ assert.match(html,/platon:startup-ready/);
 assert.match(html,/data-startup-ready/);
 assert.match(html,/minimumVisibleTime/);
 assert.match(html,/boot-error/);
-assert.match(html,/10000/);
+assert.match(html,/},8000\);/);
 assert.doesNotMatch(html,/<svg\b/);
 assert.match(freshApp,/global-notice/);
 assert.match(freshApp,/platon:notify/);
