@@ -1,3 +1,4 @@
+import SwipePages from './SwipePages';
 import {useEffect,useRef,useState} from 'react';
 import {parseAmount,today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
@@ -43,7 +44,11 @@ export default function Preferences({data,save,busy}:{
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
 
- return <>
+ return <SwipePages onStep={step=>{
+  const pages=["budget","appearance","data"] as const;
+  const next=pages[pages.findIndex(item=>item===section)+step];
+  if(next){setSection(next);window.scrollTo(0,0)}
+ }}>
   <header className="page-heading"><h1>Настройки</h1></header>
   <div className="local-nav" role="group" aria-label="Разделы настроек">
    {([['budget','Бюджет'],['appearance','Оформление'],['data','Данные']] as const).map(([id,label])=>(
@@ -108,7 +113,7 @@ export default function Preferences({data,save,busy}:{
     {connection&&<p className="hint" role="status">{connection}</p>}
    </section>
   </div>
- </>;
+ </SwipePages>;
 }
 
 function PeriodLimit({data,busy,save}:{data:Data;busy:boolean;save:(next:Data)=>Promise<boolean>}){

@@ -1,5 +1,5 @@
 import {useState,type CSSProperties} from 'react';
-import {dayLabel} from './DayCalendar';
+import DayCalendar,{calendarDate,dayLabel} from './DayCalendar';
 import DailyTrend from './DailyTrend';
 import {categoryColor} from './chart-utils';
 import {calendarWeekStart,cents,money,shiftDate,sum,type Tx} from './domain';
@@ -47,7 +47,7 @@ export default function ExpenseReport({period,periods,rows,onPeriod}:{
 }) {
  const [day,setDay]=useState<string|null>(null);
  const [pickedWeek,setPickedWeek]=useState<string|null>(null);
- const [range,setRange]=useState<'period'|'week'>(()=>window.matchMedia?.('(max-width: 650px)')?.matches?'week':'period');
+ const [range,setRange]=useState<'calendar'|'period'|'week'>('calendar');
  const [category,setCategory]=useState<string|null>(null);
  const [showAll,setShowAll]=useState(false);
  const allCategories=expenseCategories(rows);
@@ -92,11 +92,12 @@ export default function ExpenseReport({period,periods,rows,onPeriod}:{
    </dl>
   </section>
   <section className="panel expense-chart-panel">
-   {rows.length>0?<section className="expense-report-main activity-card">
+   {(rows.length>0||range==='calendar')?<section className="expense-report-main activity-card">
     <header className="activity-head">
      <div><h2>Расходы по дням</h2>{filter&&<button className="quiet expense-filter" type="button" onClick={()=>selectCategory(null)}
       aria-label={'Сбросить фильтр: '+filter}>{filter} <span aria-hidden="true">×</span></button>}</div>
-     <div className="activity-range" role="group" aria-label="Период графика">
+     <div className="activity-range" role="group" aria-label="Вид статистики">
+      <button type="button" aria-pressed={range==='calendar'} onClick={()=>setRange('calendar')}>Календарь</button>
       <button type="button" aria-pressed={range==='period'} onClick={()=>setRange('period')}>Весь период</button>
       <button type="button" aria-pressed={range==='week'} onClick={()=>{setRange('week');if(day&&!activeWeek?.dates.includes(day))setDay(null)}}>Неделя</button>
      </div>
@@ -104,13 +105,17 @@ export default function ExpenseReport({period,periods,rows,onPeriod}:{
     {range==='week'&&activeWeek&&<label className="report-week">Неделя<select value={activeWeek.id} onChange={e=>{setPickedWeek(e.target.value);setDay(null)}}>
      {weeks.map(week=><option value={week.id} key={week.id}>{weekLabel(week.dates)}</option>)}
     </select></label>}
-    <DailyTrend key={filter||'all'} days={days} ceiling={highestDay}
+    {range==='calendar'?<DayCalendar id="money-day-detail" month={period.start.slice(0,7)} selected={day?Number(day.slice(-2)):null}
+     maxDay={Number(period.end.slice(-2))} onSelect={n=>setDay(n===null?null:calendarDate(period.start.slice(0,7),n))}
+     dayValue={n=>{const entries=byDay.get(calendarDate(period.start.slice(0,7),n));if(!entries)return null;
+      const total=sum(entries);return {compact:new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:0}).format(total),full:money(total)+' BYN'}}}
+     detail={day?<><b>{dayLabel(day)} · {money(sum(selectedRows))} BYN</b>{selectedRows.map(row=><div className="fact" key={row.id}><span>{row.category}{row.note&&' · '+row.note}</span><b>{money(row.amount)} BYN</b></div>)}</>:null}/>:<DailyTrend key={filter||'all'} days={days} ceiling={highestDay}
      description="Выбери день, чтобы увидеть покупки" formatAmount={amount=>money(amount)+' BYN'}
-     label={filter?'Расходы по дням · '+filter:'Расходы по дням'} selected={day} onSelect={setDay}/>
+     label={filter?'Расходы по дням · '+filter:'Расходы по дням'} selected={day} onSelect={setDay}/>}
    </section>:<p className="report-empty">За этот период расходов пока нет.</p>}
   </section>
 
-  {categories.length>0&&<section className="panel report-breakdown expense-report-categories">
+  {categories.length>0&&(range!=='calendar'||!day)&&<section className="panel report-breakdown expense-report-categories">
    <div className="report-section-head">
     <div aria-live="polite"><h2>{day?'Расходы за '+dayLabel(day):'Расходы по категориям'}</h2>
      {day&&<p className="hint">Всего <b>{money(sum(selectedRows))} BYN</b></p>}</div>
