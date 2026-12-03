@@ -1,10 +1,12 @@
 import SwipePages from './SwipePages';
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import MonthSwitcher from './MonthSwitcher';
 import {Wallet} from 'lucide-react';
-import {type Data,type Tx,budgetMonth,today,money,sum,monthLabel,parseAmount,readPreference,setPreference} from './domain';
+import {type Data,type Tx,budgetMonth,today,money,sum,parseAmount,readPreference,setPreference} from './domain';
 import {newTransactionId} from './ids';
 import {categoryColor,rankTaskTypes} from './chart-utils';
 import QuickDate from './QuickDate';
+import {dayLabel} from './DayCalendar';
 import {calendarSpendingPeriods,salaryPeriodLimit} from './paycycle';
 import ExpenseEdit from './ExpenseEdit';
 import {normalizeExpenseAmount} from './expense-amount';
@@ -19,11 +21,18 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  useEffect(()=>{setPreference('moneyMonth',month)},[month]);
  const requestedMonth=view==='entry'?date.slice(0,7):month,key=data.months[requestedMonth]?requestedMonth:Object.keys(data.months).sort().at(-1)!,config=budgetMonth(data.months,view==='entry'?requestedMonth:key),selected=config.categories.some(c=>!c.archived&&c.name===category)?category:'',tx=data.transactions.filter(t=>t.date.startsWith(key)),spent=sum(tx),todaySpent=sum(data.transactions.filter(t=>t.date===today()));useEffect(()=>{setPreference('moneyDraft',{amount:normalizeExpenseAmount(amount),date,note})},[amount,date,note]);
  const ranked=rankTaskTypes(config.categories.filter(c=>!c.archived).map(c=>c.name),data.transactions,[]),popular=ranked.slice(0,4),visible=expandedTypes?ranked:[...new Set([...popular,...(selected&&!popular.includes(selected)?[selected]:[])])],todayExpenses=data.transactions.filter(t=>t.date===today()).slice().reverse();
+ const historyDays=new Map<string,Tx[]>();
+ if(view==='history'){
+  for(const entry of [...tx].reverse().sort((a,b)=>b.date.localeCompare(a.date))){
+   const entries=historyDays.get(entry.date)??[];
+   entries.push(entry);
+   historyDays.set(entry.date,entries);
+  }
+ }
  const renderExpense=(t:Tx, history=false)=><div key={t.id} className="record-group">
   <div className="record-line expense-line">
-   {history&&<span className="record-date">{t.date.slice(8)}.{t.date.slice(5,7)}</span>}
    <div className="record-summary"><b className="category-tag" style={{'--task-color':categoryColor(t.category)} as React.CSSProperties}>{t.category}</b>{t.note&&<small>{t.note}</small>}</div>
-   <b>{money(t.amount)} BYN</b>
+   <b className="expense-record-amount">{money(t.amount)} <small>BYN</small></b>
    <button type="button" className="secondary mini" aria-expanded={edit?.id===t.id} disabled={jobs.some(j=>j.id===t.id)} onClick={()=>setEdit(edit?.id===t.id?null:t)}>Изменить</button>
    {history&&<button type="button" className="quiet" aria-label="Удалить расход" disabled={busy} onClick={()=>{if(confirm('Удалить расход '+money(t.amount)+' BYN?'))save({...data,transactions:data.transactions.filter(x=>x.id!==t.id)})}}>×</button>}
   </div>
@@ -63,13 +72,17 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>{setMonth(today().slice(0,7));setEdit(null);setView('history')}}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>
  <aside className="money-overview"><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);setEdit(null);setView('report')}}/><CashPeriodCard data={data} date={today()}/></aside></div>}
  {view==='history'&&<>
-  <div className="toolbar"><label>Месяц<select value={key} onChange={e=>{setMonth(e.target.value);setEdit(null)}}>
-   {Object.keys(data.months).sort().reverse().map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}
-  </select></label><b>{money(spent)} BYN</b></div>
-  <section className="panel"><h2>Все расходы</h2>
-   <div className="record-list">{[...tx].reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(t=>renderExpense(t,true))}</div>
-   {!tx.length&&<p className="empty">В этом месяце расходов нет.</p>}
-  </section>
+  <div className="toolbar expense-history-toolbar">
+   <MonthSwitcher value={key||''} months={Object.keys(data.months)} label="Месяц расходов" onChange={value=>{setMonth(value);setEdit(null)}}/>
+   <div><small>За месяц</small><b>{money(spent)} BYN</b></div>
+  </div>
+  <div className="expense-history" aria-label="Расходы по дням">
+   {[...historyDays].map(([date,entries])=><section className="panel expense-history-day" key={date}>
+    <header className="panel-heading"><h2>{dayLabel(date)}</h2><b>{money(sum(entries))} BYN</b></header>
+    <div className="record-list">{entries.map(entry=>renderExpense(entry,true))}</div>
+   </section>)}
+   {!tx.length&&<section className="panel"><p className="empty">В этом месяце расходов нет.</p></section>}
+  </div>
  </>}
  {view==='report'&&(()=>{
   const periods=calendarSpendingPeriods(data,today());
