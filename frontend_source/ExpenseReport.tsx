@@ -1,3 +1,4 @@
+import MonthSwitcher from './MonthSwitcher';
 import {useState,type CSSProperties} from 'react';
 import DayCalendar,{calendarDate,dayLabel} from './DayCalendar';
 import DailyTrend from './DailyTrend';
@@ -30,18 +31,14 @@ function dateRange(start:string,end:string) {
  if(start.slice(0,7)===end.slice(0,7))return Number(start.slice(-2))+'–'+dayLabel(end);
  return dayLabel(start)+' — '+dayLabel(end);
 }
-function periodLabel({start,end}:SpendingPeriod) {
- const fromYear=start.slice(0,4),toYear=end.slice(0,4);
- return fromYear===toYear?dateRange(start,end)+' '+fromYear:
-  dayLabel(start)+' '+fromYear+' — '+dayLabel(end)+' '+toYear;
-}
 function weekLabel(dates:string[]) {
  return dateRange(dates[0],dates[dates.length-1]);
 }
 
-export default function ExpenseReport({period,periods,rows,onPeriod}:{
+export default function ExpenseReport({period,periods,rows,onPeriod,paydays}:{
  period:SpendingPeriod;
  periods:SpendingPeriod[];
+ paydays?:string[];
  rows:Tx[];
  onPeriod:(start:string)=>void;
 }) {
@@ -82,9 +79,7 @@ export default function ExpenseReport({period,periods,rows,onPeriod}:{
  return <div className="report-page expense-report">
   <section className="panel report-board expense-report-heading">
   <div className="report-toolbar expense-period-control">
-   <label>Месяц<select value={period.start} onChange={e=>onPeriod(e.target.value)}>
-    {periods.map(item=><option key={item.start} value={item.start}>{periodLabel(item)}</option>)}
-   </select></label>
+   <MonthSwitcher value={period.start.slice(0,7)} months={periods.map(item=>item.start.slice(0,7))} onChange={month=>onPeriod(month+"-01")}/>
   </div>
    <dl className="report-metrics">
     <div><dt>Потрачено за период</dt><dd>{money(spent)} <small>BYN</small></dd></div>
@@ -105,7 +100,7 @@ export default function ExpenseReport({period,periods,rows,onPeriod}:{
     {range==='week'&&activeWeek&&<label className="report-week">Неделя<select value={activeWeek.id} onChange={e=>{setPickedWeek(e.target.value);setDay(null)}}>
      {weeks.map(week=><option value={week.id} key={week.id}>{weekLabel(week.dates)}</option>)}
     </select></label>}
-    {range==='calendar'?<DayCalendar id="money-day-detail" month={period.start.slice(0,7)} selected={day?Number(day.slice(-2)):null}
+    {range==='calendar'?<DayCalendar id="money-day-detail" paydays={paydays} month={period.start.slice(0,7)} selected={day?Number(day.slice(-2)):null}
      maxDay={Number(period.end.slice(-2))} onSelect={n=>setDay(n===null?null:calendarDate(period.start.slice(0,7),n))}
      dayValue={n=>{const entries=byDay.get(calendarDate(period.start.slice(0,7),n));if(!entries)return null;
       const total=sum(entries);return {compact:new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:0}).format(total),full:money(total)+' BYN'}}}

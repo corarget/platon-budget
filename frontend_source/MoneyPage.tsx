@@ -76,7 +76,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
   const period=periods.find(item=>item.start===periodStart)||periods[0];
   if(!period)return <section className="panel"><p className="empty">Здесь появится статистика расходов.</p></section>;
   const rows=data.transactions.filter(row=>row.date>=period.start&&row.date<=period.end);
-  return <ExpenseReport key={period.start} period={period} periods={periods} rows={rows}
+  return <ExpenseReport paydays={data.cash?.incomes.map(row=>row.date)} key={period.start} period={period} periods={periods} rows={rows}
    onPeriod={setPeriodStart}/>;
  })()}
 
