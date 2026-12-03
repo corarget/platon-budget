@@ -4,15 +4,14 @@ import {requestJSON} from './hour-outbox';
 import QuickDate from './QuickDate';
 import SalarySettings from './SalarySettings';
 import BudgetLimits from './BudgetLimits';
-import ApplePaySettings from './ApplePaySettings';
 import AppearanceEditor from './AppearanceEditor';
 
-export default function Preferences({data,save,busy,refreshBudget}:{
+export default function Preferences({data,save,busy}:{
  data:Data;
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
- refreshBudget:()=>void;
 }) {
+ const [section,setSection]=useState<'budget'|'appearance'|'data'>('budget');
  const [openingDate,setOpeningDate]=useState(data.cash?.openingDate||today());
  const [openingBalance,setOpeningBalance]=useState(String(data.cash?.openingBalance||0));
  const [openingDirty,setOpeningDirty]=useState(false),[openingConflict,setOpeningConflict]=useState(false);
@@ -41,14 +40,22 @@ export default function Preferences({data,save,busy,refreshBudget}:{
 
  return <>
   <header className="page-heading"><h1>Настройки</h1></header>
-  <AppearanceEditor/>
-  <div className="settings-grid">
-   <SalarySettings data={data} save={save} busy={busy}/>
-
-   <BudgetLimits data={data} save={save} busy={busy}/>
-
-   <ApplePaySettings refreshBudget={refreshBudget}/>
-
+  <div className="local-nav" role="group" aria-label="Разделы настроек">
+   {([['budget','Бюджет'],['appearance','Оформление'],['data','Данные']] as const).map(([id,label])=>(
+    <button type="button" key={id} className={section===id?'selected':undefined}
+     aria-pressed={section===id} aria-controls={'preferences-'+id} onClick={()=>setSection(id)}>{label}</button>
+   ))}
+  </div>
+  <div id="preferences-budget" hidden={section!=='budget'}>
+   <div className="settings-grid">
+    <SalarySettings data={data} save={save} busy={busy}/>
+    <BudgetLimits data={data} save={save} busy={busy}/>
+   </div>
+  </div>
+  <div id="preferences-appearance" hidden={section!=='appearance'}>
+   <AppearanceEditor/>
+  </div>
+  <div id="preferences-data" hidden={section!=='data'}>
    <section className="panel settings-data">
     <h2>Данные</h2>
     <details className="settings-disclosure">
