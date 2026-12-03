@@ -17,23 +17,26 @@ export const APPEARANCE_KEY='appearance.v2';
 const LEGACY_APPEARANCE_KEY='appearance.violet';
 
 export const THEMES:{id:string,name:string,description:string,value:Partial<Appearance>}[]=[
- {id:'graphite',name:'Графит',description:'Нейтральная тёмная тема',value:{canvasColor:DEFAULT.canvasColor,panelColor:DEFAULT.panelColor,surfaceColor:DEFAULT.surfaceColor,inputColor:DEFAULT.inputColor,borderColor:DEFAULT.borderColor,textColor:DEFAULT.textColor,mutedColor:DEFAULT.mutedColor,accentColor:DEFAULT.accentColor}},
- {id:'forest',name:'Хвоя',description:'Глубокий зелёный фон и мятный акцент',value:{canvasColor:'#12291c',panelColor:'#1a3727',surfaceColor:'#244534',inputColor:'#152f21',borderColor:'#3f6050',textColor:'#edf4eb',mutedColor:'#b6cbbb',accentColor:'#95d3a7'}},
- {id:'slate',name:'Полночь',description:'Синий фон и ледяной акцент',value:{canvasColor:'#101e31',panelColor:'#182b43',surfaceColor:'#203751',inputColor:'#13243b',borderColor:'#395471',textColor:'#edf4ff',mutedColor:'#b3c5df',accentColor:'#87bdf5'}},
- {id:'warm',name:'Бордо',description:'Тёмная винная тема с розовым акцентом',value:{canvasColor:'#2b151c',panelColor:'#3a2028',surfaceColor:'#4a2932',inputColor:'#321b23',borderColor:'#76515c',textColor:'#f8edf0',mutedColor:'#d4b8c0',accentColor:'#edb6c4'}},
- {id:'olive',name:'Горчица',description:'Тёмный охристый фон и лимонный акцент',value:{canvasColor:'#29260d',panelColor:'#363215',surfaceColor:'#433e1c',inputColor:'#302c11',borderColor:'#5e572b',textColor:'#f4f0db',mutedColor:'#ccc398',accentColor:'#e4d366'}},
- {id:'linen',name:'Лён',description:'Тёплая песочная тема без белого фона',value:{canvasColor:'#d8c8ab',panelColor:'#e6d8bd',surfaceColor:'#cbb997',inputColor:'#ede1ca',borderColor:'#a28b69',textColor:'#30291f',mutedColor:'#524532',accentColor:'#744721'}},
- {id:'sage',name:'Шалфей',description:'Светлая природная палитра с зелёным акцентом',value:{canvasColor:'#dfe6dc',panelColor:'#eaf0e7',surfaceColor:'#d4dfd1',inputColor:'#f2f5ef',borderColor:'#b0bcae',textColor:'#29332d',mutedColor:'#566258',accentColor:'#4e6d58'}},
- {id:'ocean',name:'Океан',description:'Глубокий сине-зелёный графит',value:{canvasColor:'#17282c',panelColor:'#20373c',surfaceColor:'#2b4449',inputColor:'#1a3035',borderColor:'#456064',textColor:'#e9f1ef',mutedColor:'#a9bfba',accentColor:'#75b7aa'}},
- {id:'terracotta',name:'Кирпич',description:'Тёплая терракота и абрикосовый акцент',value:{canvasColor:'#442518',panelColor:'#59301e',surfaceColor:'#70402a',inputColor:'#4d291b',borderColor:'#916957',textColor:'#fff1e5',mutedColor:'#ddc2b0',accentColor:'#ffc18a'}},
- {id:'mocca',name:'Мокко',description:'Глубокий кофейный фон и карамельный акцент',value:{canvasColor:'#26170d',panelColor:'#382317',surfaceColor:'#4b3021',inputColor:'#2e1d12',borderColor:'#775742',textColor:'#f1e9df',mutedColor:'#d4baa5',accentColor:'#e9aa72'}}
+ {id:'asphalt',name:'Асфальт',description:'Холодный серый с янтарным акцентом',value:{canvasColor:'#181b1e',panelColor:'#252a2f',surfaceColor:'#323a40',inputColor:'#1c2125',borderColor:'#566169',textColor:'#f1f3f4',mutedColor:'#bac4ca',accentColor:'#f5bd65'}},
+ {id:'ink',name:'Чернила',description:'Глубокий синий с голубым акцентом',value:{canvasColor:'#101d2f',panelColor:'#162941',surfaceColor:'#20364e',inputColor:'#132237',borderColor:'#466782',textColor:'#eaf5ff',mutedColor:'#b8d0e7',accentColor:'#8ed5ff'}},
+ {id:'petrol',name:'Петроль',description:'Тёмная бирюза с аквамарином',value:{canvasColor:'#112628',panelColor:'#193537',surfaceColor:'#234347',inputColor:'#142e30',borderColor:'#46706e',textColor:'#e6f8f6',mutedColor:'#abd0ca',accentColor:'#89e4d3'}},
+ {id:'pine',name:'Мох',description:'Хвойный зелёный с лаймовым акцентом',value:{canvasColor:'#142417',panelColor:'#203421',surfaceColor:'#2e432a',inputColor:'#192c1a',borderColor:'#4b6646',textColor:'#eff6e7',mutedColor:'#c3cfb6',accentColor:'#c8e782'}},
+ {id:'copper',name:'Медь',description:'Рыжевато-коричневый с медным акцентом',value:{canvasColor:'#341e16',panelColor:'#46291d',surfaceColor:'#583626',inputColor:'#3b2319',borderColor:'#906454',textColor:'#fff1e8',mutedColor:'#e5c5b4',accentColor:'#ffbb82'}},
+ {id:'plum',name:'Вишня',description:'Густой вишнёвый с розовым акцентом',value:{canvasColor:'#31171c',panelColor:'#441e26',surfaceColor:'#542b33',inputColor:'#381b21',borderColor:'#86505a',textColor:'#fff0ef',mutedColor:'#e0bcc1',accentColor:'#ffaeb8'}},
+ {id:'espresso',name:'Эспрессо',description:'Тёмный кофейный с кремовым акцентом',value:{canvasColor:'#241b12',panelColor:'#362a1d',surfaceColor:'#453625',inputColor:'#2b2117',borderColor:'#79694c',textColor:'#f9f2e3',mutedColor:'#d4c7ab',accentColor:'#eed28d'}},
+ {id:'mono',name:'Сажа',description:'Чёрно-серая монохромная палитра',value:{canvasColor:'#101011',panelColor:'#1d1e20',surfaceColor:'#292a2c',inputColor:'#161719',borderColor:'#515257',textColor:'#f5f5f3',mutedColor:'#c7c8cb',accentColor:'#dfdfdc'}},
+ {id:'paper',name:'Бумага',description:'Тёплый светлый фон с коричневым акцентом',value:{canvasColor:'#e7d8bd',panelColor:'#f1e5ce',surfaceColor:'#ddccac',inputColor:'#f3e8d4',borderColor:'#a8997c',textColor:'#2f251a',mutedColor:'#554738',accentColor:'#67401c'}},
+ {id:'fog',name:'Туман',description:'Холодный светло-серый с синим акцентом',value:{canvasColor:'#dde6e8',panelColor:'#ecf0ef',surfaceColor:'#d3dfe2',inputColor:'#eff3f3',borderColor:'#98aeb4',textColor:'#253338',mutedColor:'#40555c',accentColor:'#25556a'}}
 ];
 
 export const BACKGROUNDS=[
  {id:'none',name:'Без фона',css:''},
- {id:'carbon',name:'Графит',css:'linear-gradient(135deg,#171b1e,#20272a)'},
- {id:'forest',name:'Хвоя',css:'linear-gradient(135deg,#18241f,#26352d)'},
- {id:'stone',name:'Камень',css:'linear-gradient(135deg,#1d2225,#30383b)'}
+ {id:'basalt',name:'Базальт',css:'linear-gradient(155deg,#141619 0%,#252a30 62%,#111315 100%)'},
+ {id:'deepwater',name:'Глубина',css:'linear-gradient(160deg,#102237 0%,#174047 58%,#10252c 100%)'},
+ {id:'fern',name:'Папоротник',css:'linear-gradient(145deg,#17271a 0%,#34452c 64%,#202e20 100%)'},
+ {id:'rust',name:'Закат',css:'linear-gradient(148deg,#2c1a17 0%,#5a3328 56%,#321f1f 100%)'},
+ {id:'oat',name:'Пергамент',css:'linear-gradient(150deg,#eadcc2 0%,#ceba96 66%,#e0cba9 100%)'},
+ {id:'mist',name:'Мороз',css:'linear-gradient(160deg,#e1e9e9 0%,#b5cad2 57%,#d1dce0 100%)'}
 ];
 
 export function rgba(hex:string,alpha:number){
