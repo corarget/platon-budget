@@ -52,7 +52,7 @@ export default function Preferences({data,save,busy}:{
    ))}
   </div>
   <div id="preferences-budget" hidden={section!=='budget'}>
-   <PeriodLimit key={data.periodLimit??'unset'} data={data} busy={busy} save={save}/>
+   <PeriodLimit data={data} busy={busy} save={save}/>
    <div className="settings-grid">
     <SalarySettings data={data} save={save} busy={busy}/>
     <BudgetLimits data={data} save={save} busy={busy}/>
@@ -112,23 +112,30 @@ export default function Preferences({data,save,busy}:{
 }
 
 function PeriodLimit({data,busy,save}:{data:Data;busy:boolean;save:(next:Data)=>Promise<boolean>}){
- const [value,setValue]=useState(data.periodLimit==null?'':String(data.periodLimit).replace('.',','));
- const [error,setError]=useState('');
+ const current=data.periodLimit??null;
+ const formatted=current==null?'':String(current).replace('.',',');
+ const [draft,setDraft]=useState<{value:string;base:number|null}|null>(null);
+ const [message,setMessage]=useState('');
+ const value=draft?.value??formatted;
+ const conflict=draft!==null&&draft.base!==current;
  return <section className="panel">
   <h2>Общий лимит</h2>
   <form onSubmit={async event=>{
    event.preventDefault();
    const limit=value.trim()?parseAmount(value):null;
-   if(value.trim()&&limit===null){setError('Введи сумму больше нуля с точностью до копеек.');return}
-   setError('');
-   await save({...data,periodLimit:limit});
+   if(conflict)return;
+   if(value.trim()&&limit===null){setMessage('Введи сумму больше нуля с точностью до копеек.');return}
+   setMessage('');
+   if(await save({...data,periodLimit:limit})){setDraft(null);setMessage('Лимит сохранён.')}
+
   }}>
    <label>Лимит от зарплаты до зарплаты, BYN
-    <input inputMode="decimal" value={value} onChange={event=>{setValue(event.target.value);setError('')}}/>
+    <input inputMode="decimal" value={value} onChange={event=>{setDraft({value:event.target.value,base:draft?draft.base:current});setMessage('')}}/>
    </label>
    <p className="hint">Оставь поле пустым, чтобы снять лимит.</p>
-   {error&&<p role="status">{error}</p>}
-   <button type="submit" className="secondary" disabled={busy}>Сохранить лимит</button>
+   {message&&<p role="status">{message}</p>}
+   {conflict&&<p role="alert">Лимит изменился на другом устройстве. <button type="button" className="quiet" onClick={()=>setDraft(null)}>Загрузить актуальный лимит</button></p>}
+   <button type="submit" className="secondary" disabled={busy||conflict}>Сохранить лимит</button>
   </form>
  </section>;
 }
