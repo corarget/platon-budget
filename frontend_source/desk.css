@@ -1118,3 +1118,17 @@ html { scrollbar-gutter: stable; }
 }
 
 .limit-row.category-only { grid-template-columns: minmax(0, 1fr) auto; }
+
+.money-workspace .quick-metrics { align-items: start; }
+.money-workspace .quick-metric {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.money-workspace .quick-metric > * { min-width: 0; }
+.money-workspace .quick-metric .secondary { justify-self: start; }
+@media (max-width: 650px) {
+  .money-workspace .quick-metrics { grid-template-columns: minmax(0, 1fr); }
+}
