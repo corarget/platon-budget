@@ -196,9 +196,9 @@ try{
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--appearance-background-image').includes('#eadcc2'));
    const customBackground=visible.getByRole('textbox',{name:'Ссылка на изображение'});
    await customBackground.fill('https://example.com/background.jpg');
-   await visible.getByRole('button',{name:/Петроль/}).click();
+   await visible.getByRole('button',{name:/Лагуна/}).click();
    assert.equal(await customBackground.inputValue(),'https://example.com/background.jpg','Choosing a theme must preserve the custom background');
-   assert.equal(await visible.getByRole('button',{name:/Петроль/}).getAttribute('aria-pressed'),'true');
+   assert.equal(await visible.getByRole('button',{name:/Лагуна/}).getAttribute('aria-pressed'),'true');
    assert.equal(await visible.getByRole('button',{name:/Бумага/}).evaluate(button=>getComputedStyle(button).backgroundColor),'rgb(241, 229, 206)','Theme cards must preview their own palette');
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#112628');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
