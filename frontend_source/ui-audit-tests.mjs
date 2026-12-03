@@ -25,7 +25,7 @@ assert.match(appearanceCore,/appearance\.violet/);
 assert.match(appearanceCore,/const THEMES/);
 const themeDefinitions=appearanceCore.slice(appearanceCore.indexOf('const THEMES'),appearanceCore.indexOf('const BACKGROUNDS'));
 assert.equal((themeDefinitions.match(/\{id:'[^']+'/g)||[]).length,10);
-for(const id of ['linen','sage','ocean','terracotta','mocca'])assert.match(appearanceCore,new RegExp("id:'"+id+"'"));
+for(const id of ['asphalt','ink','petrol','pine','copper','plum','espresso','mono','paper','fog'])assert.match(appearanceCore,new RegExp("id:'"+id+"'"));
 assert.match(appearance,/THEMES.length/);
 assert.ok(desk.includes('font-family: "Inter"'));
 assert.ok(desk.includes('font-family: "Manrope"'));
@@ -46,6 +46,9 @@ for(const line of themeLines){
  assert.ok(contrast(canvas,muted)>=4.5,id+' secondary text on canvas');
  assert.ok(contrast(panel,muted)>=4.5,id+' secondary text on panels');
  assert.ok(contrast(canvas,accent)>=4.5,id+' accent on canvas');
+ for(const surface of [panel,color('surfaceColor'),color('inputColor')]){
+  for(const foreground of [ink,muted,accent])assert.ok(contrast(surface,foreground)>=4.5,id+' foreground on '+surface);
+ }
  assert.ok(contrast(accent,buttonInk)>=4.5,id+' button text on accent');
 }
 

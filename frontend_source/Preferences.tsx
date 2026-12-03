@@ -1,18 +1,22 @@
 import {useEffect,useRef,useState} from 'react';
-import {today,type Data} from './domain';
+import {parseAmount,today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
 import QuickDate from './QuickDate';
 import SalarySettings from './SalarySettings';
 import BudgetLimits from './BudgetLimits';
-import ApplePaySettings from './ApplePaySettings';
 import AppearanceEditor from './AppearanceEditor';
 
-export default function Preferences({data,save,busy,refreshBudget}:{
+export default function Preferences({data,save,busy}:{
  data:Data;
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
- refreshBudget:()=>void;
 }) {
+ const [section,setSection]=useState<'budget'|'appearance'|'data'>('budget');
+ useEffect(()=>{
+  const openBudget=()=>{if(location.hash==='#settings-budget')setSection('budget')};
+  window.addEventListener('hashchange',openBudget);
+  return()=>window.removeEventListener('hashchange',openBudget);
+ },[]);
  const [openingDate,setOpeningDate]=useState(data.cash?.openingDate||today());
  const [openingBalance,setOpeningBalance]=useState(String(data.cash?.openingBalance||0));
  const [openingDirty,setOpeningDirty]=useState(false),[openingConflict,setOpeningConflict]=useState(false);
@@ -41,14 +45,23 @@ export default function Preferences({data,save,busy,refreshBudget}:{
 
  return <>
   <header className="page-heading"><h1>Настройки</h1></header>
-  <AppearanceEditor/>
-  <div className="settings-grid">
-   <SalarySettings data={data} save={save} busy={busy}/>
-
-   <BudgetLimits data={data} save={save} busy={busy}/>
-
-   <ApplePaySettings refreshBudget={refreshBudget}/>
-
+  <div className="local-nav" role="group" aria-label="Разделы настроек">
+   {([['budget','Бюджет'],['appearance','Оформление'],['data','Данные']] as const).map(([id,label])=>(
+    <button type="button" key={id} className={section===id?'selected':undefined}
+     aria-pressed={section===id} aria-controls={'preferences-'+id} onClick={()=>setSection(id)}>{label}</button>
+   ))}
+  </div>
+  <div id="preferences-budget" hidden={section!=='budget'}>
+   <PeriodLimit data={data} busy={busy} save={save}/>
+   <div className="settings-grid">
+    <SalarySettings data={data} save={save} busy={busy}/>
+    <BudgetLimits data={data} save={save} busy={busy}/>
+   </div>
+  </div>
+  <div id="preferences-appearance" hidden={section!=='appearance'}>
+   <AppearanceEditor/>
+  </div>
+  <div id="preferences-data" hidden={section!=='data'}>
    <section className="panel settings-data">
     <h2>Данные</h2>
     <details className="settings-disclosure">
@@ -96,4 +109,33 @@ export default function Preferences({data,save,busy,refreshBudget}:{
    </section>
   </div>
  </>;
+}
+
+function PeriodLimit({data,busy,save}:{data:Data;busy:boolean;save:(next:Data)=>Promise<boolean>}){
+ const current=data.periodLimit??null;
+ const formatted=current==null?'':String(current).replace('.',',');
+ const [draft,setDraft]=useState<{value:string;base:number|null}|null>(null);
+ const [message,setMessage]=useState('');
+ const value=draft?.value??formatted;
+ const conflict=draft!==null&&draft.base!==current;
+ return <section className="panel">
+  <h2>Общий лимит</h2>
+  <form onSubmit={async event=>{
+   event.preventDefault();
+   const limit=value.trim()?parseAmount(value):null;
+   if(conflict)return;
+   if(value.trim()&&limit===null){setMessage('Введи сумму больше нуля с точностью до копеек.');return}
+   setMessage('');
+   if(await save({...data,periodLimit:limit})){setDraft(null);setMessage('Лимит сохранён.')}
+
+  }}>
+   <label>Лимит от зарплаты до зарплаты, BYN
+    <input inputMode="decimal" value={value} onChange={event=>{setDraft({value:event.target.value,base:draft?draft.base:current});setMessage('')}}/>
+   </label>
+   <p className="hint">Оставь поле пустым, чтобы снять лимит.</p>
+   {message&&<p role="status">{message}</p>}
+   {conflict&&<p role="alert">Лимит изменился на другом устройстве. <button type="button" className="quiet" onClick={()=>setDraft(null)}>Загрузить актуальный лимит</button></p>}
+   <button type="submit" className="secondary" disabled={busy||conflict}>Сохранить лимит</button>
+  </form>
+ </section>;
 }

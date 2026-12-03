@@ -5,11 +5,7 @@ export function payoutWindow(data:Data,workedMonth:string){const c=data.months[w
 export type SpendingPeriod={start:string,end:string,kind:'salary'|'calendar'};
 export function spendingPeriods(data:Data,asOf:string):SpendingPeriod[] {
  const cash=data.cash;
- if(!cash||cash.openingDate>asOf)return Object.keys(data.months).filter(key=>key<=asOf.slice(0,7)).sort().reverse().map(key=>{
-  const last=new Date(key+'-01T12:00:00Z');
-  last.setUTCMonth(last.getUTCMonth()+1,0);
-  return {start:key+'-01',end:key===asOf.slice(0,7)?asOf:last.toISOString().slice(0,10),kind:'calendar'};
- });
+ if(!cash||cash.openingDate>asOf)return calendarSpendingPeriods(data,asOf);
  const dates=[...new Set([cash.openingDate,...cash.incomes.filter(item=>item.countInBalance!==false).map(item=>item.date)])]
   .filter(date=>date>=cash.openingDate&&date<=asOf).sort().reverse();
  return dates.map((start,index)=>({start,end:index===0?asOf:shiftDate(dates[index-1],-1),kind:'salary'}));
@@ -47,4 +43,30 @@ export function periodBalance(data:Data,period:SpendingPeriod,spent:number){
  const nextDay=shiftDate(period.end,1);
  const next=data.cash?.incomes.find(item=>item.date===nextDay&&item.countInBalance!==false);
  return {available:(cents(balance)+cents(spent))/100,balance,closed:!!next,saved:next?cashLedger(data,nextDay).setAside.get(next.id)||0:0};
+}
+
+export function calendarSpendingPeriods(data:Data,asOf:string):SpendingPeriod[]{
+ return Object.keys(data.months).filter(key=>key<=asOf.slice(0,7)).sort().reverse().map(key=>{
+  const last=new Date(key+'-01T12:00:00Z');
+  last.setUTCMonth(last.getUTCMonth()+1,0);
+  return {start:key+'-01',end:key===asOf.slice(0,7)?asOf:last.toISOString().slice(0,10),kind:'calendar'};
+ });
+}
+
+export function salaryPeriodLimit(data:Data,asOf:string) {
+ const lastPayment=data.cash?.incomes.filter(item=>item.date<=asOf)
+  .reduce<string|null>((latest,item)=>!latest||item.date>latest?item.date:latest,null)??null;
+ const start=lastPayment||(data.cash?.openingDate&&data.cash.openingDate<=asOf?data.cash.openingDate:null);
+ const rows=data.transactions.filter(row=>row.date<=asOf&&(!start||row.date>=start));
+ const spent=sum(rows);
+ const remaining=data.periodLimit==null?null:(cents(data.periodLimit)-cents(spent))/100;
+ // The last day of the configured payroll window is the planning deadline.
+ const workedMonth=lastPayment?.slice(0,7)??workedMonthForPayDate(asOf);
+ const config=budgetMonth(data.months,workedMonth);
+ const hasPlan=config.payEnd!=null||config.payStart!=null||config.salary>0;
+ const expected=hasPlan?shift(workedMonth,1)+'-'+String(config.payEnd??15).padStart(2,'0'):null;
+ const days=expected?(Date.parse(expected)-Date.parse(asOf))/86400000:0;
+ const guide=remaining!==null&&days>0?Math.max(0,remaining)/days*Math.min(7,days):null;
+ const guideUntil=guide===null?null:shiftDate(asOf,Math.min(7,days));
+ return {lastPayment,rows,spent,remaining,expected,guide,guideUntil};
 }

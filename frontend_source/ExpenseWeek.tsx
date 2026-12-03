@@ -2,29 +2,23 @@ import {useState} from 'react';
 import {ArrowUpRight, Wallet} from 'lucide-react';
 import ExpenseBars from './ExpenseBars';
 import {dayLabel} from './DayCalendar';
-import {money,monthLabel,sum,type Data} from './domain';
+import {money,type Data} from './domain';
 import type {expenseWindow} from './expense-window';
 import {payCycle} from './paycycle';
 
 export function CashPeriodCard({data,date}:{data:Data,date:string}) {
  const cycle=payCycle(data,date);
  if(cycle.balance===null) {
-  const month=date.slice(0,7);
-  const spent=sum(data.transactions.filter(row=>row.date.startsWith(month)&&row.date<=date));
   return <section className="panel cash-period">
-   <div className="panel-heading"><h2>Потрачено за месяц</h2><Wallet size={20} aria-hidden="true"/></div>
-   <strong>{money(spent)} <small>BYN</small></strong>
-   <p className="hint">{monthLabel(month)} · по {dayLabel(date)}</p>
+   <div className="panel-heading"><h2>Фактический баланс</h2><Wallet size={20} aria-hidden="true"/></div>
    <p className="hint">Запиши выплату, чтобы видеть баланс зарплатного периода.</p>
   <a className="secondary wide stats-link" href="#settings">Учёт зарплаты <ArrowUpRight size={17} aria-hidden="true"/></a>
   </section>;
  }
  return <section className="panel cash-period">
-  <div className="panel-heading"><h2>Потрачено за период</h2><Wallet size={20} aria-hidden="true"/></div>
-  <strong>{money(cycle.spent)} <small>BYN</small></strong>
-  {cycle.start&&<p className="hint">Период с {dayLabel(cycle.start)} по {dayLabel(date)}</p>}
+  <div className="panel-heading"><h2>Фактический баланс</h2><Wallet size={20} aria-hidden="true"/></div>
+  <strong className={cycle.balance<0?'cash-deficit':undefined}>{money(cycle.balance)} <small>BYN</small></strong>
   <dl className="cash-facts">
-   <div><dt>{cycle.balance<0?'Перерасход':'Осталось на траты'}</dt><dd className={cycle.balance<0?'cash-deficit':undefined}>{money(Math.abs(cycle.balance))} BYN</dd></div>
    <div><dt>Отложено всего</dt><dd>{money(cycle.saved)} BYN</dd></div>
   </dl>
   <a className="secondary wide stats-link" href="#settings">Учёт зарплаты <ArrowUpRight size={17} aria-hidden="true"/></a>

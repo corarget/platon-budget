@@ -17,7 +17,10 @@ export function validateBudget(value, now = new Date()) {
     return "Некорректные данные бюджета";
   }
 
-  const { months, transactions, cash } = value.data;
+  const { months, transactions, cash, periodLimit } = value.data;
+  if (periodLimit != null && (!validMoney(periodLimit) || periodLimit === 0)) {
+    return "Проверь общий лимит зарплатного периода";
+  }
   const monthEntries = Object.entries(months);
   if (monthEntries.length === 0 || monthEntries.length > 600 || transactions.length > 20_000) {
     return "Некорректные данные бюджета";

@@ -17,8 +17,8 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port;
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date()),month=date.slice(0,7);
-let budgetRevision=1,budgetSalary=1000,budgetCash=null,budgetCategories=[{name:'Продукты',limit:200}];
-const budgetResponse=()=>({revision:budgetRevision,data:{months:{[month]:{salary:budgetSalary,categories:budgetCategories}},transactions:[],...(budgetCash?{cash:budgetCash}:{})}});
+let budgetRevision=1,budgetSalary=1000,budgetCash=null,budgetCategories=[{name:'Продукты',limit:200}],periodLimit=null;
+const budgetResponse=()=>({revision:budgetRevision,data:{months:{[month]:{salary:budgetSalary,categories:budgetCategories}},transactions:[],periodLimit,...(budgetCash?{cash:budgetCash}:{})}});
 const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,activeDays:0,sessions:0,categories:[],days:[]}],entries:[],taskTypes:[],writeEnabled:true,startEntryEnabled:true},recent:[]};
 const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -26,7 +26,7 @@ try{
  for(const [name,engine,viewport,reducedMotion=false] of [['desktop Chromium',chromium,{width:1440,height:900}],['mobile WebKit',webkit,{width:390,height:844}],['narrow Chromium',chromium,{width:320,height:740}],['tablet Chromium',chromium,{width:768,height:900}],['reduced-motion Chromium',chromium,{width:390,height:844},true]]){
   const browser=await engine.launch({headless:true});
   try{
-   budgetRevision=1;budgetSalary=1000;budgetCash=null;budgetCategories=[{name:'Продукты',limit:200}];
+   budgetRevision=1;budgetSalary=1000;budgetCash=null;periodLimit=null;budgetCategories=[{name:'Продукты',limit:200}];
    const mobile=viewport.width<=650;
    const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile,reducedMotion:reducedMotion?'reduce':'no-preference'});
    const page=await context.newPage(),errors=[];
@@ -39,6 +39,11 @@ try{
     },{once:true});
    });
    await page.route('**/budget.ashx',async route=>{
+    if(route.request().method()==='POST'){
+     periodLimit=route.request().postDataJSON().data.periodLimit;
+     budgetRevision++;
+     await route.fulfill({json:budgetResponse()});return;
+    }
     await delay(900);
     await page.evaluate(()=>{window.__budgetResolved=true}).catch(()=>{});
     await route.fulfill({json:budgetResponse()});
@@ -91,6 +96,7 @@ try{
    const jsRequests=new Set();page.on('request',request=>{if(/\/assets\/.*\.js$/.test(new URL(request.url()).pathname))jsRequests.add(request.url())});
    const nav=page.locator('.app-rail nav'),visible=page.locator('.route-view:not([hidden])');
    assert.equal(await visible.count(),1);
+   await visible.getByRole('link',{name:'Задать общий лимит'}).waitFor();
    await nav.getByRole('link',{name:'Покупки',exact:true}).click();
    await visible.getByRole('heading',{name:'Покупки',exact:true}).waitFor();
    await visible.getByText('Продукт 23',{exact:true}).waitFor();
@@ -144,44 +150,65 @@ try{
 
    await nav.getByRole('link',{name:'Настройки',exact:true}).click();
    await visible.getByRole('heading',{name:'Настройки',exact:true}).waitFor();
+   assert.equal(await visible.getByRole('heading',{name:'Apple Pay'}).count(),0);
+   const periodLimitInput=visible.getByRole('textbox',{name:'Лимит от зарплаты до зарплаты, BYN'});
+   assert.equal(await periodLimitInput.inputValue(),'');
+   await periodLimitInput.fill('500,50');
+   const limitWrite=page.waitForResponse(response=>response.url().endsWith('/budget.ashx')&&response.request().method()==='POST');
+   await visible.getByRole('button',{name:'Сохранить лимит',exact:true}).click();
+   await limitWrite;
+   assert.equal(periodLimit,500.5);
+   await nav.getByRole('link',{name:'Деньги',exact:true}).click();
+   await visible.getByRole('region',{name:'Лимит зарплатного периода'}).getByText(/500,50/).waitFor();
+   await nav.getByRole('link',{name:'Настройки',exact:true}).click();
+   const settingsNav=visible.getByRole('group',{name:'Разделы настроек'});
+   await settingsNav.getByRole('button',{name:'Оформление',exact:true}).click();
    await visible.locator('.appearance-theme').first().waitFor();
    assert.equal(await visible.locator('.appearance-theme').count(),10,'All ten theme presets must render');
-   await visible.getByRole('button',{name:/Лён/}).click();
-   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#d8c8ab');
+   await visible.getByRole('button',{name:/Бумага/}).click();
+   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#e7d8bd');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+   assert.equal(await visible.locator('.appearance-background').count(),7);
+   const backdrop=visible.getByRole('button',{name:'Пергамент',exact:true});
+   await backdrop.click();
+   assert.equal(await backdrop.getAttribute('aria-pressed'),'true');
+   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--appearance-background-image').includes('#eadcc2'));
    const customBackground=visible.getByRole('textbox',{name:'Ссылка на изображение'});
    await customBackground.fill('https://example.com/background.jpg');
-   await visible.getByRole('button',{name:/Океан/}).click();
+   await visible.getByRole('button',{name:/Петроль/}).click();
    assert.equal(await customBackground.inputValue(),'https://example.com/background.jpg','Choosing a theme must preserve the custom background');
-   assert.equal(await visible.getByRole('button',{name:/Океан/}).getAttribute('aria-pressed'),'true');
-   assert.equal(await visible.getByRole('button',{name:/Лён/}).evaluate(button=>getComputedStyle(button).backgroundColor),'rgb(230, 216, 189)','Theme cards must preview their own palette');
-   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#17282c');
+   assert.equal(await visible.getByRole('button',{name:/Петроль/}).getAttribute('aria-pressed'),'true');
+   assert.equal(await visible.getByRole('button',{name:/Бумага/}).evaluate(button=>getComputedStyle(button).backgroundColor),'rgb(241, 229, 206)','Theme cards must preview their own palette');
+   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#112628');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
 
+   await settingsNav.getByRole('button',{name:'Бюджет',exact:true}).click();
    await visible.locator('summary').filter({hasText:'План и ожидаемое окно'}).click();
    const salaryInput=visible.getByRole('spinbutton',{name:'Плановая зарплата, BYN'});
    await salaryInput.fill('1100');
-   budgetRevision=2;budgetSalary=1200;
+   budgetRevision++;budgetSalary=1200;
    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
    await visible.getByText(/План изменился на другом устройстве/).waitFor();
    assert.equal(await visible.getByRole('button',{name:'Сохранить план'}).isDisabled(),true,'Stale salary plan must not overwrite remote changes');
    await visible.getByRole('button',{name:'Загрузить актуальные значения'}).click();
    assert.equal(await salaryInput.inputValue(),'1200','Salary plan must reload the latest remote value');
 
+   await settingsNav.getByRole('button',{name:'Данные',exact:true}).click();
    await visible.locator('summary').filter({hasText:'Деньги до первой зарплаты'}).click();
    const openingInput=visible.getByRole('spinbutton',{name:'Сумма, BYN'});
    await openingInput.fill('50');
-   budgetRevision=3;budgetCash={openingDate:date,openingBalance:80,incomes:[]};
+   budgetRevision++;budgetCash={openingDate:date,openingBalance:80,incomes:[]};
    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
    await visible.getByText(/Начальный баланс изменился на другом устройстве/).waitFor();
    assert.equal(await visible.getByRole('button',{name:'Сохранить сумму'}).isDisabled(),true,'Stale opening balance must not overwrite remote changes');
    await visible.getByRole('button',{name:'Загрузить актуальные значения'}).click();
    assert.equal(await openingInput.inputValue(),'80','Opening balance must reload the latest remote value');
 
+   await settingsNav.getByRole('button',{name:'Бюджет',exact:true}).click();
    const categoryPanel=visible.locator('.settings-budget');
    await categoryPanel.getByRole('button',{name:/Добавить категорию/}).click();
    await categoryPanel.getByRole('textbox',{name:'Название категории новой'}).fill('Транспорт');
-   budgetRevision=4;budgetCategories=[{name:'Продукты',limit:200},{name:'Транспорт',limit:100}];
+   budgetRevision++;budgetCategories=[{name:'Продукты',limit:200},{name:'Транспорт',limit:100}];
    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
    await categoryPanel.getByText(/Категории изменились на другом устройстве/).waitFor();
    assert.equal(await categoryPanel.getByRole('button',{name:'Сохранить категории'}).isDisabled(),true,'Stale categories must not overwrite remote changes');
