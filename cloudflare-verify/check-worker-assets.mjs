@@ -121,7 +121,8 @@ try {
     }
     const allClient=client+"\n"+routeChunkTexts.join("\n");
     assert.match(allClient,/Потрачено сегодня/);
-    assert.match(allClient,/Графит/);
+    assert.match(allClient,/Асфальт/);
+    assert.match(allClient,/Пергамент/);
     assert.match(allClient,/Без фона/);
     assert.match(allClient,/endAutofilled/);
     assert.match(allClient,/Выбор даты/);
