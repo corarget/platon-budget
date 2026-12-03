@@ -200,7 +200,7 @@ try{
    assert.equal(await customBackground.inputValue(),'https://example.com/background.jpg','Choosing a theme must preserve the custom background');
    assert.equal(await visible.getByRole('button',{name:/Лагуна/}).getAttribute('aria-pressed'),'true');
    assert.equal(await visible.getByRole('button',{name:/Бумага/}).evaluate(button=>getComputedStyle(button).backgroundColor),'rgb(241, 229, 206)','Theme cards must preview their own palette');
-   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#112628');
+   await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#11231f');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
 
    await settingsNav.getByRole('button',{name:'Бюджет',exact:true}).click();
