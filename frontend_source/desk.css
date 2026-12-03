@@ -1132,3 +1132,13 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 650px) {
   .money-workspace .quick-metrics { grid-template-columns: minmax(0, 1fr); }
 }
+
+.swipe-pages { display: contents; }
+.entry-layout.money-workspace { grid-template-areas: "form form" "quick quick" "records overview"; }
+.expense-report .activity-range { flex-wrap: wrap; }
+@media (max-width: 1000px) {
+ .entry-layout.money-workspace { grid-template-columns: minmax(0,1fr); grid-template-areas: "form" "quick" "records" "overview"; }
+ .expense-report .activity-head { flex-wrap: wrap; }
+ .local-nav button { min-width: 0; overflow-wrap: anywhere; }
+ .calendar-detail .fact span { min-width: 0; overflow-wrap: anywhere; }
+}

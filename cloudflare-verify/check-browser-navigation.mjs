@@ -97,6 +97,27 @@ try{
    const nav=page.locator('.app-rail nav'),visible=page.locator('.route-view:not([hidden])');
    assert.equal(await visible.count(),1);
    await visible.getByRole('link',{name:'Задать общий лимит'}).waitFor();
+   if(mobile){
+    const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+    const form=await visible.locator('#expense-form').boundingBox();
+    const summary=await visible.locator('.quick-metrics').boundingBox();
+    assert.ok(form.y+form.height<=summary.y+1 && await fits());
+    for(const name of ['Все расходы','Статистика']){
+     await visible.locator('h1').evaluate(el=>{
+      for(const [type,x] of [['touchstart',240],['touchend',85]]){
+       const event=new Event(type,{bubbles:true});
+       Object.assign(event,{touches:type==='touchstart'?[{clientX:x,clientY:100}]:[],changedTouches:[{clientX:x,clientY:100}]});
+       el.dispatchEvent(event);
+      }
+     });
+     await page.waitForFunction(label=>document.querySelector('.route-view:not([hidden]) .local-nav .selected')?.textContent===label,name);
+     assert.ok(await fits());
+    }
+    await visible.locator('.calendar-day:enabled').first().click();
+    await visible.locator('#money-day-detail').waitFor();
+    assert.ok(await fits());
+    await visible.getByRole('button',{name:'Сегодня',exact:true}).first().click();
+   }
    await nav.getByRole('link',{name:'Покупки',exact:true}).click();
    await visible.getByRole('heading',{name:'Покупки',exact:true}).waitFor();
    await visible.getByText('Продукт 23',{exact:true}).waitFor();
