@@ -1,13 +1,13 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {CalendarRange,Wallet} from 'lucide-react';
+import {Wallet} from 'lucide-react';
 import {type Data,type Tx,budgetMonth,today,money,sum,monthLabel,parseAmount,readPreference,setPreference} from './domain';
 import {newTransactionId} from './ids';
 import {categoryColor,rankTaskTypes} from './chart-utils';
 import QuickDate from './QuickDate';
-import {periodBalance,spendingPeriods} from './paycycle';
+import {calendarSpendingPeriods,salaryPeriodLimit} from './paycycle';
 import ExpenseEdit from './ExpenseEdit';
 import {normalizeExpenseAmount} from './expense-amount';
-import ExpenseReport from './ExpenseReport';
+import ExpenseReport,{expenseCategories} from './ExpenseReport';
 import ExpenseWeek,{CashPeriodCard} from './ExpenseWeek';
 import {expenseWindow} from './expense-window';
 import type {ExpenseJob} from './expense-outbox';
@@ -28,17 +28,32 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
   </div>
   {edit?.id===t.id&&<ExpenseEdit key={t.id} row={edit} months={data.months} save={addExpense} close={()=>setEdit(null)}/>}
  </div>;
+ const cycle=salaryPeriodLimit(data,today());
+ const cycleCategories=expenseCategories(cycle.rows);
+ const dateLabel=(value:string)=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value));
  const week=view==='entry'?expenseWindow(data,today()):null;
  function submit(e:React.FormEvent){e.preventDefault();const n=parseAmount(normalizeExpenseAmount(amount));if(!n){setMessage('Введи сумму больше нуля');return}if(data.cash?.openingBalance&&date<data.cash.openingDate){setMessage('Дата расхода раньше начала учёта.');return}if(!selected){setMessage('Выбери категорию.');return}const row={id:newTransactionId(),date,amount:n,category:selected,note};if(addExpense(row,null)){setAmount('');setCategory('');setNote('');setDate(today());setMessage('');setExpandedTypes(false);setPreference('moneyDraft',{amount:'',date:today(),note:''});if(window.innerWidth>650)amountInput.current?.focus()}}
  return <><div className="page-heading"><h1>Расходы</h1><button className="quiet sync-status" onClick={refresh}>↻ {loading?(stamp?'Данные '+stamp:'Обновляю'):stamp?'Обновлено '+stamp:'Обновить'}</button></div><div className="local-nav">{[['entry','Сегодня'],['history','Все расходы'],['report','Статистика']].map(([id,label])=><button key={id} className={view===id?'selected':''} aria-pressed={view===id} onClick={()=>{setView(id);setEdit(null)}}>{label}</button>)}</div>
  {jobs.length>0&&<section className="outbox" aria-label="Отправка бюджета">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div><b>{money(job.entry.amount)} BYN · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется':'Ожидает отправки'}</span></div>{job.status==='failed'&&<button type="button" className="secondary mini" onClick={()=>retry(job.id)}>Повторить</button>}</div>)}</section>}
 
  {week&&<div className="entry-layout money-workspace">
- <section className="quick-metrics" aria-label="Краткая сводка расходов">
-  <div className="panel quick-metric"><Wallet size={16} aria-hidden="true"/><h2>Потрачено сегодня</h2><strong>{money(todaySpent)} <small>BYN</small></strong></div>
-  <div className="panel quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>Последние 7 дней</h2><strong>{money(week.total)} <small>BYN</small></strong></div>
+ <section className="quick-metrics" aria-label="Лимит зарплатного периода">
+  <div className="panel quick-metric"><h2>Потрачено за период</h2>
+   <strong>{money(cycle.spent)} <small>BYN</small></strong>
+   <p className="hint">{cycle.lastPayment?'С '+dateLabel(cycle.lastPayment):'До первой записанной выплаты'}</p>
+   {cycleCategories.length>0&&<details><summary>По категориям</summary>
+    {cycleCategories.map(({name,amount})=><div className="fact" key={name}><span>{name}</span><b>{money(amount)} BYN</b></div>)}
+   </details>}
+  </div>
+  <div className="panel quick-metric"><h2>{cycle.remaining!==null&&cycle.remaining<0?'Перерасход по лимиту':'Остаток по лимиту'}</h2>
+   {cycle.remaining===null?<a className="secondary" href="#settings-budget">Задать общий лимит</a>:<>
+    <strong>{money(Math.abs(cycle.remaining))} <small>BYN</small></strong>
+    {cycle.guide!==null&&cycle.expected&&cycle.guideUntil?<p>Ориентир на ближайшие 7 дней: <b>{money(cycle.guide)} BYN</b><br/><small>Ориентир до {dateLabel(cycle.guideUntil)} · выплата ожидается до {dateLabel(cycle.expected)}</small></p>:
+    <p className="hint">Ориентир появится, когда будет известна будущая дата выплаты.</p>}
+   </>}
+  </div>
  </section>
- <section className="panel" id="expense-form"><header className="workspace-form-head"><h2>Записать расход</h2><Wallet size={21} aria-hidden="true"/></header><form onSubmit={submit} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}><fieldset><label>Сумма, BYN<input ref={amountInput} autoComplete="off" className="amount-field" inputMode="numeric" placeholder="0,00" value={amount} onChange={e=>setAmount(e.target.value)} onBlur={e=>setAmount(normalizeExpenseAmount(e.currentTarget.value))} required/></label><QuickDate date={date} onChange={value=>{setDate(value);setMessage('')}}/><div className="type-picker"><span className="field-title">Категория</span><div className="chips">{!visible.length&&<p className="hint">Добавь категорию в настройках для этой даты.</p>}{visible.map(name=><button type="button" key={name} aria-pressed={selected===name} style={{'--task-color':categoryColor(name)} as React.CSSProperties} className={selected===name?'selected':''} onClick={()=>{setCategory(name);setMessage('')}}>{name}</button>)}</div><div className="type-actions">{ranked.length>4&&<button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>setExpandedTypes(v=>!v)}><span>{expandedTypes?'Свернуть':'Все категории ('+ranked.length+')'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<a href="#settings" className="type-add">Категории и лимиты →</a></div></div><details><summary>Добавить примечание</summary><label>Примечание<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label></details><button className="primary wide">＋ Добавить расход</button><p className="hint" role="status">{message||'Отправка в фоне. Если возникнет ошибка — сообщим и оставим запись для повтора.'}</p></fieldset></form></section>
+ <section className="panel" id="expense-form"><header className="workspace-form-head"><h2>Записать расход</h2><Wallet size={21} aria-hidden="true"/></header><form onSubmit={submit} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}><fieldset><label>Сумма, BYN<input ref={amountInput} autoComplete="off" className="amount-field" inputMode="numeric" placeholder="0,00" value={amount} onChange={e=>setAmount(e.target.value)} onBlur={e=>setAmount(normalizeExpenseAmount(e.currentTarget.value))} required/></label><QuickDate date={date} onChange={value=>{setDate(value);setMessage('')}}/><div className="type-picker"><span className="field-title">Категория</span><div className="chips">{!visible.length&&<p className="hint">Добавь категорию в настройках для этой даты.</p>}{visible.map(name=><button type="button" key={name} aria-pressed={selected===name} style={{'--task-color':categoryColor(name)} as React.CSSProperties} className={selected===name?'selected':''} onClick={()=>{setCategory(name);setMessage('')}}>{name}</button>)}</div><div className="type-actions">{ranked.length>4&&<button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>setExpandedTypes(v=>!v)}><span>{expandedTypes?'Свернуть':'Все категории ('+ranked.length+')'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<a href="#settings" className="type-add">Категории →</a></div></div><details><summary>Добавить примечание</summary><label>Примечание<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label></details><button className="primary wide">＋ Добавить расход</button><p className="hint" role="status">{message||'Отправка в фоне. Если возникнет ошибка — сообщим и оставим запись для повтора.'}</p></fieldset></form></section>
  <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>{setMonth(today().slice(0,7));setEdit(null);setView('history')}}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>
  <aside className="money-overview"><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);setEdit(null);setView('report')}}/><CashPeriodCard data={data} date={today()}/></aside></div>}
  {view==='history'&&<>
@@ -51,13 +66,12 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
   </section>
  </>}
  {view==='report'&&(()=>{
-  const periods=spendingPeriods(data,today());
+  const periods=calendarSpendingPeriods(data,today());
   const period=periods.find(item=>item.start===periodStart)||periods[0];
   if(!period)return <section className="panel"><p className="empty">Здесь появится статистика расходов.</p></section>;
   const rows=data.transactions.filter(row=>row.date>=period.start&&row.date<=period.end);
-  const limits=budgetMonth(data.months,period.start.slice(0,7)).categories;
   return <ExpenseReport key={period.start} period={period} periods={periods} rows={rows}
-   limits={limits} balance={periodBalance(data,period,sum(rows))} onPeriod={setPeriodStart}/>;
+   onPeriod={setPeriodStart}/>;
  })()}
 
 

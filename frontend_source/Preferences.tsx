@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {today,type Data} from './domain';
+import {parseAmount,today,type Data} from './domain';
 import {requestJSON} from './hour-outbox';
 import QuickDate from './QuickDate';
 import SalarySettings from './SalarySettings';
@@ -12,6 +12,11 @@ export default function Preferences({data,save,busy}:{
  busy:boolean;
 }) {
  const [section,setSection]=useState<'budget'|'appearance'|'data'>('budget');
+ useEffect(()=>{
+  const openBudget=()=>{if(location.hash==='#settings-budget')setSection('budget')};
+  window.addEventListener('hashchange',openBudget);
+  return()=>window.removeEventListener('hashchange',openBudget);
+ },[]);
  const [openingDate,setOpeningDate]=useState(data.cash?.openingDate||today());
  const [openingBalance,setOpeningBalance]=useState(String(data.cash?.openingBalance||0));
  const [openingDirty,setOpeningDirty]=useState(false),[openingConflict,setOpeningConflict]=useState(false);
@@ -47,6 +52,7 @@ export default function Preferences({data,save,busy}:{
    ))}
   </div>
   <div id="preferences-budget" hidden={section!=='budget'}>
+   <PeriodLimit key={data.periodLimit??'unset'} data={data} busy={busy} save={save}/>
    <div className="settings-grid">
     <SalarySettings data={data} save={save} busy={busy}/>
     <BudgetLimits data={data} save={save} busy={busy}/>
@@ -103,4 +109,26 @@ export default function Preferences({data,save,busy}:{
    </section>
   </div>
  </>;
+}
+
+function PeriodLimit({data,busy,save}:{data:Data;busy:boolean;save:(next:Data)=>Promise<boolean>}){
+ const [value,setValue]=useState(data.periodLimit==null?'':String(data.periodLimit).replace('.',','));
+ const [error,setError]=useState('');
+ return <section className="panel">
+  <h2>Общий лимит</h2>
+  <form onSubmit={async event=>{
+   event.preventDefault();
+   const limit=value.trim()?parseAmount(value):null;
+   if(value.trim()&&limit===null){setError('Введи сумму больше нуля с точностью до копеек.');return}
+   setError('');
+   await save({...data,periodLimit:limit});
+  }}>
+   <label>Лимит от зарплаты до зарплаты, BYN
+    <input inputMode="decimal" value={value} onChange={event=>{setValue(event.target.value);setError('')}}/>
+   </label>
+   <p className="hint">Оставь поле пустым, чтобы снять лимит.</p>
+   {error&&<p role="status">{error}</p>}
+   <button type="submit" className="secondary" disabled={busy}>Сохранить лимит</button>
+  </form>
+ </section>;
 }

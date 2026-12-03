@@ -2,9 +2,9 @@ import {useState,type CSSProperties} from 'react';
 import {dayLabel} from './DayCalendar';
 import DailyTrend from './DailyTrend';
 import {categoryColor} from './chart-utils';
-import {calendarWeekStart,cents,money,shiftDate,sum,type Category,type Tx} from './domain';
+import {calendarWeekStart,cents,money,shiftDate,sum,type Tx} from './domain';
 
-import type {periodBalance,SpendingPeriod} from './paycycle';
+import type {SpendingPeriod} from './paycycle';
 
 export function expenseCategories(rows:Tx[]) {
  const totals=new Map<string,number>();
@@ -39,12 +39,10 @@ function weekLabel(dates:string[]) {
  return dateRange(dates[0],dates[dates.length-1]);
 }
 
-export default function ExpenseReport({period,periods,rows,limits,balance,onPeriod}:{
+export default function ExpenseReport({period,periods,rows,onPeriod}:{
  period:SpendingPeriod;
  periods:SpendingPeriod[];
  rows:Tx[];
- limits:Category[];
- balance:ReturnType<typeof periodBalance>;
  onPeriod:(start:string)=>void;
 }) {
  const [day,setDay]=useState<string|null>(null);
@@ -73,10 +71,6 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
  const days=visibleDates.map(date=>({date,amount:sum(byDay.get(date)||[])}));
  const selectedRows=day?byDay.get(day)||[]:[];
  const highestDay=Math.max(.01,...[...byDay.values()].map(sum));
- const configured=limits.filter(item=>!item.archived&&item.limit>0).map(item=>{
-  const amount=allCategories.find(category=>category.name===item.name)?.amount||0;
-  return {...item,amount,remaining:(cents(item.limit)-cents(amount))/100};
- }).sort((a,b)=>a.remaining-b.remaining);
  const dayCount=weeks.reduce((total,week)=>total+week.dates.length,0);
  const categories=showAll?allCategories:allCategories.slice(0,5);
 
@@ -88,16 +82,13 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
  return <div className="report-page expense-report">
   <section className="panel report-board expense-report-heading">
   <div className="report-toolbar expense-period-control">
-   <label>Период<select value={period.start} onChange={e=>onPeriod(e.target.value)}>
+   <label>Месяц<select value={period.start} onChange={e=>onPeriod(e.target.value)}>
     {periods.map(item=><option key={item.start} value={item.start}>{periodLabel(item)}</option>)}
    </select></label>
   </div>
    <dl className="report-metrics">
     <div><dt>Потрачено за период</dt><dd>{money(spent)} <small>BYN</small></dd></div>
-    {balance&&<div><dt>В начале периода</dt><dd>{money(balance.available)} <small>BYN</small></dd></div>}
-    {balance&&<div><dt>{balance.balance<0?'Перерасход':balance.closed?'Отложено':'Осталось'}</dt>
-     <dd className={balance.balance<0?'cash-deficit':undefined}>{money(Math.abs(balance.closed&&balance.balance>=0?balance.saved:balance.balance))} <small>BYN</small></dd></div>}
-    {!balance&&!!dayCount&&<div><dt>В среднем в день</dt><dd>{money(spent/dayCount)} <small>BYN</small></dd></div>}
+    {!!dayCount&&<div><dt>В среднем в день</dt><dd>{money(spent/dayCount)} <small>BYN</small></dd></div>}
    </dl>
   </section>
   <section className="panel expense-chart-panel">
@@ -119,7 +110,7 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
    </section>:<p className="report-empty">За этот период расходов пока нет.</p>}
   </section>
 
-  {(categories.length>0||configured.length>0)&&<section className="panel report-breakdown expense-report-categories">
+  {categories.length>0&&<section className="panel report-breakdown expense-report-categories">
    <div className="report-section-head">
     <div aria-live="polite"><h2>{day?'Расходы за '+dayLabel(day):'Расходы по категориям'}</h2>
      {day&&<p className="hint">Всего <b>{money(sum(selectedRows))} BYN</b></p>}</div>
@@ -146,17 +137,6 @@ export default function ExpenseReport({period,periods,rows,limits,balance,onPeri
      {showAll?'Свернуть':`Ещё ${allCategories.length-5}`}
     </button>}
    </>}
-   {!!configured.length&&<details className="expense-limits">
-    <summary>Лимиты периода</summary>
-    <a className="quiet" href="#settings">Настроить лимиты</a>
-    {period.kind==='salary'&&<p className="hint">Лимиты берутся из месяца начала периода.</p>}
-    {configured.map(({name,limit,amount,remaining})=>
-     <div className="expense-limit-item" key={name}>
-      <div className="panel-heading"><span>{name}</span><b>{money(amount)} / {money(limit)} BYN</b></div>
-      <progress aria-label={name} max={limit} value={Math.min(limit,amount)} className={remaining<0?'limit-over':undefined}/>
-      <small className={remaining<0?'cash-deficit':undefined}>{remaining<0?'Сверх лимита':'Осталось'} {money(Math.abs(remaining))} BYN</small>
-     </div>)}
-   </details>}
   </section>}
  </div>;
 }

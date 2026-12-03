@@ -120,7 +120,7 @@ try {
       for(const match of chunkText.matchAll(chunkPattern))if(!seen.has(match[1]))queue.push(match[1]);
     }
     const allClient=client+"\n"+routeChunkTexts.join("\n");
-    assert.match(allClient,/Потрачено сегодня/);
+    assert.match(allClient,/Потрачено за период/);
     assert.match(allClient,/Асфальт/);
     assert.match(allClient,/Пергамент/);
     assert.match(allClient,/Без фона/);
@@ -160,6 +160,8 @@ try {
       "2026-11":{salary:1000,categories:[]},
     },transactions:[{id:"past-transaction",date:"2026-10-08",category:"Старые покупки",amount:25}]}};
     assert.equal(validateBudget(withArchived),null);
+    assert.equal(validateBudget({...withArchived,data:{...withArchived.data,periodLimit:1250.5}}),null);
+    assert.match(validateBudget({...withArchived,data:{...withArchived.data,periodLimit:-1}}),/общий лимит/);
     withArchived.data.months["2026-10"].categories[0].archived="yes";
     assert.match(validateBudget(withArchived),/лимиты/);
     const chartResponse = await mf.dispatchFetch(host + "/assets/hours-progress-v2.js", { headers });

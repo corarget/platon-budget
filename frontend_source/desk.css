@@ -1116,3 +1116,5 @@ html { scrollbar-gutter: stable; }
  .global-notice{z-index:1100;bottom:calc(96px + env(safe-area-inset-bottom,0px));}
  .route-view{min-height:calc(100dvh - 160px);}
 }
+
+.limit-row.category-only { grid-template-columns: minmax(0, 1fr) auto; }

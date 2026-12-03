@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Plus, RotateCcw, Trash2} from 'lucide-react';
-import {budgetMonth, money, monthLabel, today, type Category, type Data} from './domain';
+import {budgetMonth, monthLabel, today, type Category, type Data} from './domain';
 import {categoryColor} from './chart-utils';
 
 type Draft = {id:number, original:string|null, name:string, limit:string, archived:boolean};
@@ -38,7 +38,7 @@ export default function BudgetLimits({data,save,busy}:SettingsProps) {
  const keys=[...new Set([...Object.keys(data.months),now,month])].sort().reverse();
  return <section className="panel settings-budget">
   <header className="settings-panel-heading">
-   <h2>Категории и лимиты</h2>
+   <h2>Категории</h2>
    <label>Месяц<select value={month} disabled={busy} onChange={event=>{setMonth(event.target.value);setNotice('')}}>
     {keys.map(key=><option key={key} value={key}>{monthLabel(key)}</option>)}
    </select></label>
@@ -99,13 +99,11 @@ function LimitEditor({data,save,busy,month}:SettingsProps&{month:string}) {
   <fieldset disabled={busy}>
    <p className="hint">Лимит 0 означает «без лимита». Переименование обновит расходы за выбранный месяц.</p>
    <div className="limit-table">
-    {active.length>0&&<div className="limit-row limit-labels" aria-hidden="true"><span>Категория</span><span>Лимит, BYN</span></div>}
     {active.map(row=>{
      const hasExpenses=!!row.original&&used.has(categoryKey(row.original));
      const label=(hasExpenses?'Архивировать':'Удалить')+' '+(row.name||'категорию');
-     return <div className="limit-row" key={row.id}>
+     return <div className="limit-row category-only" key={row.id}>
       <div className="limit-name"><i style={{background:categoryColor(row.name)}} aria-hidden="true"/><input required value={row.name} maxLength={50} aria-label={'Название категории '+(row.original||'новой')} onChange={event=>update(row.id,{name:event.target.value})}/></div>
-      <input type="number" min="0" max="1000000000" step=".01" aria-label={'Лимит '+(row.name||'новой категории')+' в BYN'} value={row.limit} onChange={event=>update(row.id,{limit:event.target.value})}/>
       <button type="button" className="quiet limit-remove" aria-label={label} title={label} onClick={()=>remove(row)}><Trash2 size={18}/></button>
      </div>;
     })}
@@ -116,7 +114,7 @@ function LimitEditor({data,save,busy,month}:SettingsProps&{month:string}) {
    {archived.length>0&&<details className="settings-disclosure limit-archive">
     <summary>Архив · {archived.length}</summary>
     <p className="hint">Расходы остаются в истории. Эти категории скрыты при вводе.</p>
-    {archived.map(row=><div className="fact" key={row.id}><span>{row.name}{Number(row.limit)>0&&' · '+money(Number(row.limit))+' BYN'}</span>
+    {archived.map(row=><div className="fact" key={row.id}><span>{row.name}</span>
      <button type="button" className="quiet" aria-label={'Вернуть '+row.name} onClick={()=>update(row.id,{archived:false})}><RotateCcw size={15}/> Вернуть</button></div>)}
    </details>}
    <div className="settings-actions">

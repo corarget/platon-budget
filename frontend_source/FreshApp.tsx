@@ -12,7 +12,7 @@ const ShoppingPage=lazy(()=>import('./ShoppingPage'));
 const Preferences=lazy(()=>import('./Preferences'));
 function routePage(){
  if(location.pathname==='/shopping'||location.pathname==='/shopping/')return 'shopping';
- return location.hash==='#money'?'money':location.hash==='#settings'?'settings':'hours';
+ return location.hash==='#money'?'money':['#settings','#settings-budget'].includes(location.hash)?'settings':'hours';
 }
 let startupReadySent=false;
 function StartupReady(){
@@ -77,7 +77,7 @@ export default function FreshApp(){
    <div className="route-view" hidden={page!=='settings'}><StartupReady/>
     {data?(
      <Suspense fallback={<PageFallback title="Настройки"/>}>
-      <Preferences data={data} save={save} busy={busy}/>
+      <Preferences data={data} save={save} busy={busy} />
      </Suspense>
     ):(
      <>

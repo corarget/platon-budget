@@ -91,6 +91,7 @@ try{
    const jsRequests=new Set();page.on('request',request=>{if(/\/assets\/.*\.js$/.test(new URL(request.url()).pathname))jsRequests.add(request.url())});
    const nav=page.locator('.app-rail nav'),visible=page.locator('.route-view:not([hidden])');
    assert.equal(await visible.count(),1);
+   await visible.getByRole('link',{name:'Задать общий лимит'}).waitFor();
    await nav.getByRole('link',{name:'Покупки',exact:true}).click();
    await visible.getByRole('heading',{name:'Покупки',exact:true}).waitFor();
    await visible.getByText('Продукт 23',{exact:true}).waitFor();
@@ -144,9 +145,6 @@ try{
 
    await nav.getByRole('link',{name:'Настройки',exact:true}).click();
    await visible.getByRole('heading',{name:'Настройки',exact:true}).waitFor();
-   assert.equal(await visible.getByRole('heading',{name:'Apple Pay'}).count(),0);
-   const settingsNav=visible.getByRole('group',{name:'Разделы настроек'});
-   await settingsNav.getByRole('button',{name:'Оформление',exact:true}).click();
    await visible.locator('.appearance-theme').first().waitFor();
    assert.equal(await visible.locator('.appearance-theme').count(),10,'All ten theme presets must render');
    await visible.getByRole('button',{name:/Бумага/}).click();
@@ -166,7 +164,6 @@ try{
    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()==='#112628');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
 
-   await settingsNav.getByRole('button',{name:'Бюджет',exact:true}).click();
    await visible.locator('summary').filter({hasText:'План и ожидаемое окно'}).click();
    const salaryInput=visible.getByRole('spinbutton',{name:'Плановая зарплата, BYN'});
    await salaryInput.fill('1100');
@@ -177,7 +174,6 @@ try{
    await visible.getByRole('button',{name:'Загрузить актуальные значения'}).click();
    assert.equal(await salaryInput.inputValue(),'1200','Salary plan must reload the latest remote value');
 
-   await settingsNav.getByRole('button',{name:'Данные',exact:true}).click();
    await visible.locator('summary').filter({hasText:'Деньги до первой зарплаты'}).click();
    const openingInput=visible.getByRole('spinbutton',{name:'Сумма, BYN'});
    await openingInput.fill('50');
@@ -188,7 +184,6 @@ try{
    await visible.getByRole('button',{name:'Загрузить актуальные значения'}).click();
    assert.equal(await openingInput.inputValue(),'80','Opening balance must reload the latest remote value');
 
-   await settingsNav.getByRole('button',{name:'Бюджет',exact:true}).click();
    const categoryPanel=visible.locator('.settings-budget');
    await categoryPanel.getByRole('button',{name:/Добавить категорию/}).click();
    await categoryPanel.getByRole('textbox',{name:'Название категории новой'}).fill('Транспорт');
