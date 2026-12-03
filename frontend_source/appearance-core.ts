@@ -18,15 +18,15 @@ const LEGACY_APPEARANCE_KEY='appearance.violet';
 
 export const THEMES:{id:string,name:string,description:string,value:Partial<Appearance>}[]=[
  {id:'asphalt',name:'Асфальт',description:'Холодный серый с янтарным акцентом',value:{canvasColor:'#181b1e',panelColor:'#252a2f',surfaceColor:'#323a40',inputColor:'#1c2125',borderColor:'#566169',textColor:'#f1f3f4',mutedColor:'#bac4ca',accentColor:'#f5bd65'}},
- {id:'ink',name:'Чернила',description:'Глубокий синий с голубым акцентом',value:{canvasColor:'#101d2f',panelColor:'#162941',surfaceColor:'#20364e',inputColor:'#132237',borderColor:'#466782',textColor:'#eaf5ff',mutedColor:'#b8d0e7',accentColor:'#8ed5ff'}},
- {id:'petrol',name:'Петроль',description:'Тёмная бирюза с аквамарином',value:{canvasColor:'#112628',panelColor:'#193537',surfaceColor:'#234347',inputColor:'#142e30',borderColor:'#46706e',textColor:'#e6f8f6',mutedColor:'#abd0ca',accentColor:'#89e4d3'}},
- {id:'pine',name:'Мох',description:'Хвойный зелёный с лаймовым акцентом',value:{canvasColor:'#142417',panelColor:'#203421',surfaceColor:'#2e432a',inputColor:'#192c1a',borderColor:'#4b6646',textColor:'#eff6e7',mutedColor:'#c3cfb6',accentColor:'#c8e782'}},
- {id:'copper',name:'Медь',description:'Рыжевато-коричневый с медным акцентом',value:{canvasColor:'#341e16',panelColor:'#46291d',surfaceColor:'#583626',inputColor:'#3b2319',borderColor:'#906454',textColor:'#fff1e8',mutedColor:'#e5c5b4',accentColor:'#ffbb82'}},
- {id:'plum',name:'Вишня',description:'Густой вишнёвый с розовым акцентом',value:{canvasColor:'#31171c',panelColor:'#441e26',surfaceColor:'#542b33',inputColor:'#381b21',borderColor:'#86505a',textColor:'#fff0ef',mutedColor:'#e0bcc1',accentColor:'#ffaeb8'}},
+ {id:'ink',name:'Полярная ночь',description:'Серо-синий фон и лимонный акцент',value:{canvasColor:'#161e26',panelColor:'#202c36',surfaceColor:'#303e48',inputColor:'#19242d',borderColor:'#536570',textColor:'#eff6f8',mutedColor:'#c5d1d5',accentColor:'#f6df83'}},
+ {id:'petrol',name:'Лагуна',description:'Глубокая зелень и тёплый коралл',value:{canvasColor:'#11231f',panelColor:'#19312b',surfaceColor:'#253d35',inputColor:'#162923',borderColor:'#436456',textColor:'#eaf7eb',mutedColor:'#bcd6c8',accentColor:'#ffad95'}},
+ {id:'pine',name:'Олива',description:'Приглушённая олива и овсяный акцент',value:{canvasColor:'#22251b',panelColor:'#303427',surfaceColor:'#3a4030',inputColor:'#272b20',borderColor:'#62694e',textColor:'#f0f3df',mutedColor:'#d0d4b8',accentColor:'#ead39c'}},
+ {id:'copper',name:'Терракота',description:'Угольный фон и абрикосовый акцент',value:{canvasColor:'#211e1d',panelColor:'#312a28',surfaceColor:'#403530',inputColor:'#292321',borderColor:'#68554c',textColor:'#f9ede6',mutedColor:'#d4c3b9',accentColor:'#ffab81'}},
+ {id:'plum',name:'Гранат',description:'Графит с ягодным акцентом',value:{canvasColor:'#201d20',panelColor:'#2e292e',surfaceColor:'#3d333a',inputColor:'#272227',borderColor:'#65535e',textColor:'#f8eef1',mutedColor:'#d6c2cb',accentColor:'#ff99ae'}},
  {id:'espresso',name:'Эспрессо',description:'Тёмный кофейный с кремовым акцентом',value:{canvasColor:'#241b12',panelColor:'#362a1d',surfaceColor:'#453625',inputColor:'#2b2117',borderColor:'#79694c',textColor:'#f9f2e3',mutedColor:'#d4c7ab',accentColor:'#eed28d'}},
  {id:'mono',name:'Сажа',description:'Чёрно-серая монохромная палитра',value:{canvasColor:'#101011',panelColor:'#1d1e20',surfaceColor:'#292a2c',inputColor:'#161719',borderColor:'#515257',textColor:'#f5f5f3',mutedColor:'#c7c8cb',accentColor:'#dfdfdc'}},
  {id:'paper',name:'Бумага',description:'Тёплый светлый фон с коричневым акцентом',value:{canvasColor:'#e7d8bd',panelColor:'#f1e5ce',surfaceColor:'#ddccac',inputColor:'#f3e8d4',borderColor:'#a8997c',textColor:'#2f251a',mutedColor:'#554738',accentColor:'#67401c'}},
- {id:'fog',name:'Туман',description:'Холодный светло-серый с синим акцентом',value:{canvasColor:'#dde6e8',panelColor:'#ecf0ef',surfaceColor:'#d3dfe2',inputColor:'#eff3f3',borderColor:'#98aeb4',textColor:'#253338',mutedColor:'#40555c',accentColor:'#25556a'}}
+ {id:'fog',name:'Селадон',description:'Светлая зелень и тёмная хвоя',value:{canvasColor:'#d7e5dc',panelColor:'#eaf1e9',surfaceColor:'#cfdfd3',inputColor:'#e4eee5',borderColor:'#93ac99',textColor:'#1c3529',mutedColor:'#374f40',accentColor:'#245339'}}
 ];
 
 export const BACKGROUNDS=[

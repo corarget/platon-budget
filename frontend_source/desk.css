@@ -1142,3 +1142,10 @@ html { scrollbar-gutter: stable; }
  .local-nav button { min-width: 0; overflow-wrap: anywhere; }
  .calendar-detail .fact span { min-width: 0; overflow-wrap: anywhere; }
 }
+
+.month-switcher { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; gap: 4px; max-width: 100%; }
+.month-switcher select { width: 100%; min-width: 0; }
+.month-switcher button { min-height: 44px; font-size: 24px; }
+.calendar-day.payday { border-bottom: 3px solid var(--accent); }
+.payday-key { display: inline-flex; gap: 8px; align-items: center; margin-top: 8px; color: var(--muted); }
+.payday-key::before { content: ''; width: 12px; height: 3px; background: var(--accent); }

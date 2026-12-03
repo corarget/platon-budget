@@ -1,3 +1,4 @@
+import MonthSwitcher from './MonthSwitcher';
 import SwipePages from './SwipePages';
 import {ArrowUpRight, CalendarRange, Clock3} from 'lucide-react';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -251,9 +252,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   const now=today();
   return <div className="hours-insight report-page">
    <div className="report-toolbar">
-    <label>Месяц<select aria-label="Месяц статистики" value={selected} onChange={e=>{setSelected(e.target.value);setDay(null)}}>
-     {[...months].sort((a,b)=>b.key.localeCompare(a.key)).map(m=><option key={m.key} value={m.key}>{monthLabel(m.key)}</option>)}
-    </select></label>
+    <MonthSwitcher value={selected} months={months.map(m=>m.key)} onChange={key=>{setSelected(key);setDay(null)}}/>
     <small>Выплата {payout.start}–{payout.end} · {monthLabel(payout.month)}</small>
    </div>
    <section className="panel report-board" aria-label="Сводка за месяц">
@@ -272,7 +271,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
       <button type="button" aria-pressed={reportDisplay==='trend'} onClick={()=>setReportDisplay('trend')}>График</button>
      </div>
     </div>
-    {reportDisplay==='calendar'?<DayCalendar id="hours-day-detail" month={selected} selected={day} onSelect={setDay}
+    {reportDisplay==='calendar'?<DayCalendar id="hours-day-detail" paydays={budget?.cash?.incomes.map(row=>row.date)} month={selected} selected={day} onSelect={setDay}
      maxDay={selected===now.slice(0,7)?Number(now.slice(-2)):undefined} detail={null}
      dayValue={number=>{
       const minutes=minByDay.get(number)||0;
