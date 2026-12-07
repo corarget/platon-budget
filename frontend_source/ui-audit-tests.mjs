@@ -83,7 +83,7 @@ assert.match(freshApp,/Suspense/);
 const html=read('index.html');
 assert.match(freshApp,/function StartupReady\(\)/);
 assert.match(freshApp,/platon:startup-ready/);
-assert.equal((freshApp.match(/<StartupReady\/>/g)||[]).length,4);
+assert.equal((freshApp.match(/<StartupReady\/>/g)||[]).length,5);
 assert.doesNotMatch(freshApp,/requestAnimationFrame/);
 assert.doesNotMatch(freshApp,/boot-complete/);
 assert.match(html,/id="boot-splash"/);
