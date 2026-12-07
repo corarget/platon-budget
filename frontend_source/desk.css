@@ -1168,3 +1168,7 @@ html { scrollbar-gutter: stable; }
  .expense-history .expense-line > button:first-of-type { grid-column: 2; }
  .expense-history .expense-line > button { min-height: 44px; min-width: 44px; }
 }
+
+
+/* Five compact destinations on the mobile rail, including the personal progress dashboard. */
+@media(max-width:650px){.app-rail nav{grid-template-columns:repeat(5,minmax(0,1fr))}.app-rail nav a{font-size:10px}}
