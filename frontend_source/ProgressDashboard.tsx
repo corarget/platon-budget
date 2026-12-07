@@ -282,8 +282,8 @@ export default function ProgressDashboard(){
    </div>
   </section>
 
-  {areaDraft&&<div className="progress-modal-backdrop"><form className="progress-modal" onSubmit={saveArea}>
-   <div className="progress-card-head"><h2>{areaDraft.name}</h2><button type="button" className="quiet" aria-label="Закрыть" onClick={()=>setAreaDraft(null)}>×</button></div>
+  {areaDraft&&<div className="progress-modal-backdrop"><form className="progress-modal" role="dialog" aria-modal="true" aria-labelledby="progress-area-title" onSubmit={saveArea}>
+   <div className="progress-card-head"><h2 id="progress-area-title">{areaDraft.name}</h2><button type="button" className="quiet" aria-label="Закрыть" onClick={()=>setAreaDraft(null)}>×</button></div>
    <label>Текущая оценка<select value={areaDraft.score===null?'':String(areaDraft.score)} onChange={event=>setAreaDraft({...areaDraft,score:event.target.value===''?null:Number(event.target.value)})}><option value="">Пока не оценивать</option>{Array.from({length:11},(_,score)=><option key={score} value={score}>{score} / 10</option>)}</select></label>
    <label>Комментарий<textarea rows={3} maxLength={500} value={areaDraft.note} onChange={event=>setAreaDraft({...areaDraft,note:event.target.value})} placeholder="Что повлияло на эту оценку?"/></label>
    <p className="progress-muted">Сравнение идёт с исходной оценкой от 29 ноября, а не с условной нормой.</p>
