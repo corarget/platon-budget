@@ -15,6 +15,12 @@ export function emptyLifeState(now=new Date()){
  const date=dateFormat.format(now);
  return {
   schemaVersion:1,
+  areas:[
+   ["time","Свобода времени",7],["physical","Физическое состояние",8],
+   ["psychological","Психологическое состояние",3],["finances","Финансы",3],
+   ["career","Карьера",4],["relationships","Отношения",6],
+   ["discipline","Дисциплина",4],["satisfaction","Удовлетворённость жизнью",3]
+  ].map(([id,name,baseline])=>({id,name,score:null,baseline,baselineDate:"2026-11-29",note:"",updatedAt:null})),
   direction:{antiVision:"",vision:"",identity:"",yearGoal:"",constraints:[]},
   campaign:{
    title:"AI-агент поддержки Playfood",
@@ -36,8 +42,19 @@ export function emptyLifeState(now=new Date()){
 }
 
 export function validateLifeState(value){
- if(!isObject(value)||value.schemaVersion!==1||!isObject(value.direction)||!isObject(value.campaign)||!isObject(value.daily)){
+ if(!isObject(value)||value.schemaVersion!==1||!Array.isArray(value.areas)||!isObject(value.direction)||!isObject(value.campaign)||!isObject(value.daily)){
   return "Некорректная структура личного прогресса";
+ }
+ const areaIds=new Set();
+ if(value.areas.length>30)return "Слишком много сфер жизни";
+ for(const area of value.areas){
+  if(!isObject(area)||typeof area.id!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(area.id)||areaIds.has(area.id)
+   ||!validText(area.name,60)||!area.name.trim()||!(area.score===null||(Number.isInteger(area.score)&&area.score>=0&&area.score<=10))
+   ||!Number.isInteger(area.baseline)||area.baseline<0||area.baseline>10||!validDate(area.baselineDate)
+   ||!validText(area.note,500)||!(area.updatedAt===null||validDate(area.updatedAt))){
+   return "Проверь названия и оценки сфер жизни";
+  }
+  areaIds.add(area.id);
  }
  const direction=value.direction;
  if(!validText(direction.antiVision,2000)||!validText(direction.vision,2000)||!validText(direction.identity,800)
