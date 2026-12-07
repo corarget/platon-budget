@@ -9,7 +9,8 @@ type Quest={id:string,kind:QuestKind,title:string,done:boolean};
 type DayLog={quests:Quest[],checkins:{avoidance:string,result:string,waste:string},review:string};
 type Direction={antiVision:string,vision:string,identity:string,yearGoal:string,constraints:string[]};
 type Campaign={title:string,outcome:string,startDate:string,endDate:string,nextStep:string,progress:number};
-type LifeState={schemaVersion:1,direction:Direction,campaign:Campaign,daily:Record<string,DayLog>};
+type LifeArea={id:string,name:string,score:number|null,baseline:number,baselineDate:string,note:string,updatedAt:string|null};
+type LifeState={schemaVersion:1,areas:LifeArea[],direction:Direction,campaign:Campaign,daily:Record<string,DayLog>};
 type LifeCache={revision:number,data:LifeState,pending:boolean};
 type DirectionDraft={antiVision:string,vision:string,identity:string,yearGoal:string,constraintsText:string};
 type SaveState='loading'|'saved'|'saving'|'offline'|'conflict';
@@ -22,13 +23,31 @@ function emptyDay():DayLog{
   {id:'personal',kind:'personal',title:'Выделить 20 минут на личный план',done:false},
  ],checkins:{avoidance:'',result:'',waste:''},review:''};
 }
+function baselineAreas():LifeArea[]{
+ return [
+  ['time','Свобода времени',7],['physical','Физическое состояние',8],
+  ['psychological','Психологическое состояние',3],['finances','Финансы',3],
+  ['career','Карьера',4],['relationships','Отношения',6],
+  ['discipline','Дисциплина',4],['satisfaction','Удовлетворённость жизнью',3],
+ ].map(([id,name,baseline])=>({id:String(id),name:String(name),score:null,baseline:Number(baseline),baselineDate:'2026-11-29',note:'',updatedAt:null}));
+}
 function emptyLifeState(date=today()):LifeState{
  const end=shiftDate(date,30);
- return {schemaVersion:1,direction:{antiVision:'',vision:'',identity:'',yearGoal:'',constraints:[]},campaign:{
+ return {schemaVersion:1,areas:baselineAreas(),direction:{antiVision:'',vision:'',identity:'',yearGoal:'',constraints:[]},campaign:{
   title:'AI-агент поддержки Playfood',
   outcome:'Рабочая демоверсия: определяет серьёзность обращения, решает — ответить самостоятельно или эскалировать, объясняет своё решение.',
   startDate:date,endDate:end,nextStep:'Выбрать один тип обращения для первого сценария',progress:0
  },daily:{[date]:emptyDay()}};
+}
+function normalizeLifeState(value:any):LifeState{
+ const fallback=emptyLifeState();
+ return {
+  ...fallback,...value,
+  areas:Array.isArray(value?.areas)?value.areas:fallback.areas,
+  direction:{...fallback.direction,...value?.direction},
+  campaign:{...fallback.campaign,...value?.campaign},
+  daily:value?.daily&&typeof value.daily==='object'?value.daily:fallback.daily,
+ };
 }
 function dateLabel(value:string){
  return new Date(value+'T12:00:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'});
@@ -45,7 +64,7 @@ function statusLabel(status:SaveState,loading:boolean){
 }
 export default function ProgressDashboard(){
  const [cache]=useState<LifeCache|null>(()=>readPreference('lifeState',null));
- const [state,setState]=useState<LifeState>(()=>cache?.data||emptyLifeState());
+ const [state,setState]=useState<LifeState>(()=>normalizeLifeState(cache?.data||emptyLifeState()));
  const stateRef=useRef(state);
  const revisionRef=useRef(cache?.revision||0);
  const pending=useRef<LifeState|null>(cache?.pending?cache.data:null);
@@ -56,6 +75,7 @@ export default function ProgressDashboard(){
  const [saveState,setSaveState]=useState<SaveState>('loading');
  const [campaignDraft,setCampaignDraft]=useState<Campaign|null>(null);
  const [directionDraft,setDirectionDraft]=useState<DirectionDraft|null>(null);
+ const [areaDraft,setAreaDraft]=useState<LifeArea|null>(null);
  const date=today();
 
  const flush=useCallback(async()=>{
