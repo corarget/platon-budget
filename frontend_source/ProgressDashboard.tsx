@@ -122,11 +122,12 @@ export default function ProgressDashboard(){
   try{
    const {result}=await requestJSON('/life.ashx',{cache:'no-store'});
    revisionRef.current=result.revision;
-   stateRef.current=normalizeLifeState(result.data);
-   setState(stateRef.current);
+   const normalized=normalizeLifeState(result.data);
+   stateRef.current=normalized;
+   setState(normalized);
    pending.current=null;
    conflict.current=false;
-   setPreference('lifeState',{revision:result.revision,data:result.data,pending:false});
+   setPreference('lifeState',{revision:result.revision,data:normalized,pending:false});
    setSaveState('saved');
   }catch{setSaveState('offline')}
  }
@@ -141,9 +142,10 @@ export default function ProgressDashboard(){
      else{conflict.current=true;setSaveState('conflict')}
     }else{
      revisionRef.current=result.revision;
-     stateRef.current=normalizeLifeState(result.data);
-     setState(stateRef.current);
-     setPreference('lifeState',{revision:result.revision,data:result.data,pending:false});
+     const normalized=normalizeLifeState(result.data);
+     stateRef.current=normalized;
+     setState(normalized);
+     setPreference('lifeState',{revision:result.revision,data:normalized,pending:false});
      setSaveState('saved');
     }
    }catch{if(active)setSaveState('offline')}
@@ -167,10 +169,11 @@ export default function ProgressDashboard(){
  const completion=total?Math.round(completed/total*100):0;
  const daysLeft=Math.max(0,Math.ceil((Date.parse(state.campaign.endDate+'T12:00:00Z')-Date.parse(date+'T12:00:00Z'))/86400000));
  const week=Array.from({length:7},(_,index)=>{
-  const key=shiftDate(date,index-6),entry=state.daily[key]||emptyDay();
-  return {key,done:entry.quests.filter(quest=>quest.done).length,total:entry.quests.length};
+  const key=shiftDate(date,index-6),entry=state.daily[key];
+  return {key,done:entry?entry.quests.filter(quest=>quest.done).length:0,total:entry?entry.quests.length:0};
  });
- const average=week.length?Math.round(week.reduce((sum,item)=>sum+(item.total?item.done/item.total:0),0)/week.length*100):0;
+ const activeDays=week.filter(item=>item.total>0);
+ const average=activeDays.length?Math.round(activeDays.reduce((sum,item)=>sum+item.done/item.total,0)/activeDays.length*100):0;
  const openCampaign=()=>setCampaignDraft({...state.campaign});
  const openDirection=()=>setDirectionDraft({...state.direction,constraintsText:state.direction.constraints.join('\n')});
  const openArea=(area:LifeArea)=>setAreaDraft({...area});
@@ -239,6 +242,7 @@ export default function ProgressDashboard(){
      <label><span>12:00 · Что я сейчас избегаю делать?</span><textarea rows={2} value={day.checkins.avoidance} onChange={event=>updateDay(current=>({...current,checkins:{...current.checkins,avoidance:event.target.value}}))}/></label>
      <label><span>17:00 · Какой реальный результат я сегодня получил?</span><textarea rows={2} value={day.checkins.result} onChange={event=>updateDay(current=>({...current,checkins:{...current.checkins,result:event.target.value}}))}/></label>
      <label><span>21:00 · На что я потратил время зря?</span><textarea rows={2} value={day.checkins.waste} onChange={event=>updateDay(current=>({...current,checkins:{...current.checkins,waste:event.target.value}}))}/></label>
+     <label><span>Вечером · Что понял и что изменю завтра?</span><textarea rows={2} value={day.review} onChange={event=>updateDay(current=>({...current,review:event.target.value}))}/></label>
     </div>
    </section>
   </div>
