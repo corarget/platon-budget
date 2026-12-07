@@ -124,8 +124,8 @@ export default function LifeReset({active}:{active:boolean}){
   if(await save(next))setQuestDraft(null);
  }
  async function deleteQuest(quest:Quest){
-  if(!data||busy||!window.confirm('Удалить этот квест? История выполнения останется.'))return;
-  await save({...data,quests:data.quests.filter(item=>item.id!==quest.id)});
+  if(!data||busy||!window.confirm('Удалить этот квест? История выполнения останется.'))return false;
+  return await save({...data,quests:data.quests.filter(item=>item.id!==quest.id)});
  }
  async function saveReflection(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!data)return;
@@ -158,7 +158,7 @@ export default function LifeReset({active}:{active:boolean}){
        const quests=dailyQuests.filter(quest=>quest.category===category);
        const meta=categoryMeta[category];
        return <section className="lr-category" key={category}>
-        <div className="lr-category-head"><div><h3>{meta.title}</h3><p>{meta.subtitle}</p></div><button className="quiet" type="button" onClick={()=>openQuest(category)} disabled={busy}><Plus size={15}/> Добавить</button></div>
+        <div className="lr-category-head"><div><h3>{meta.title}</h3><p>{meta.subtitle}</p></div>{!quests.length&&<button className="quiet" type="button" onClick={()=>openQuest(category)} disabled={busy}><Plus size={15}/> Добавить</button>}</div>
         {quests.length?quests.map(quest=>{
          const done=completedToday.has(quest.id);
          return <article className={'lr-quest '+(done?'is-done':'')} key={quest.id}>
@@ -166,7 +166,7 @@ export default function LifeReset({active}:{active:boolean}){
           <div className="lr-quest-copy"><strong>{quest.title}</strong>{quest.description&&<p>{quest.description}</p>}{quest.areaId&&<small>{data.areas.find(area=>area.id===quest.areaId)?.name||''}</small>}</div>
           <button className="lr-icon-action" type="button" aria-label="Редактировать квест" onClick={()=>openQuest(category,quest)} disabled={busy}><ChevronRight size={17}/></button>
          </article>;
-        }):<div className="lr-empty-quest"><span>Пока нет квеста в этом направлении</span><button type="button" onClick={()=>openQuest(category)} disabled={busy}>Создать</button></div>}
+        }):<div className="lr-empty-quest"><span>Пока нет квеста в этом направлении</span></div>}
        </section>;
       })}
      </div>
@@ -233,7 +233,7 @@ export default function LifeReset({active}:{active:boolean}){
    <label>Пояснение<textarea rows={2} maxLength={500} value={questDraft.description} onChange={event=>setQuestDraft({...questDraft,description:event.target.value})} placeholder="Зачем это важно и как понять, что готово?"/></label>
    <div className="lr-form-grid"><label>Направление<select value={questDraft.category} onChange={event=>setQuestDraft({...questDraft,category:event.target.value as Category})}>{categoryOrder.map(category=><option key={category} value={category}>{categoryMeta[category].title}</option>)}</select></label><label>Периодичность<select value={questDraft.cadence} onChange={event=>setQuestDraft({...questDraft,cadence:event.target.value as Cadence})}><option value="daily">Ежедневный</option><option value="weekly">Недельный</option></select></label></div>
    <label>Связанная сфера<select value={questDraft.areaId} onChange={event=>setQuestDraft({...questDraft,areaId:event.target.value})}><option value="">Без привязки</option>{data.areas.map(area=><option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
-   <div className="lr-modal-actions"><button className="secondary" type="button" onClick={()=>setQuestDraft(null)}>Отмена</button><div>{questDraft.id&&<button className="quiet lr-delete" type="button" onClick={()=>{const quest=data.quests.find(item=>item.id===questDraft.id);if(quest)void deleteQuest(quest);setQuestDraft(null)}} disabled={busy}><Trash2 size={15}/> Удалить</button>}<button className="primary" type="submit" disabled={busy||!questDraft.title.trim()}>Сохранить</button></div></div>
+   <div className="lr-modal-actions"><button className="secondary" type="button" onClick={()=>setQuestDraft(null)}>Отмена</button><div>{questDraft.id&&<button className="quiet lr-delete" type="button" onClick={async()=>{const quest=data.quests.find(item=>item.id===questDraft.id);if(quest&&await deleteQuest(quest))setQuestDraft(null)}} disabled={busy}><Trash2 size={15}/> Удалить</button>}<button className="primary" type="submit" disabled={busy||!questDraft.title.trim()}>Сохранить</button></div></div>
   </form></div>}
  </section>;
 }
