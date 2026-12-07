@@ -267,6 +267,13 @@ try{
    await firstQuest.check();
    await lifeWrite;
    assert.equal(lifeData.daily[date].quests[0].done,true,'Daily quest completion must persist to the life dashboard API');
+   await visible.getByRole('button',{name:'Оценить'}).first().click();
+   await visible.getByRole('heading',{name:'Свобода времени',exact:true}).waitFor();
+   await visible.getByLabel('Текущая оценка').selectOption('8');
+   const areaWrite=page.waitForResponse(response=>response.url().endsWith('/life.ashx')&&response.request().method()==='POST');
+   await visible.getByRole('button',{name:'Сохранить',exact:true}).click();
+   await areaWrite;
+   assert.equal(lifeData.areas[0].score,8,'Life audit scores must persist independently from the budget');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at any tested width');
    if(name==='mobile WebKit'){
     await nav.getByRole('link',{name:'Время',exact:true}).click();
