@@ -157,7 +157,10 @@ export default {
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
-      if (path === "/api/life-reset") return await handleLifeReset(request, env.DB);
+      if (path === "/api/life-reset") {
+        if (request.method === "POST") checkOrigin(request);
+        return await handleLifeReset(request, env.DB);
+      }
       if (path === "/api/appearance") {
         if (request.method !== "GET" && request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET, POST" });
         if (request.method === "POST") checkOrigin(request);
