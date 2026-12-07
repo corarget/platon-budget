@@ -35,5 +35,17 @@
     "traces": {
       "enabled": true
     }
+"  },
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "platon-budget-preview",
+        "database_id": "8eb271e2-1628-4791-a70f-86f2c636c122"
+      }
+    ],
+    "ai": {
+      "binding": "AI"
+    }
   }
 }
