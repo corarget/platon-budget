@@ -8,13 +8,14 @@ import { serveUiAsset, withTrackerExtras } from "./ui-assets.generated.mjs";
 import { serveTrackerApp, trackerScripts } from "./tracker-app.mjs";
 import { handleShopping, searchCatalogs } from "./shopping.mjs";
 import { handleAppearance } from "./appearance.mjs";
+import { handleLife } from "./life.mjs";
 import { importApplePay, manageApplePay } from "./apple-pay.mjs";
 import { devicesPage, createPairing } from "./pairing.mjs";
 import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
 const shell = new Set(["/", "/index", "/index.html", "/shopping", "/shopping/"]);
-const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/appearance", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings"]);
+const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/appearance", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings", "/life.ashx"]);
 
 async function handleBudget(request, db) {
   if (request.method === "GET") {
@@ -156,6 +157,7 @@ export default {
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
       if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
+      if (path === "/life.ashx") return await handleLife(request, env.DB);
       if (path === "/api/appearance") {
         if (request.method !== "GET" && request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET, POST" });
         if (request.method === "POST") checkOrigin(request);

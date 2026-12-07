@@ -18,6 +18,8 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port;
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date()),month=date.slice(0,7);
 let budgetRevision=1,budgetSalary=1000,budgetCash=null,budgetCategories=[{name:'Продукты',limit:200}],periodLimit=null;
+let lifeRevision=0;
+let lifeData={schemaVersion:1,direction:{antiVision:'',vision:'',identity:'',yearGoal:'',constraints:[]},campaign:{title:'AI-агент поддержки Playfood',outcome:'Рабочая демоверсия агента.',startDate:date,endDate:date,nextStep:'Выбрать сценарий',progress:0},daily:{[date]:{quests:[{id:'main',kind:'main',title:'Выбрать один сценарий для демо агента',done:false},{id:'operations',kind:'operations',title:'Закрыть одну давно висящую задачу',done:false},{id:'personal',kind:'personal',title:'Выделить 20 минут на личный план',done:false}],checkins:{avoidance:'',result:'',waste:''},review:''}}};
 const budgetResponse=()=>({revision:budgetRevision,data:{months:{[month]:{salary:budgetSalary,categories:budgetCategories}},transactions:[],periodLimit,...(budgetCash?{cash:budgetCash}:{})}});
 const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,activeDays:0,sessions:0,categories:[],days:[]}],entries:[],taskTypes:[],writeEnabled:true,startEntryEnabled:true},recent:[]};
 const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
@@ -79,6 +81,15 @@ try{
    await page.route('**/api/appearance',async route=>{
     if(route.request().method()==='POST'){await route.fulfill({json:{saved:true,revision:2}});return}
     await route.fulfill({json:{revision:1,appearance:{}}});
+   });
+   await page.route('**/life.ashx',async route=>{
+    if(route.request().method()==='POST'){
+     const update=route.request().postDataJSON();
+     assert.equal(update.revision,lifeRevision);
+     lifeData=update.data;lifeRevision++;
+     await route.fulfill({json:{revision:lifeRevision}});return;
+    }
+    await route.fulfill({json:{revision:lifeRevision,data:lifeData}});
    });
    await page.goto(url+'/#money',{waitUntil:'domcontentloaded'});
    await page.locator('.route-view:not([hidden]) h1').waitFor();
@@ -236,6 +247,15 @@ try{
    await categoryPanel.getByRole('button',{name:'Загрузить актуальные категории'}).click();
    await categoryPanel.getByRole('textbox',{name:'Название категории Транспорт'}).waitFor();
 
+   await nav.getByRole('link',{name:'Прогресс',exact:true}).click();
+   await visible.getByRole('heading',{name:'Мой прогресс',exact:true}).waitFor();
+   assert.equal(await nav.locator('a').count(),5,'The mobile and desktop rail should expose five destinations');
+   await visible.getByText('AI-агент поддержки Playfood',{exact:true}).waitFor();
+   const firstQuest=visible.getByRole('checkbox',{name:'Выполнено: Выбрать один сценарий для демо агента'});
+   const lifeWrite=page.waitForResponse(response=>response.url().endsWith('/life.ashx')&&response.request().method()==='POST');
+   await firstQuest.check();
+   await lifeWrite;
+   assert.equal(lifeData.daily[date].quests[0].done,true,'Daily quest completion must persist to the life dashboard API');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at any tested width');
    if(name==='mobile WebKit'){
     await nav.getByRole('link',{name:'Время',exact:true}).click();
