@@ -26,6 +26,9 @@ const first=await (await handleLife(new Request(url),db)).json();
 assert.equal(first.revision,0);
 assert.equal(first.data.schemaVersion,1);
 assert.equal(first.data.campaign.title,"AI-агент поддержки Playfood");
+assert.equal(first.data.areas.length,8);
+assert.deepEqual(first.data.areas.map(area=>area.baseline),[7,8,3,3,4,6,4,3]);
+assert.ok(first.data.areas.every(area=>area.score===null));
 assert.equal(validateLifeState(first.data),null);
 
 const next=structuredClone(first.data);
@@ -39,6 +42,10 @@ assert.equal(loaded.revision,1);
 assert.equal(loaded.data.campaign.progress,15);
 
 await assert.rejects(handleLife(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:0,data:next})}),db),error=>error.status===409);
+
+const invalidArea=structuredClone(next);
+invalidArea.areas[0].score=12;
+assert.match(validateLifeState(invalidArea),/оценки сфер/);
 
 const invalid=structuredClone(next);
 invalid.campaign.progress=140;
