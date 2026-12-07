@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {Activity,Check,ChevronRight,Clock3,Plus,RefreshCw,Target,Trash2,X} from 'lucide-react';
 import {requestJSON} from './hour-outbox';
 import {today} from './domain';
@@ -106,17 +106,17 @@ export default function LifeReset({active}:{active:boolean}){
  function openArea(area:Area){
   setAreaDraft({id:area.id,score:area.score===null?'':String(area.score),note:area.note||''});
  }
- async function saveArea(event:React.FormEvent<HTMLFormElement>){
+ async function saveArea(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!data||!areaDraft)return;
   const score=areaDraft.score===''?null:Number(areaDraft.score);
   if(score!==null&&(!Number.isInteger(score)||score<0||score>10))return;
   const next={...data,areas:data.areas.map(area=>area.id===areaDraft.id?{...area,score,note:areaDraft.note,updatedAt:score===null?null:date}:area)};
   if(await save(next))setAreaDraft(null);
  }
- function openQuest(category:Category,quest?:Quest){
-  setQuestDraft(quest?{id:quest.id,title:quest.title,description:quest.description,category:quest.category,cadence:quest.cadence,areaId:quest.areaId||''}:blankQuest(category));
+ function openQuest(category:Category,quest?:Quest,cadence:Cadence='daily'){
+  setQuestDraft(quest?{id:quest.id,title:quest.title,description:quest.description,category:quest.category,cadence:quest.cadence,areaId:quest.areaId||''}:{...blankQuest(category),cadence});
  }
- async function saveQuest(event:React.FormEvent<HTMLFormElement>){
+ async function saveQuest(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!data||!questDraft||!questDraft.title.trim())return;
   const existing=questDraft.id?data.quests.find(quest=>quest.id===questDraft.id):undefined;
   const quest:Quest={id:questDraft.id||makeId(),title:questDraft.title.trim(),description:questDraft.description.trim(),category:questDraft.category,cadence:questDraft.cadence,areaId:questDraft.areaId||null,active:existing?.active??true,createdAt:existing?.createdAt||date};
@@ -127,7 +127,7 @@ export default function LifeReset({active}:{active:boolean}){
   if(!data||busy||!window.confirm('Удалить этот квест? История выполнения останется.'))return;
   await save({...data,quests:data.quests.filter(item=>item.id!==quest.id)});
  }
- async function saveReflection(event:React.FormEvent<HTMLFormElement>){
+ async function saveReflection(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!data)return;
   const next=withDay(data,date,day=>({...day,reflection,updatedAt:date}));
   await save(next);
@@ -171,7 +171,7 @@ export default function LifeReset({active}:{active:boolean}){
       })}
      </div>
      <div className="lr-weekly">
-      <div className="lr-category-head"><div><h3>Недельные ориентиры</h3><p>Задачи, которые достаточно выполнить один раз за неделю</p></div><button className="quiet" type="button" onClick={()=>openQuest('main',undefined)} disabled={busy}><Plus size={15}/> Добавить</button></div>
+      <div className="lr-category-head"><div><h3>Недельные ориентиры</h3><p>Задачи, которые достаточно выполнить один раз за неделю</p></div><button className="quiet" type="button" onClick={()=>openQuest('main',undefined,'weekly')} disabled={busy}><Plus size={15}/> Добавить</button></div>
       {weeklyQuests.length?weeklyQuests.map(quest=>{
        const done=completedWeek.has(quest.id);
        return <article className={'lr-quest '+(done?'is-done':'')} key={quest.id}>
