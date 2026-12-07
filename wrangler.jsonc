@@ -24,7 +24,9 @@
     "binding": "AI"
   },
   "secrets": {
-    "required": ["ACCESS_KEY"]
+    "required": [
+      "ACCESS_KEY"
+    ]
   },
   "observability": {
     "enabled": true,
@@ -35,7 +37,7 @@
     "traces": {
       "enabled": true
     }
-"  },
+  },
   "previews": {
     "d1_databases": [
       {
