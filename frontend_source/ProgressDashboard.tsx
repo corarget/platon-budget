@@ -67,7 +67,7 @@ export default function ProgressDashboard(){
  const [state,setState]=useState<LifeState>(()=>normalizeLifeState(cache?.data||emptyLifeState()));
  const stateRef=useRef(state);
  const revisionRef=useRef(cache?.revision||0);
- const pending=useRef<LifeState|null>(cache?.pending?cache.data:null);
+ const pending=useRef<LifeState|null>(cache?.pending?normalizeLifeState(cache.data):null);
  const saving=useRef(false);
  const conflict=useRef(false);
  const timer=useRef<number|null>(null);
@@ -122,8 +122,8 @@ export default function ProgressDashboard(){
   try{
    const {result}=await requestJSON('/life.ashx',{cache:'no-store'});
    revisionRef.current=result.revision;
-   stateRef.current=result.data;
-   setState(result.data);
+   stateRef.current=normalizeLifeState(result.data);
+   setState(stateRef.current);
    pending.current=null;
    conflict.current=false;
    setPreference('lifeState',{revision:result.revision,data:result.data,pending:false});
@@ -141,8 +141,8 @@ export default function ProgressDashboard(){
      else{conflict.current=true;setSaveState('conflict')}
     }else{
      revisionRef.current=result.revision;
-     stateRef.current=result.data;
-     setState(result.data);
+     stateRef.current=normalizeLifeState(result.data);
+     setState(stateRef.current);
      setPreference('lifeState',{revision:result.revision,data:result.data,pending:false});
      setSaveState('saved');
     }
@@ -173,6 +173,14 @@ export default function ProgressDashboard(){
  const average=week.length?Math.round(week.reduce((sum,item)=>sum+(item.total?item.done/item.total:0),0)/week.length*100):0;
  const openCampaign=()=>setCampaignDraft({...state.campaign});
  const openDirection=()=>setDirectionDraft({...state.direction,constraintsText:state.direction.constraints.join('\n')});
+ const openArea=(area:LifeArea)=>setAreaDraft({...area});
+ function saveArea(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  if(!areaDraft)return;
+  const updated={...areaDraft,updatedAt:areaDraft.score===null?null:date};
+  commit(current=>({...current,areas:current.areas.map(area=>area.id===updated.id?updated:area)}));
+  setAreaDraft(null);
+ }
 
  return <section className="progress-dashboard">
   <header className="page-heading progress-page-heading">
@@ -245,6 +253,21 @@ export default function ProgressDashboard(){
    </div>
   </section>
 
+  <section className="progress-card progress-life-areas">
+   <div className="progress-card-head"><div><h2>Сферы жизни</h2><p className="progress-muted">Текущая оценка отдельно от исходного аудита 29 ноября 2026 года.</p></div><Target size={18}/></div>
+   <div className="progress-area-grid">
+    {state.areas.map(area=>{
+     const delta=area.score===null?null:area.score-area.baseline;
+     return <article className="progress-area-card" key={area.id}>
+      <div className="progress-area-top"><div><b>{area.name}</b><span>База {area.baseline}/10</span></div><strong>{area.score===null?'—':area.score}<small>/10</small></strong></div>
+      <div className="progress-area-bottom"><span>{area.updatedAt?'Обновлено '+dateLabel(area.updatedAt):'Нет новой оценки'}</span><span className={delta===null?'':delta>0?'positive':delta<0?'negative':''}>{delta===null?'':delta>0?'+'+delta:delta}</span><button type="button" className="quiet" onClick={()=>openArea(area)}>{area.score===null?'Оценить':'Изменить'}</button></div>
+      {area.note&&<p className="progress-area-note">{area.note}</p>}
+     </article>;
+    })}
+   </div>
+   <p className="progress-area-footnote">Исходные значения сохранены как база сравнения. Они не считаются текущим состоянием.</p>
+  </section>
+
   <section className="progress-card progress-direction-card">
    <div className="progress-card-head"><div><h2>Направление и ограничения</h2><p className="progress-muted">Зачем ты это делаешь и чем не готов жертвовать.</p></div><button type="button" className="secondary mini" onClick={openDirection}>Изменить</button></div>
    <div className="progress-direction-grid">
@@ -254,6 +277,14 @@ export default function ProgressDashboard(){
     <div><span>ОГРАНИЧЕНИЯ</span><p>{state.direction.constraints.length?state.direction.constraints.join(' · '):'Что нельзя приносить в жертву ради результата?'}</p></div>
    </div>
   </section>
+
+  {areaDraft&&<div className="progress-modal-backdrop"><form className="progress-modal" onSubmit={saveArea}>
+   <div className="progress-card-head"><h2>{areaDraft.name}</h2><button type="button" className="quiet" aria-label="Закрыть" onClick={()=>setAreaDraft(null)}>×</button></div>
+   <label>Текущая оценка<select value={areaDraft.score===null?'':String(areaDraft.score)} onChange={event=>setAreaDraft({...areaDraft,score:event.target.value===''?null:Number(event.target.value)})}><option value="">Пока не оценивать</option>{Array.from({length:11},(_,score)=><option key={score} value={score}>{score} / 10</option>)}</select></label>
+   <label>Комментарий<textarea rows={3} maxLength={500} value={areaDraft.note} onChange={event=>setAreaDraft({...areaDraft,note:event.target.value})} placeholder="Что повлияло на эту оценку?"/></label>
+   <p className="progress-muted">Сравнение идёт с исходной оценкой от 29 ноября, а не с условной нормой.</p>
+   <div className="progress-modal-actions"><button type="button" className="secondary" onClick={()=>setAreaDraft(null)}>Отмена</button><button type="submit" className="primary">Сохранить</button></div>
+  </form></div>}
 
   {campaignDraft&&<div className="progress-modal-backdrop"><form className="progress-modal" onSubmit={event=>{event.preventDefault();commit(current=>({...current,campaign:campaignDraft}));setCampaignDraft(null)}}>
    <div className="progress-card-head"><h2>Главная кампания</h2><button type="button" className="quiet" aria-label="Закрыть" onClick={()=>setCampaignDraft(null)}>×</button></div>
