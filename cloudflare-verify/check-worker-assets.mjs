@@ -45,6 +45,36 @@ try {
   });
   assert.equal(response.status, 200);
   const headers = { Cookie: response.headers.get("Set-Cookie").split(";")[0] };
+  for (const path of ["/api/work-reports", "/api/work-reports/open?kind=morning"]) {
+    const unauthed = await mf.dispatchFetch(host + path, { redirect: "manual" });
+    assert.equal(unauthed.status, 401);
+    assert.equal(unauthed.headers.get("Location"), null);
+    assert.doesNotMatch(await unauthed.text(), /google\.com|tabId/);
+  }
+  const reportsDB = await mf.getD1Database("DB");
+  await reportsDB.prepare("CREATE TABLE work_report_tabs (kind TEXT NOT NULL, report_date TEXT NOT NULL, tab_id TEXT NOT NULL, PRIMARY KEY(kind, report_date))").run();
+  const insertReport = reportsDB.prepare("INSERT INTO work_report_tabs VALUES (?,?,?)");
+  for (const row of [
+    ["morning","2026-12-04","t.early"],["morning","2026-12-07","t.0"],
+    ["evening","2026-12-07","t.eve"],["weekly","2026-12-11","t.week"],
+  ]) await insertReport.bind(...row).run();
+  const getReport = path => mf.dispatchFetch(host + "/api/work-reports" + path, {headers,redirect:"manual"});
+  const latest = await getReport("/open?kind=morning");
+  assert.equal(latest.status,303);
+  assert.match(latest.headers.get("Location"),/^https:\/\/docs\.google\.com\/document\/d\/[A-Za-z0-9_-]+\/edit\?tab=t\.0$/);
+  assert.match(latest.headers.get("Cache-Control"), /no-store/);
+  const old = await getReport("/open?kind=morning&date=2026-12-04");
+  assert.ok(old.headers.get("Location").endsWith("?tab=t.early"));
+  assert.equal((await getReport("/open?kind=morning&date=2026-12-08")).status,404);
+  assert.equal((await getReport("/open?kind=morning&date=2026-02-31")).status,400);
+  const byDay=await getReport("?date=2026-12-07");
+  assert.deepEqual(await byDay.json(),{reports:[
+    {kind:"morning",date:"2026-12-07"},
+    {kind:"evening",date:"2026-12-07"},
+    {kind:"weekly",date:"2026-12-11"},
+  ]});
+  assert.deepEqual(await (await getReport("?date=2026-12-12")).json(),{reports:[]});
+  assert.equal((await mf.dispatchFetch(host + "/api/work-reports",{headers,method:"POST"})).status,405);
   const home = await mf.dispatchFetch(host + "/", { headers, redirect: "manual" });
   if (process.argv.includes("--expect-404")) {
     assert.equal(home.status, 404);

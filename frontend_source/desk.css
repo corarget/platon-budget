@@ -1171,4 +1171,12 @@ html { scrollbar-gutter: stable; }
 
 
 /* Five compact destinations on the mobile rail, including the personal progress dashboard. */
-@media(max-width:650px){.app-rail nav{grid-template-columns:repeat(5,minmax(0,1fr))}.app-rail nav a{font-size:10px}}
+
+.work-report-panel { min-width: 0; }
+.work-report-panel h2 { margin: 0 0 8px; }
+.work-report-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.work-report-list li { margin: 0; min-width: 0; }
+.work-report-list a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 9px 10px; min-height: 44px; color: var(--accent-strong); }
+.work-report-list a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.work-report-list a span { font-size: 0.85em; font-weight: normal; color: inherit; }
+.work-report-inline { margin-top: 16px; }
