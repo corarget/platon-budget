@@ -246,7 +246,8 @@ try{
    assert.equal(await nav.locator('a').count(),4,'The mobile and desktop rail should expose four destinations');
    await nav.getByRole('link',{name:'Время',exact:true}).click();
    assert.equal(await visible.getByRole('button',{name:'Отчёты',exact:true}).count(),0,'Reports must not have a dedicated hours tab');
-   await visible.getByRole('form',{name:'Запись часов'}).waitFor();
+   await visible.getByRole('button',{name:'Сегодня',exact:true}).click();
+   await visible.locator('#hour-form form').waitFor();
    const reports=visible.getByRole('complementary',{name:'Сводка времени'}).getByRole('region',{name:'Отчёты Playfood'});
    await reports.waitFor();
    assert.ok(await reports.evaluate(node=>Boolean(document.querySelector('#hour-form').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING)),'Latest reports follow the hour entry');
