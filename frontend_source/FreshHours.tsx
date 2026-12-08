@@ -216,10 +216,10 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   </div>
  };
  return <SwipePages onStep={step=>{
-  const pages=["today","journal","report","work-reports"] as const;
+  const pages=["today","journal","report"] as const;
   const next=pages[pages.findIndex(item=>item===view)+step];
   if(next&&!editing){changeView(next);window.scrollTo(0,0)}
- }}><div className="page-heading"><h1>Рабочее время</h1><button className="quiet sync-status" onClick={()=>refresh()}>↻ {loading?(stamp?'Данные '+stamp:'Обновляю'):stamp?'Обновлено '+stamp:'Обновить'}</button></div><div className="local-nav">{[['today','Сегодня'],['journal','Все записи'],['report','Статистика'],['work-reports','Отчёты']].map(([key,label])=><button className={view===key?'selected':''} aria-pressed={view===key} onClick={()=>changeView(key)} key={key}>{label}</button>)}</div>{offline&&<div className="notice" role="status">Нет связи. Показаны последние доступные данные.</div>}{error&&<div className="notice danger" role="alert">{error}<button type="button" className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{jobs.length>0&&<section className="outbox" aria-label="Отправка записей">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div className="outbox-copy"><b>{job.entry.start}{job.entry.end?'–'+job.entry.end:''} · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется в таблицу':'Ожидает отправки'}</span></div>{job.status==='failed'&&<div className="outbox-actions">{job.conflict?<button type="button" className="secondary mini" onClick={()=>resolveConflict(job.id)}>Загрузить актуальные данные</button>:<button type="button" className="secondary mini" onClick={()=>updateJobs(items=>items.map(j=>j.id===job.id?{...j,status:'queued',error:undefined,verify:true}:j))}>Повторить</button>}<button type="button" className="quiet" onClick={()=>{updateJobs(items=>items.filter(j=>j.id!==job.id));refresh();}}>Снять с отправки</button></div>}</div>)}</section>}
+ }}><div className="page-heading"><h1>Рабочее время</h1><button className="quiet sync-status" onClick={()=>refresh()}>↻ {loading?(stamp?'Данные '+stamp:'Обновляю'):stamp?'Обновлено '+stamp:'Обновить'}</button></div><div className="local-nav">{[['today','Сегодня'],['journal','Все записи'],['report','Статистика']].map(([key,label])=><button className={view===key?'selected':''} aria-pressed={view===key} onClick={()=>changeView(key)} key={key}>{label}</button>)}</div>{offline&&<div className="notice" role="status">Нет связи. Показаны последние доступные данные.</div>}{error&&<div className="notice danger" role="alert">{error}<button type="button" className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{jobs.length>0&&<section className="outbox" aria-label="Отправка записей">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div className="outbox-copy"><b>{job.entry.start}{job.entry.end?'–'+job.entry.end:''} · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется в таблицу':'Ожидает отправки'}</span></div>{job.status==='failed'&&<div className="outbox-actions">{job.conflict?<button type="button" className="secondary mini" onClick={()=>resolveConflict(job.id)}>Загрузить актуальные данные</button>:<button type="button" className="secondary mini" onClick={()=>updateJobs(items=>items.map(j=>j.id===job.id?{...j,status:'queued',error:undefined,verify:true}:j))}>Повторить</button>}<button type="button" className="quiet" onClick={()=>{updateJobs(items=>items.filter(j=>j.id!==job.id));refresh();}}>Снять с отправки</button></div>}</div>)}</section>}
  {view==='today'&&<><div className="entry-layout time-workspace">
  <section className="quick-metrics" aria-label="Краткая сводка времени">
   <div className="panel quick-metric"><Clock3 size={16} aria-hidden="true"/><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>
@@ -236,6 +236,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
    </dl>
    <button type="button" className="stats-link" onClick={()=>{setSelected(today().slice(0,7));changeView('report')}}>Подробная статистика <ArrowUpRight size={18} aria-hidden="true"/></button>
   </section>
+  {active&&<WorkReports/>}
  </aside></div></>}
  {view==='journal'&&<section className="panel">
   <div className="panel-heading"><h2>Записи из таблицы</h2>
@@ -244,7 +245,6 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   {!data?.entries&&<p className="hint">Сейчас доступны только записи сайта. Для полного журнала обнови отдельный Code.gs.</p>}
   <div className="record-list">{rows.map((r,i)=>renderRow(r,i,true))}</div>{!rows.length&&<p className="empty">Нет записей за выбранный месяц.</p>}
  </section>}
- {view==='work-reports'&&active&&<WorkReports/>}
  {view==='report'&&month&&(()=>{
   const stats=day===null?null:month.days.find(item=>item.day===day);
   const date=day===null?null:calendarDate(selected,day);

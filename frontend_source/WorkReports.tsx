@@ -3,6 +3,7 @@ import {ArrowUpRight} from 'lucide-react';
 
 const labels={morning:'Утренние приоритеты',evening:'Вечерние итоги',weekly:'Итоги недели'} as const;
 type Kind=keyof typeof labels;
+const compactLabels:Record<Kind,string>={morning:'Утро',evening:'Вечер',weekly:'Неделя'};
 type Report={kind:Kind;date:string};
 const dateLabel=(date:string)=>date.split('-').reverse().join('.');
 function reportQuery(date?:string,kind?:Kind){
@@ -28,14 +29,14 @@ export default function WorkReports({date}:{date?:string}){
   return()=>request.abort();
  },[date,reload]);
  const title=date?'Отчёты за выбранный день':'Отчёты Playfood';
- return <section className={date?'work-report-inline':'panel work-report-panel'} aria-label={title} aria-busy={loading}>
+ return <section className={date?'work-report-inline':'work-report-strip'} aria-label={title} aria-busy={loading}>
   {date?<h3>{title}</h3>:<h2>{title}</h2>}
-  {!date&&<p className="hint">Открывают последний доступный выпуск в Google Docs.</p>}
   {loading?<p className="hint" role="status">Загружаю ссылки…</p>:
    error?<><p className="hint" role="status">Не удалось загрузить ссылки на отчёты.</p><button className="secondary mini" type="button" onClick={()=>setReload(n=>n+1)}>Повторить</button></>:
    rows.length===0?<p className="hint">{date?'За эту дату отчётов пока нет.':'Пока нет сохранённых отчётов.'}</p>:
    <ul className="work-report-list">{rows.map(row=><li key={row.kind}><a
     href={'/api/work-reports/open'+reportQuery(date,row.kind)} target="_blank" rel="noopener noreferrer"
-    ><b>{labels[row.kind]}</b><span>{row.kind==='weekly'?'Неделя до ':''}{dateLabel(row.date)}</span><ArrowUpRight size={14} aria-hidden="true"/></a></li>)}</ul>}
+     aria-label={date?undefined:labels[row.kind]+', '+dateLabel(row.date)}
+    ><b>{date?labels[row.kind]:compactLabels[row.kind]}</b><span>{date?(row.kind==='weekly'?'Неделя до ':'')+dateLabel(row.date):dateLabel(row.date).slice(0,5)}</span><ArrowUpRight size={14} aria-hidden="true"/></a></li>)}</ul>}
  </section>;
 }
