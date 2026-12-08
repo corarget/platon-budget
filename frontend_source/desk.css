@@ -1172,11 +1172,24 @@ html { scrollbar-gutter: stable; }
 
 /* Five compact destinations on the mobile rail, including the personal progress dashboard. */
 
-.work-report-panel { min-width: 0; }
-.work-report-panel h2 { margin: 0 0 8px; }
 .work-report-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 .work-report-list li { margin: 0; min-width: 0; }
 .work-report-list a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 9px 10px; min-height: 44px; color: var(--accent-strong); }
 .work-report-list a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .work-report-list a span { font-size: 0.85em; font-weight: normal; color: inherit; }
 .work-report-inline { margin-top: 16px; }
+
+/* Latest Playfood reports are secondary to the main clock-in workspace. */
+.work-report-strip { grid-column: 1 / -1; min-width: 0; padding: 3px 1px 0; }
+.work-report-strip h2 { margin: 0 0 6px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.work-report-strip > .hint { margin: 4px 0; }
+.work-report-strip .work-report-list { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin: 0; }
+.work-report-strip .work-report-list a {
+ display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+ column-gap: 4px; row-gap: 0; min-height: 44px; padding: 5px 7px;
+ border: 1px solid var(--line); border-radius: 9px; color: var(--ink);
+ background: var(--panel); text-decoration: none; font-size: 12px;
+}
+.work-report-strip .work-report-list a:hover { border-color: var(--accent-strong); color: var(--accent-strong); }
+.work-report-strip .work-report-list a span { grid-row: 2; grid-column: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.work-report-strip .work-report-list a svg { grid-area: 1 / 2 / span 2 / 3; color: var(--muted); }
