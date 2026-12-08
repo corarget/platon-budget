@@ -18,18 +18,6 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port;
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date()),month=date.slice(0,7);
 let budgetRevision=1,budgetSalary=1000,budgetCash=null,budgetCategories=[{name:'Продукты',limit:200}],periodLimit=null;
-let lifeRevision=0;
-const makeLifeData=()=>({schemaVersion:1,areas:[
- {id:'time',name:'Свобода времени',score:null,baseline:7,baselineDate:'2026-11-29',note:'',updatedAt:null},
- {id:'physical',name:'Физическое состояние',score:null,baseline:8,baselineDate:'2026-11-29',note:'',updatedAt:null},
- {id:'psychological',name:'Психологическое состояние',score:null,baseline:3,baselineDate:'2026-11-29',note:'',updatedAt:null},
- {id:'finances',name:'Финансы',score:null,baseline:3,baselineDate:'2026-11-29',note:'',updatedAt:null},
- {id:'career',name:'Карьера',score:null,baseline:4,baselineDate:'2026-11-29',note:'',updatedAt:null},
- {id:'relationships',name:'Отношения',score:null,baseline:6,baselineDate:'2026-11-29',note:'',updatedAt:null},
- {id:'discipline',name:'Дисциплина',score:null,baseline:4,baselineDate:'2026-11-29',note:'',updatedAt:null},
- {id:'satisfaction',name:'Удовлетворённость жизнью',score:null,baseline:3,baselineDate:'2026-11-29',note:'',updatedAt:null}
-],direction:{antiVision:'',vision:'',identity:'',yearGoal:'',constraints:[]},campaign:{title:'AI-агент поддержки Playfood',outcome:'Рабочая демоверсия агента.',startDate:date,endDate:date,nextStep:'Выбрать сценарий',progress:0},daily:{[date]:{quests:[{id:'main',kind:'main',title:'Выбрать один сценарий для демо агента',done:false},{id:'operations',kind:'operations',title:'Закрыть одну давно висящую задачу',done:false},{id:'personal',kind:'personal',title:'Выделить 20 минут на личный план',done:false}],checkins:{avoidance:'',result:'',waste:''},review:''}}});
-let lifeData=makeLifeData();
 const budgetResponse=()=>({revision:budgetRevision,data:{months:{[month]:{salary:budgetSalary,categories:budgetCategories}},transactions:[],periodLimit,...(budgetCash?{cash:budgetCash}:{})}});
 const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,activeDays:0,sessions:0,categories:[],days:[]}],entries:[],taskTypes:[],writeEnabled:true,startEntryEnabled:true},recent:[]};
 const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
@@ -39,7 +27,6 @@ try{
   const browser=await engine.launch({headless:true});
   try{
    budgetRevision=1;budgetSalary=1000;budgetCash=null;periodLimit=null;budgetCategories=[{name:'Продукты',limit:200}];
-   lifeRevision=0;lifeData=makeLifeData();
    const mobile=viewport.width<=650;
    const context=await browser.newContext({viewport,serviceWorkers:'block',isMobile:mobile,hasTouch:mobile,reducedMotion:reducedMotion?'reduce':'no-preference'});
    const page=await context.newPage(),errors=[];
@@ -93,14 +80,11 @@ try{
     if(route.request().method()==='POST'){await route.fulfill({json:{saved:true,revision:2}});return}
     await route.fulfill({json:{revision:1,appearance:{}}});
    });
-   await page.route('**/life.ashx',async route=>{
-    if(route.request().method()==='POST'){
-     const update=route.request().postDataJSON();
-     assert.equal(update.revision,lifeRevision);
-     lifeData=update.data;lifeRevision++;
-     await route.fulfill({json:{revision:lifeRevision}});return;
-    }
-    await route.fulfill({json:{revision:lifeRevision,data:lifeData}});
+   await page.route('**/api/work-reports*',route=>{
+    const reportDate=new URL(route.request().url()).searchParams.get('date');
+    return route.fulfill({json:{reports:reportDate&&reportDate!==date?[]:[
+     {kind:'morning',date},{kind:'evening',date},{kind:'weekly',date}
+    ]}});
    });
    await page.goto(url+'/#money',{waitUntil:'domcontentloaded'});
    await page.locator('.route-view:not([hidden]) h1').waitFor();
@@ -258,22 +242,22 @@ try{
    await categoryPanel.getByRole('button',{name:'Загрузить актуальные категории'}).click();
    await categoryPanel.getByRole('textbox',{name:'Название категории Транспорт'}).waitFor();
 
-   await nav.getByRole('link',{name:'Прогресс',exact:true}).click();
-   await visible.getByRole('heading',{name:'Мой прогресс',exact:true}).waitFor();
-   assert.equal(await nav.locator('a').count(),5,'The mobile and desktop rail should expose five destinations');
-   await visible.getByText('AI-агент поддержки Playfood',{exact:true}).waitFor();
-   const firstQuest=visible.getByRole('checkbox',{name:'Выполнено: Выбрать один сценарий для демо агента'});
-   const lifeWrite=page.waitForResponse(response=>response.url().endsWith('/life.ashx')&&response.request().method()==='POST');
-   await firstQuest.check();
-   await lifeWrite;
-   assert.equal(lifeData.daily[date].quests[0].done,true,'Daily quest completion must persist to the life dashboard API');
-   await visible.getByRole('button',{name:'Оценить'}).first().click();
-   await visible.getByRole('heading',{name:'Свобода времени',exact:true}).waitFor();
-   await visible.getByLabel('Текущая оценка').selectOption('8');
-   const areaWrite=page.waitForResponse(response=>response.url().endsWith('/life.ashx')&&response.request().method()==='POST');
-   await visible.getByRole('button',{name:'Сохранить',exact:true}).click();
-   await areaWrite;
-   assert.equal(lifeData.areas[0].score,8,'Life audit scores must persist independently from the budget');
+   assert.equal(await nav.getByRole('link',{name:'Прогресс',exact:true}).count(),0,'Life Reset must not have a navigation item');
+   assert.equal(await nav.locator('a').count(),4,'The mobile and desktop rail should expose four destinations');
+   await nav.getByRole('link',{name:'Время',exact:true}).click();
+   await visible.getByRole('button',{name:'Отчёты',exact:true}).click();
+   const reports=visible.getByRole('region',{name:'Отчёты Playfood'});
+   const morning=reports.getByRole('link',{name:/Утренние приоритеты/});
+   await morning.waitFor();
+   assert.equal(await morning.getAttribute('href'),'/api/work-reports/open?kind=morning');
+   assert.equal(await reports.getByRole('link',{name:/Итоги недели/}).count(),1);
+   await visible.getByRole('button',{name:'Статистика',exact:true}).click();
+   const selectedDay=visible.locator('.calendar-day:enabled').nth(Number(date.slice(-2))-1);
+   await selectedDay.click();
+   const dailyReports=visible.getByRole('region',{name:'Отчёты за выбранный день'});
+   const evening=dailyReports.getByRole('link',{name:/Вечерние итоги/});
+   await evening.waitFor();
+   assert.equal(await evening.getAttribute('href'),'/api/work-reports/open?date='+date+'&kind=evening');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at any tested width');
    if(name==='mobile WebKit'){
     await nav.getByRole('link',{name:'Время',exact:true}).click();
