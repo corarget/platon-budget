@@ -4,9 +4,8 @@ import { serviceWorkerSource } from "./sw-data.generated.mjs";
 import { sealToken } from "./token.mjs";
 import { setupPage } from "./setup-page.mjs";
 import { handleHours } from "./hours.mjs";
-import { serveUiAsset, withTrackerExtras } from "./ui-assets.generated.mjs";
+import { withTrackerExtras } from "./ui-assets.generated.mjs";
 import { serveTrackerApp, trackerScripts } from "./tracker-app.mjs";
-import { handleShopping, searchCatalogs } from "./shopping.mjs";
 import { handleAppearance } from "./appearance.mjs";
 import { handleLife } from "./life.mjs";
 import { handleWorkReports } from "./work-reports.mjs";
@@ -15,7 +14,7 @@ import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
 const shell = new Set(["/", "/index", "/index.html", "/shopping", "/shopping/"]);
-const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/appearance", "/api/devices/pair", "/life.ashx", "/api/work-reports", "/api/work-reports/open"]);
+const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/appearance", "/api/devices/pair", "/life.ashx", "/api/work-reports", "/api/work-reports/open"]);
 
 async function handleBudget(request, db) {
   if (request.method === "GET") {
@@ -106,6 +105,7 @@ export default {
     const setup = path === "/setup";
     const devices = path === "/devices";
     try {
+      if (["/api/apple-pay", "/api/apple-pay/settings", "/api/shopping", "/api/shopping/price"].includes(path)) return json({error:"Функция больше не поддерживается."},410);
       if (/^\/_worker(?:\.|\/|$)/i.test(decodeURIComponent(path))) return new Response(null, { status: 404 });
       if (path === "/sw.js") {
         return new Response(serviceWorkerSource, { headers: {
@@ -144,6 +144,7 @@ export default {
       if (!await authenticated(request, key)) {
         return shell.has(path) || setup || devices ? redirectToConnect() : json({ error: "Открой трекер через личную ссылку." }, 401);
       }
+      if (path === "/shopping" || path === "/shopping/") return new Response(null,{status:303,headers:{Location:"/#money","Cache-Control":"no-store"}});
       if (setup) {
         const imported = await env.DB?.prepare("SELECT 1 AS imported FROM app_state WHERE id = 1").first()
           .catch(error => { if (!String(error?.message).includes("no such table")) throw error; return null; });
@@ -170,10 +171,6 @@ export default {
         checkOrigin(request);
         return await createPairing(env.DB);
       }
-      if (path === "/api/shopping/price") {
-        if (request.method !== "GET") return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET" });
-        return await searchCatalogs(url, env.AI, env.DB);
-      }
       if (path === "/setup/import") {
         if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405, { Allow: "POST" });
         checkOrigin(request);
@@ -184,8 +181,6 @@ export default {
         if (privateAsset) {
           const tracker = serveTrackerApp(path, request.method);
           if (tracker) return tracker;
-          const ui = serveUiAsset(path, request.method);
-          if (ui) return ui;
         }
         const asset = privateAsset ? url : new URL("/index.html", url);
         const response = await env.ASSETS.fetch(new Request(asset, { method: request.method }));
@@ -200,7 +195,6 @@ export default {
         return json({ error: "Метод не поддерживается." }, 405, { Allow: "GET, POST" });
       }
       if (request.method === "POST") checkOrigin(request);
-      if (path === "/api/shopping") return await handleShopping(request, env.DB);
       if (path === "/budget.ashx") return await handleBudget(request, env.DB);
       return await handleHours(request, env);
     } catch (error) {
