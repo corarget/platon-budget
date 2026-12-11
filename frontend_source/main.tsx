@@ -5,7 +5,6 @@ import {registerApp} from './pwa';
 import {initializeAppearance,startAppearanceSync} from './appearance-core';
 import './desk.css';
 import './glassy-theme.css';
-import './figma-layout.css';
 initializeAppearance();
 startAppearanceSync();
 window.addEventListener('storage',event=>{if(event.key==='platon.appearance.v2')initializeAppearance()});

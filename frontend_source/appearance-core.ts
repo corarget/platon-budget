@@ -1,8 +1,6 @@
 import {readPreference,setPreference} from './domain';
 
-export type ThemeMode='system'|'light'|'dark'|'custom';
 export type Appearance={
- mode:ThemeMode;
  canvasColor:string;panelColor:string;surfaceColor:string;inputColor:string;borderColor:string;
  textColor:string;mutedColor:string;accentColor:string;backgroundImage:string;
  backgroundOpacity:number;overlayOpacity:number;panelOpacity:number;surfaceOpacity:number;
@@ -10,19 +8,11 @@ export type Appearance={
 };
 
 export const DEFAULT:Appearance={
- mode:'system',canvasColor:'#f3f4ec',panelColor:'#f8fcef',surfaceColor:'#dae9d1',inputColor:'#f8fcef',borderColor:'#ced9ca',
- textColor:'#152620',mutedColor:'#50665a',accentColor:'#dbf675',backgroundImage:'',
- backgroundOpacity:100,overlayOpacity:0,panelOpacity:92,surfaceOpacity:100,inputOpacity:100,borderOpacity:72,
- blur:8,radius:24,controlRadius:16,shadowOpacity:12
+ canvasColor:'#171b1e',panelColor:'#22282b',surfaceColor:'#2b3236',inputColor:'#1c2225',borderColor:'#414c51',
+ textColor:'#edf0eb',mutedColor:'#aeb8b1',accentColor:'#b7a06b',backgroundImage:'',
+ backgroundOpacity:100,overlayOpacity:0,panelOpacity:96,surfaceOpacity:100,inputOpacity:100,borderOpacity:72,
+ blur:0,radius:14,controlRadius:10,shadowOpacity:18
 };
-const lightPalette={canvasColor:'#f3f4ec',panelColor:'#f8fcef',surfaceColor:'#dae9d1',inputColor:'#f8fcef',borderColor:'#ced9ca',textColor:'#152620',mutedColor:'#50665a'};
-const darkPalette={canvasColor:'#152c25',panelColor:'#1d392f',surfaceColor:'#244e3f',inputColor:'#1d392f',borderColor:'#496457',textColor:'#f8fcef',mutedColor:'#bbd1b6'};
-export function resolveAppearance(a:Appearance):Appearance{
- if(a.mode==='custom')return a;
- const dark=a.mode==='dark'||(a.mode==='system'&&typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches);
- return {...a,...(dark?darkPalette:lightPalette)};
-}
-export function normalizeAppearance(a:Partial<Appearance>):Appearance{return {...DEFAULT,...a,mode:a.mode||'custom'}}
 export const APPEARANCE_KEY='appearance.v2';
 const LEGACY_APPEARANCE_KEY='appearance.violet';
 
@@ -69,7 +59,7 @@ export function luminance(hex:string){
 }
 export function readAppearance():Appearance{
  const saved=readPreference<Partial<Appearance>|null>(APPEARANCE_KEY,null);
- if(saved)return normalizeAppearance(saved);
+ if(saved)return {...DEFAULT,...saved};
  const legacy=readPreference<Partial<Appearance>|null>(LEGACY_APPEARANCE_KEY,null);
  if(!legacy)return {...DEFAULT};
  const oldViolet=legacy.canvasColor?.toLowerCase()==='#0a0b0f'&&legacy.accentColor?.toLowerCase()==='#8b5cf6';
@@ -87,18 +77,17 @@ export function readAppearance():Appearance{
   radius:legacy.radius===24?DEFAULT.radius:(legacy.radius??DEFAULT.radius),
   controlRadius:legacy.controlRadius===12?DEFAULT.controlRadius:(legacy.controlRadius??DEFAULT.controlRadius),
   shadowOpacity:legacy.shadowOpacity===46?DEFAULT.shadowOpacity:(legacy.shadowOpacity??DEFAULT.shadowOpacity)
- }:normalizeAppearance(legacy);
+ }:{...DEFAULT,...legacy};
  setPreference(APPEARANCE_KEY,migrated);
  return migrated;
 }
 export function applyAppearance(a:Appearance){
- a=resolveAppearance(a);
  const root=document.documentElement;
  const vars:Record<string,string>={
   '--canvas':a.canvasColor,'--panel':rgba(a.panelColor,a.panelOpacity/100),'--surface':rgba(a.surfaceColor,a.surfaceOpacity/100),
   '--input':rgba(a.inputColor,a.inputOpacity/100),'--line':rgba(a.borderColor,a.borderOpacity/100),
   '--ink':a.textColor,'--muted':a.mutedColor,'--accent':a.accentColor,'--pink':a.accentColor,
-  '--accent-strong':luminance(a.canvasColor)>.45&&luminance(a.accentColor)>.25?a.textColor:a.accentColor,'--accent-contrast':luminance(a.accentColor)>.18?'#20231f':'#f2f1eb',
+  '--accent-strong':a.accentColor,'--accent-contrast':luminance(a.accentColor)>.18?'#20231f':'#f2f1eb',
   '--accent-soft':rgba(a.accentColor,.15),'--control-radius':a.controlRadius+'px','--radius':a.radius+'px',
   '--appearance-background-image':backgroundCss(a.backgroundImage),'--background-opacity':String(a.backgroundOpacity/100),
   '--background-overlay':String(a.overlayOpacity/100),'--panel-blur':a.blur+'px',
@@ -108,8 +97,7 @@ export function applyAppearance(a:Appearance){
  root.style.colorScheme=luminance(a.canvasColor)<.45?'dark':'light';
  document.querySelector('meta[name=theme-color]')?.setAttribute('content',a.canvasColor);
 }
-let systemThemeListener=false;
-export function initializeAppearance(){applyAppearance(readAppearance());if(!systemThemeListener&&typeof matchMedia==='function'){systemThemeListener=true;matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyAppearance(readAppearance()))}}
+export function initializeAppearance(){applyAppearance(readAppearance())}
 let startupAppearanceSync:Promise<{revision:number,appearance:Appearance|null}>|null=null;
 let appearanceEdited=false,currentAppearanceRevision=0,appearanceSyncStarted=false;
 export function markAppearanceEdited(){appearanceEdited=true}
@@ -159,7 +147,7 @@ export function startAppearanceSync(){
    if(!response.ok||!result||!result.appearance)return;
    const revision=result.revision||0;
    if(revision<=currentAppearanceRevision)return;
-   const remote=normalizeAppearance(result.appearance);
+   const remote={...DEFAULT,...result.appearance};
    currentAppearanceRevision=revision;
    setPreference(APPEARANCE_KEY,remote);applyAppearance(remote);
    window.dispatchEvent(new CustomEvent('platon:appearance-updated',{detail:{appearance:remote,revision}}));
@@ -179,7 +167,7 @@ export function syncAppearanceOnStartup(){
    const revision=result.revision||0;
    currentAppearanceRevision=revision;
    if(result.appearance){
-    const remote=normalizeAppearance(result.appearance);
+    const remote={...DEFAULT,...result.appearance};
     if(!appearanceEdited&&JSON.stringify(readAppearance())===localAtStart){
      setPreference(APPEARANCE_KEY,remote);applyAppearance(remote);
     }

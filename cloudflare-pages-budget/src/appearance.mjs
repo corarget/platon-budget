@@ -13,8 +13,6 @@ function validateAppearance(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new HttpError(400, "Некорректные настройки оформления.");
   const colors = ["canvasColor","panelColor","surfaceColor","inputColor","borderColor","textColor","mutedColor","accentColor"];
   const result = {};
-  if(input.mode!==undefined&&!['system','light','dark','custom'].includes(input.mode))throw new HttpError(400,'Некорректная тема.');
-  if(input.mode!==undefined)result.mode=input.mode;
   for (const key of colors) {
     if (!color(input[key])) throw new HttpError(400, "Проверь цвета оформления.");
     result[key] = input[key].toLowerCase();

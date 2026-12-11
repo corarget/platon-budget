@@ -1,4 +1,5 @@
 import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState} from 'react';
+import BrandMark from './BrandMark';
 import {Clock3,Settings2,Wallet} from 'lucide-react';
 import {type Data,type Tx,readPreference,setPreference} from './domain';
 import {requestJSON} from './hour-outbox';
@@ -58,16 +59,16 @@ export default function FreshApp(){
   switchPage(section);
  }
  return <div className={page==='settings'?'fresh-app':'fresh-app has-local-nav'}><header className="app-rail">
-  <a className="wordmark" href="/#hours" aria-label="Platon, рабочее время" onClick={e=>{e.preventDefault();navigate('hours')}}><span className="wordmark__label">ДЕНЬ / ЗА ДНЁМ</span></a>
+  <a className="wordmark" href="/#hours" aria-label="Platon, рабочее время" onClick={e=>{e.preventDefault();navigate('hours')}}><BrandMark className="wordmark__mark"/><span className="wordmark__label">platon<span>.</span></span></a>
   <nav aria-label="Разделы трекера">
-   <a href="/#hours" onClick={e=>{e.preventDefault();navigate('hours')}} className={page==='hours'?'active':''} aria-current={page==='hours'?'page':undefined}><Clock3 size={20}/><span>Часы</span></a>
+   <a href="/#hours" onClick={e=>{e.preventDefault();navigate('hours')}} className={page==='hours'?'active':''} aria-current={page==='hours'?'page':undefined}><Clock3 size={20}/><span>Время</span></a>
    <a href="/#money" onClick={e=>{e.preventDefault();navigate('money')}} className={page==='money'?'active':''} aria-current={page==='money'?'page':undefined}><Wallet size={20}/><span>Деньги</span></a>
    <a href="/#settings" onClick={e=>{e.preventDefault();navigate('settings')}} className={page==='settings'?'active':''} aria-current={page==='settings'?'page':undefined}><Settings2 size={20}/><span>Настройки</span></a>
   </nav>
  </header><main>
   {notice&&<div className={'global-notice '+notice.type} role={notice.type==='error'?'alert':'status'}><span>{notice.message}</span>{notice.onAction&&<button type="button" className="secondary mini" onClick={()=>{const action=notice.onAction;setNotice(null);action()}}>{notice.actionLabel||'Повторить'}</button>}<button type="button" className="quiet" aria-label="Закрыть уведомление" onClick={()=>setNotice(null)}>×</button></div>}
-  {visited.hours&&<div className="route-view" hidden={page!=='hours'}><StartupReady/><Suspense fallback={<PageFallback title="Часы"/>}><FreshHours budget={data} active={page==='hours'} reopen={0}/></Suspense></div>}
-  {visited.money&&<div className="route-view" hidden={page!=='money'}><StartupReady/>{data?<Suspense fallback={<PageFallback title="Деньги"/>}><Money data={data} active={page==='money'} reopen={0} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/></Suspense>:<><header className="page-heading"><h1>Деньги</h1></header>{budgetLoading?<div className="route-placeholder" aria-busy="true"><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div></div>:<section className="panel"><p>Не удалось загрузить бюджет.</p><button className="secondary" onClick={load}>Повторить</button></section>}</>}</div>}
+  {visited.hours&&<div className="route-view" hidden={page!=='hours'}><StartupReady/><Suspense fallback={<PageFallback title="Рабочее время"/>}><FreshHours budget={data} active={page==='hours'} reopen={0}/></Suspense></div>}
+  {visited.money&&<div className="route-view" hidden={page!=='money'}><StartupReady/>{data?<Suspense fallback={<PageFallback title="Расходы"/>}><Money data={data} active={page==='money'} reopen={0} save={save} busy={busy} addExpense={addExpense} jobs={jobs} retry={id=>updateJobs(rows=>rows.map(j=>j.id===id?{...j,status:'queued',error:undefined}:j))} stamp={stamp} loading={budgetLoading} refresh={load}/></Suspense>:<><header className="page-heading"><h1>Расходы</h1></header>{budgetLoading?<div className="route-placeholder" aria-busy="true"><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line large"/><div className="skeleton-line"/></div><div className="panel"><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/></div></div>:<section className="panel"><p>Не удалось загрузить бюджет.</p><button className="secondary" onClick={load}>Повторить</button></section>}</>}</div>}
   {visited.settings&&(
    <div className="route-view" hidden={page!=='settings'}><StartupReady/>
     {data?(

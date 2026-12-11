@@ -9,7 +9,6 @@ assert.equal(hours.hourJobConfirmed(job,{recent:[row],data:{entries:[row]}}),tru
 assert.equal(hours.hourJobConfirmed(job,{recent:[row],data:{entries:[]}}),false);
 assert.equal(hours.hourJobConfirmed(job,{recent:[{...row,category:'Changed'}],data:{entries:[row]}}),false);
 const original={...row,sourceRow:12,end:''},edit={...job,original};assert.equal(hours.jobPayload(edit).originalEnd,'');assert.equal(hours.jobPayload(edit).originalRow,'12');assert.equal(hours.jobPayload(edit).requestId,job.id);
-const completed=hours.jobPayload({...edit,entry:{...row,action:'entry',sourceRow:12,note:'stale'},operationId:'completion-123'});assert.equal(completed.action,'edit');assert.equal(completed.end,'10:00');assert.equal(completed.requestId,row.requestId);assert.equal(completed.sourceRow,undefined);assert.equal(completed.note,'');assert.equal(completed.operationId,'completion-123');
 fetchImpl=(_url,{signal})=>new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('aborted'))));
 await assert.rejects(hours.requestJSON('/slow',{},5),/не ответил вовремя/);
 fetchImpl=async()=>new Response('<html>error</html>');await assert.rejects(hours.requestJSON('/bad'),/неверный ответ/);

@@ -113,7 +113,7 @@ const siteIndex = new URL("assets/index.html", worker);
 let html = await readFile(siteIndex, "utf8");
 html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="./brand-mark.svg">');
 html = html.replace(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="./logo.png?v=4">');
-html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#f3f4ec">');
+html = html.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#171b1e">');
 html = html.replace(/src="\.\/assets\/index-[^"]+\.js"/, `src="./${script.fileName}"`);
 html = html.replace(/href="\.\/assets\/index-[^"]+\.css"/, `href="./${style.fileName}"`);
 await writeFile(siteIndex, html);

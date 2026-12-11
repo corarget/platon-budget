@@ -36,7 +36,7 @@ const report={
 };
 console.log(JSON.stringify(report,null,2));
 
-assert.ok(lazy.length>=3,'Hours, money and settings must remain split from the initial route');
+assert.ok(lazy.length>=3,'Hours, money, shopping and settings must remain split from the initial route');
 assert.ok(sizes.get(entry)<=280*1024,`Initial JavaScript exceeds 280 KiB: ${kib(sizes.get(entry))} KiB`);
 assert.ok(sizes.get(css)<=100*1024,`Initial CSS exceeds 100 KiB: ${kib(sizes.get(css))} KiB`);
 assert.ok(largestLazy<=300*1024,`Largest lazy section exceeds 300 KiB: ${kib(largestLazy)} KiB`);
