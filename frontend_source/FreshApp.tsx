@@ -1,5 +1,4 @@
 import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState} from 'react';
-import BrandMark from './BrandMark';
 import {Clock3,Settings2,Wallet} from 'lucide-react';
 import {type Data,type Tx,readPreference,setPreference} from './domain';
 import {requestJSON} from './hour-outbox';
@@ -59,7 +58,7 @@ export default function FreshApp(){
   switchPage(section);
  }
  return <div className={page==='settings'?'fresh-app':'fresh-app has-local-nav'}><header className="app-rail">
-  <a className="wordmark" href="/#hours" aria-label="Platon, рабочее время" onClick={e=>{e.preventDefault();navigate('hours')}}><BrandMark className="wordmark__mark"/><span className="wordmark__label">platon<span>.</span></span></a>
+  <a className="wordmark" href="/#hours" aria-label="Platon, рабочее время" onClick={e=>{e.preventDefault();navigate('hours')}}><span className="wordmark__label">ДЕНЬ / ЗА ДНЁМ</span></a>
   <nav aria-label="Разделы трекера">
    <a href="/#hours" onClick={e=>{e.preventDefault();navigate('hours')}} className={page==='hours'?'active':''} aria-current={page==='hours'?'page':undefined}><Clock3 size={20}/><span>Часы</span></a>
    <a href="/#money" onClick={e=>{e.preventDefault();navigate('money')}} className={page==='money'?'active':''} aria-current={page==='money'?'page':undefined}><Wallet size={20}/><span>Деньги</span></a>
