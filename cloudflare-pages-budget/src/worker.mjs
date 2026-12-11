@@ -10,13 +10,12 @@ import { handleShopping, searchCatalogs } from "./shopping.mjs";
 import { handleAppearance } from "./appearance.mjs";
 import { handleLife } from "./life.mjs";
 import { handleWorkReports } from "./work-reports.mjs";
-import { importApplePay, manageApplePay } from "./apple-pay.mjs";
 import { devicesPage, createPairing } from "./pairing.mjs";
 import { checkOrigin, HttpError, json, readJson } from "./http.mjs";
 import { MAX_BUDGET_BYTES, MAX_IMPORT_BYTES, validateBudget, validGoogleUrl } from "./validation.mjs";
 
 const shell = new Set(["/", "/index", "/index.html", "/shopping", "/shopping/"]);
-const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/appearance", "/api/devices/pair", "/api/apple-pay", "/api/apple-pay/settings", "/life.ashx", "/api/work-reports", "/api/work-reports/open"]);
+const api = new Set(["/budget.ashx", "/hours.ashx", "/setup/import", "/api/shopping", "/api/shopping/price", "/api/appearance", "/api/devices/pair", "/life.ashx", "/api/work-reports", "/api/work-reports/open"]);
 
 async function handleBudget(request, db) {
   if (request.method === "GET") {
@@ -139,7 +138,6 @@ export default {
       if (!/^[A-Za-z0-9_-]{43}$/.test(accessKey ?? "")) {
         return json({ error: "Запусти развёртывание из архива, чтобы настроить личный доступ." }, 503);
       }
-      if (path === "/api/apple-pay" && env.DB) return await importApplePay(request, env.DB);
       const key = await sessionKey(accessKey);
       if (path === "/connect") return await connect(request, accessKey, key, env.DB);
 
@@ -158,7 +156,6 @@ export default {
       }
       if (!env.DB && api.has(path)) return json({ error: "Добавь привязку базы D1 с именем DB в настройках Cloudflare Pages." }, 503);
       if (path === "/api/work-reports" || path === "/api/work-reports/open") return await handleWorkReports(request, env.DB);
-      if (path === "/api/apple-pay/settings") return await manageApplePay(request, env.DB);
       if (path === "/life.ashx") {
         if (request.method === "POST") checkOrigin(request);
         return await handleLife(request, env.DB);
