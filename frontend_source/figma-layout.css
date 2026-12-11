@@ -93,3 +93,5 @@
  .fresh-app .page-heading .sync-status{font-size:11px}
  .fresh-app .figma-hero strong{font-size:clamp(32px,10.6vw,44px)}
 }
+
+.fresh-app .local-nav[hidden]{display:none!important}.fresh-app .global-notice{z-index:1350}.fresh-app .figma-entry[role=dialog] .hint{overflow-wrap:anywhere}
