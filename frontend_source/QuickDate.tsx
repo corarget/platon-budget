@@ -105,7 +105,7 @@ export default function QuickDate({date, onChange, label = 'Дата', min, max}
  const namedDate = quick.find(({value}) => value === date)?.name;
  const chosenDate = date ? (date.slice(0, 4) === base.slice(0, 4) ? dateText : fullDateText).format(asDate(date)) : 'Выбрать дату';
  return <div className="date-field">
-  <span className="field-title">{label}</span>
+  <span className="field-title">{label}</span><div className="figma-quick-dates">{quick.slice(0,2).map(item=><button type="button" key={item.value} className={date===item.value?"selected":""} aria-pressed={date===item.value} onClick={()=>choose(item.value)}>{item.name}</button>)}</div>
   <button type="button" className="date-trigger" ref={trigger} aria-haspopup="dialog" aria-expanded={open}
    aria-label={label + ', ' + (namedDate ? namedDate + ', ' : '') + chosenDate}
    onClick={() => {setCursor(clamp(date || base));setOpen(true)}}>
