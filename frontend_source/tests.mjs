@@ -28,3 +28,10 @@ assert.equal(cycle.guide,null);
 const paid={...updated,cash:{...sample.cash,incomes:[...sample.cash.incomes,{date:'2026-12-17',amount:900}]}};
 assert.equal(salaryPeriodLimit(paid,'2026-12-17').remaining,150);
 assert.equal(calendarSpendingPeriods(paid,'2026-12-17')[0].start,'2026-12-01');
+
+const {parseDuration,durationEnd,elapsedSession}=module('duration.ts');
+for(const [raw,expected] of [['6',360],['6:30',390],['630',390],['0:01',1],['23:59',1439],['24',null],['0',null],['6:60',null],['',null]])assert.equal(parseDuration(raw),expected,raw);
+assert.equal(durationEnd('23:30',90),'01:00');
+assert.equal(durationEnd('00:00',390),'06:30');
+assert.equal(elapsedSession('2026-12-11','23:30',Date.parse('2026-12-12T00:15:00+03:00')),45);
+console.log('PASS: duration shortcuts, midnight crossing and Minsk session timer.');
