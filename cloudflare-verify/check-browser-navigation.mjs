@@ -205,7 +205,8 @@ try{
    await hourDrawer.waitFor({state:'hidden'});
    await visible.getByRole('button',{name:'Начать сессию',exact:true}).waitFor();
    assert.equal(hourRows.filter(row=>row.requestId===session.requestId).length,1);
-   assert.equal(session.end,endTime);
+   await visible.locator('.outbox-row').waitFor({state:'detached'});
+   assert.equal(hourRows.find(row=>row.requestId===session.requestId)?.end,endTime);
 
    await nav.getByRole('link',{name:'Настройки',exact:true}).click();
    await visible.getByRole('heading',{name:'Настройки',exact:true}).waitFor();
