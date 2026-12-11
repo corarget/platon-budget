@@ -12,7 +12,7 @@ export function hourJobConfirmed(job:HourJob,result:any):boolean{
  const same=(r:HourRow)=>r.date===job.entry.date&&r.start===job.entry.start&&r.end===job.entry.end&&r.category===job.entry.category;
  return Array.isArray(result?.recent)&&Array.isArray(result?.data?.entries)&&result.recent.some((r:HourRow)=>r.requestId===job.id&&same(r))&&result.data.entries.some(same);
 }
-export function jobPayload(job:HourJob){return job.original?{action:'edit',...job.entry,operationId:job.operationId,originalDate:job.original.date,originalStart:job.original.start,originalEnd:job.original.end,originalCategory:job.original.category,originalRow:job.original.sourceRow?String(job.original.sourceRow):'',note:''}:{action:'entry',...job.entry,note:''}}
+export function jobPayload(job:HourJob){const {date,start,end,category,requestId}=job.entry;const entry={date,start,end,category,requestId};return job.original?{...entry,action:'edit',operationId:job.operationId,originalDate:job.original.date,originalStart:job.original.start,originalEnd:job.original.end,originalCategory:job.original.category,originalRow:job.original.sourceRow?String(job.original.sourceRow):'',note:''}:{...entry,action:'entry',note:''}}
 export async function requestJSON(url:string,init:RequestInit={},timeout=20000):Promise<any>{
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
  try{const response=await fetch(url,{...init,signal:controller.signal});const text=await response.text();let result;try{result=JSON.parse(text)}catch{throw Error('Сервер вернул неверный ответ. Сохранение не подтверждено.')}
