@@ -12,7 +12,7 @@ export default function Preferences({data,save,busy}:{
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
 }) {
- const [section,setSection]=useState<'budget'|'appearance'|'data'>('budget');
+ const [section,setSection]=useState<'budget'|'appearance'|'data'>(location.hash==='#settings-budget'?'budget':'appearance');
  useEffect(()=>{
   const openBudget=()=>{if(location.hash==='#settings-budget')setSection('budget')};
   window.addEventListener('hashchange',openBudget);
@@ -63,8 +63,9 @@ export default function Preferences({data,save,busy}:{
     <BudgetLimits data={data} save={save} busy={busy}/>
    </div>
   </div>
-  <div id="preferences-appearance" hidden={section!=='appearance'}>
+  <div id="preferences-appearance" className="figma-settings-grid" hidden={section!=='appearance'}>
    <AppearanceEditor/>
+   <section className="panel figma-settings-links"><h2>Учёт и данные</h2><button type="button" onClick={()=>setSection('budget')}>Период зарплаты и лимит <span>›</span></button><button type="button" onClick={()=>{setSection('budget');requestAnimationFrame(()=>document.querySelector('.settings-budget')?.scrollIntoView({block:'start'}))}}>Категории расходов <span>›</span></button><button type="button" onClick={()=>setSection('data')}>Устройства и синхронизация <span>›</span></button></section>
   </div>
   <div id="preferences-data" hidden={section!=='data'}>
    <section className="panel settings-data">
@@ -98,7 +99,7 @@ export default function Preferences({data,save,busy}:{
       setConnection('');
       try{
        await requestJSON('./hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})},30000);
-       setConnection('Источник подключён. Обнови раздел «Время».');
+       setConnection('Источник подключён. Обнови раздел «Часы».');
       }catch(error){setConnection((error as Error).message)}
       finally{setConnecting(false)}
      }}>

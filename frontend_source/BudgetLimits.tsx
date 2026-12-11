@@ -97,7 +97,7 @@ function LimitEditor({data,save,busy,month}:SettingsProps&{month:string}) {
   } catch(error){setNotice((error as Error).message);}
  }}>
   <fieldset disabled={busy}>
-   <p className="hint">Лимит 0 означает «без лимита». Переименование обновит расходы за выбранный месяц.</p>
+   <p className="hint">Категории нужны для учёта и статистики. Переименование обновит расходы за выбранный месяц.</p>
    <div className="limit-table">
     {active.map(row=>{
      const hasExpenses=!!row.original&&used.has(categoryKey(row.original));

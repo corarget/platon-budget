@@ -14,3 +14,5 @@ private-access.generated.mjs
 OPEN_SITE.html
 cloudflare-pages-budget/src/logo-data.generated.mjs
 cloudflare-pages-budget/src/sw-data.generated.mjs
+
+cloudflare-pages-budget/site/

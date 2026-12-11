@@ -1,0 +1,99 @@
+/* Figma page 02 — responsive layout, using existing data components. */
+.fresh-app{--figma-accent:var(--accent,#dbf675);--figma-hero:#244e3f;--figma-hero-end:#152c25;--figma-hero-text:#f8fcef;--figma-soft:#bbd1b6;min-height:100dvh}
+.fresh-app .page-heading{border:0;align-items:center;margin-bottom:16px;padding:0;gap:12px}
+.fresh-app .page-heading h1{font-size:clamp(42px,5.4vw,66px);letter-spacing:-.05em;line-height:1.15}
+.fresh-app .figma-add{background:var(--figma-accent);color:var(--accent-contrast,#152620);border:0;border-radius:24px;min-height:44px;padding:0 24px;white-space:nowrap}
+.fresh-app .page-heading .sync-status{font-size:11px;min-width:0}
+.fresh-app .entry-layout{grid-template-areas:"quick quick" "records overview";grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.figma-hero{grid-area:quick;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px;padding:32px;border-radius:28px;background:linear-gradient(122deg,var(--figma-hero),var(--figma-hero-end));color:var(--figma-hero-text);min-height:300px}
+.figma-hero h2{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--figma-soft);margin:0 0 12px}
+.figma-hero strong{display:block;font-size:clamp(36px,5.4vw,76px);letter-spacing:-.055em;line-height:1.05;font-weight:700;overflow-wrap:anywhere}
+.figma-hero strong small{font-size:.4em;letter-spacing:0}
+.figma-hero p{color:var(--figma-soft);font-size:14px;margin:12px 0}
+.figma-session{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #719681;border-radius:24px;background:#244e3f;color:#f8fcef;text-decoration:none}
+.figma-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.figma-bars button{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:transparent;color:var(--figma-soft);padding:0;min-width:0}
+.figma-bar-track{height:128px;width:100%;display:flex;align-items:flex-end}
+.figma-bar-track>span{display:block;width:100%;background:#719681;border-radius:8px 8px 0 0}
+.figma-bars small{font-size:10px}
+.figma-hero .expense-week{background:transparent;border:0;box-shadow:none;padding:0;color:var(--figma-hero-text)}
+.figma-hero .expense-week *{--ink:#f8fcef;--muted:#bbd1b6}
+.fresh-app .figma-entry:not([hidden]){position:fixed;inset:16px 16px 16px auto;width:min(440px,calc(100vw - 32px));margin:0;max-width:100%;max-height:calc(100dvh - 32px);z-index:1200;overflow:auto;box-shadow:0 16px 56px rgb(0 0 0 / .2);border-radius:24px;padding:24px;overscroll-behavior:contain}
+.fresh-app .figma-entry[hidden]{display:none!important}
+.figma-close{float:right;min-height:44px;min-width:44px;font-size:24px}
+.fresh-app .app-rail nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:901px){
+ .fresh-app .app-rail{position:relative;inset:auto;width:auto;max-width:1240px;height:auto;margin:0 auto;padding:24px 36px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;background:none;border:0;box-shadow:none}
+ .fresh-app .app-rail nav{display:grid;width:auto;gap:4px;padding:4px;border-radius:32px;background:var(--panel);backdrop-filter:blur(var(--panel-blur,8px))}
+ .fresh-app .app-rail nav a{justify-content:center;min-width:104px;border-radius:24px}
+ .fresh-app>main{width:100%;max-width:1240px;margin:0 auto;padding:0 36px 40px}
+}
+@media(max-width:900px){
+ .fresh-app .entry-layout{grid-template-areas:"quick" "records" "overview";grid-template-columns:minmax(0,1fr)}
+ .figma-hero{grid-template-columns:minmax(0,1fr);gap:16px;padding:20px;min-height:0;border-radius:24px}
+ .figma-hero strong{font-size:44px}
+ .figma-bar-track{height:80px}
+}
+@media(max-width:650px){
+ .fresh-app .page-heading{flex-wrap:wrap}
+ .fresh-app .page-heading .sync-status{flex-basis:100%;text-align:left}
+ .fresh-app .figma-entry:not([hidden]){inset:auto 0 0;width:100%;max-height:85dvh;border-radius:24px 24px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.fresh-app *, .fresh-app *::before,.fresh-app *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.figma-quick-dates{display:flex;gap:8px;margin:8px 0}.figma-quick-dates button{flex:1;min-height:44px;border-radius:24px}.figma-quick-dates button.selected{background:var(--figma-accent);color:var(--accent-contrast);border-color:transparent}.fresh-app .wordmark__label{font-size:11px;font-weight:700;letter-spacing:.08em}.fresh-app .wordmark{min-width:0}
+
+/* Use existing appearance tokens and preserve mobile safe areas. */
+.fresh-app{--font-display:"Inter",system-ui,sans-serif}
+.fresh-app .app-rail nav a.active{background:var(--figma-accent);color:var(--accent-contrast)}
+.fresh-app .app-rail nav a.active svg{color:inherit}
+.fresh-app .app-rail nav a svg{display:none}
+.fresh-app .app-rail nav a{font-size:14px;min-height:44px}
+.fresh-app .app-rail{backdrop-filter:blur(var(--panel-blur,8px))}
+.fresh-app .figma-entry:not([hidden]){background:var(--panel);backdrop-filter:blur(var(--panel-blur,8px));overscroll-behavior:contain}
+.fresh-app #hour-form .hour-form fieldset,.fresh-app #expense-form form fieldset{display:flex;flex-direction:column;gap:12px}
+.fresh-app #expense-form .amount-field,.fresh-app .figma-duration{font-size:clamp(28px,6vw,42px);height:auto;min-height:64px;font-weight:600}
+.fresh-app .figma-entry label{min-width:0}
+.fresh-app .figma-entry .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fresh-app .figma-entry .primary{min-height:48px}
+.fresh-app .figma-week{min-width:0}
+.fresh-app .time-overview,.fresh-app .money-overview{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.fresh-app .today-records{background:transparent;box-shadow:none;border:0}
+.fresh-app .time-overview .hours-month-card,.fresh-app .figma-settings-links{background:var(--surface);color:var(--ink);border-radius:24px}
+.fresh-app .figma-settings-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.fresh-app .figma-settings-grid[hidden]{display:none}
+.figma-settings-links h2,.figma-appearance h2{font-size:24px}
+.figma-settings-links button{width:100%;display:flex;justify-content:space-between;text-align:left;gap:12px;min-height:48px;padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink)}
+.figma-settings-control{display:flex;flex-direction:column;gap:8px;margin:24px 0}
+.figma-settings-control>b{font-size:13px;font-weight:600;color:var(--muted)}
+.figma-pills{display:flex;flex-wrap:wrap;gap:8px}
+.figma-pills button{border:0;min-height:44px;padding:0 16px;border-radius:24px;background:var(--surface);color:var(--ink)}
+.figma-pills button.selected{background:var(--figma-accent);color:var(--accent-contrast)}
+.figma-swatches{display:flex;gap:12px}
+.figma-swatches button{width:44px;min-width:44px;height:44px;border-radius:50%;border:2px solid transparent}
+.figma-swatches button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:3px}
+.figma-appearance-preview{display:flex;justify-content:space-between;align-items:center;padding:12px;margin:24px 0;gap:8px}
+.figma-appearance-preview span{padding:8px 12px;border-radius:24px;font-size:12px}
+.figma-advanced{margin-top:16px}
+.fresh-app .figma-bars button[aria-current=true] .figma-bar-track>span{background:var(--figma-accent)}
+@media(min-width:651px) and (max-width:900px){
+ .fresh-app .app-rail{position:relative;inset:auto;width:auto;height:auto;max-width:1240px;margin:0 auto;padding:24px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;background:none;border:0;box-shadow:none}
+ .fresh-app .app-rail nav{display:grid;width:auto;gap:4px;padding:4px;border-radius:32px;background:var(--panel);backdrop-filter:blur(var(--panel-blur,8px))}
+ .fresh-app .app-rail nav a{justify-content:center;min-width:100px;border-radius:24px}
+ .fresh-app>main{width:100%;max-width:1240px;margin:0 auto;padding:0 24px 40px}
+}
+@media(max-width:650px){
+ .fresh-app>main{padding:20px 20px calc(88px + env(safe-area-inset-bottom))}
+ .fresh-app>main::before{content:"ДЕНЬ / ЗА ДНЁМ";font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted);display:block;margin-bottom:16px}
+ .fresh-app .figma-settings-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+ .fresh-app .app-rail{border-radius:32px;inset:auto 16px max(12px,env(safe-area-inset-bottom)) 16px;height:64px}
+ .fresh-app .app-rail nav a{font-size:13px;border-radius:24px}
+ .fresh-app .figma-entry:not([hidden]){width:100%;max-height:85dvh}
+ .fresh-app .page-heading h1{font-size:42px}
+ .fresh-app .page-heading .sync-status{font-size:11px}
+ .fresh-app .figma-hero strong{font-size:clamp(32px,10.6vw,44px)}
+}
+
+.fresh-app .local-nav[hidden]{display:none!important}.fresh-app .global-notice{z-index:1350}.fresh-app .figma-entry .hint{overflow-wrap:anywhere}
+
+.fresh-app dialog.figma-entry::backdrop{background:rgb(0 0 0 / .24);backdrop-filter:blur(2px)}.fresh-app dialog.figma-entry:not([open]){display:none!important}.fresh-app dialog.figma-entry{color:var(--ink)}
