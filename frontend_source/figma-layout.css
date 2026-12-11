@@ -18,7 +18,7 @@
 .figma-bars small{font-size:10px}
 .figma-hero .expense-week{background:transparent;border:0;box-shadow:none;padding:0;color:var(--figma-hero-text)}
 .figma-hero .expense-week *{--ink:#f8fcef;--muted:#bbd1b6}
-.fresh-app .figma-entry:not([hidden]){position:fixed;inset:16px 16px 16px auto;width:min(440px,calc(100vw - 32px));z-index:1200;overflow:auto;box-shadow:0 0 0 100vmax rgb(0 0 0 / .24),0 16px 56px rgb(0 0 0 / .2);border-radius:24px;padding:24px;overscroll-behavior:contain}
+.fresh-app .figma-entry:not([hidden]){position:fixed;inset:16px 16px 16px auto;width:min(440px,calc(100vw - 32px));margin:0;max-width:100%;max-height:calc(100dvh - 32px);z-index:1200;overflow:auto;box-shadow:0 16px 56px rgb(0 0 0 / .2);border-radius:24px;padding:24px;overscroll-behavior:contain}
 .fresh-app .figma-entry[hidden]{display:none!important}
 .figma-close{float:right;min-height:44px;min-width:44px;font-size:24px}
 .fresh-app .app-rail nav{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -94,4 +94,6 @@
  .fresh-app .figma-hero strong{font-size:clamp(32px,10.6vw,44px)}
 }
 
-.fresh-app .local-nav[hidden]{display:none!important}.fresh-app .global-notice{z-index:1350}.fresh-app .figma-entry[role=dialog] .hint{overflow-wrap:anywhere}
+.fresh-app .local-nav[hidden]{display:none!important}.fresh-app .global-notice{z-index:1350}.fresh-app .figma-entry .hint{overflow-wrap:anywhere}
+
+.fresh-app dialog.figma-entry::backdrop{background:rgb(0 0 0 / .24);backdrop-filter:blur(2px)}.fresh-app dialog.figma-entry:not([open]){display:none!important}.fresh-app dialog.figma-entry{color:var(--ink)}
