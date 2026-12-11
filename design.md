@@ -1,6 +1,6 @@
 # День / за днём — Часы и деньги
 
-Status: design specification, not a deployed implementation.
+Status: implementation in PR #44; deployment requires successful checks.
 
 ## Source
 Figma ufUEn2GInqHko9LxcGXxYm, page 3:2 «02 · Часы и деньги». Page 01 is rejected.
@@ -22,3 +22,6 @@ System/light/dark, accent, glass intensity, preview, salary dates and overall li
 
 ## Release gate
 Use existing D1/Sheets contracts and outbox IDs; no production test writes, no destructive migrations. Verify historical counts and sums, duplicate prevention, retry with retained input, edit, reload, active session, mobile and desktop layout, reduced motion. Remove Apple Pay from active UI/API and shopping from navigation; retain historical tables. Audit legacy sources and generated assets before removal. Build and test in CI or an execution environment before merging. Deploy only the verified build to platon-budget-live with existing bindings, secrets and URL; retain rollback version.
+
+## Compatibility decisions
+The deployed Sheets contract represents work as an interval. Duration entry calculates the end from the chosen start (00:00 is explicitly labelled as a technical default, not a claim about actual working time). Sessions of 24 hours or more cannot fit that contract and must be split. Existing custom palettes are retained; selecting a new theme applies the new palette.

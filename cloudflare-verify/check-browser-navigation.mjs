@@ -171,7 +171,7 @@ try{
    await nav.getByRole('link',{name:'Деньги',exact:true}).click();
    await visible.getByRole('button',{name:'+ Расход',exact:true}).click();
    expenseDrawer=visible.getByRole('dialog',{name:'Новый расход'});
-   assert.equal(await expenseDrawer.getByRole('textbox',{name:'Сумма, BYN'}).inputValue(),'9');
+   assert.equal(await expenseDrawer.getByRole('textbox',{name:'Сумма, BYN'}).inputValue(),'9,00');
    await expenseDrawer.getByRole('button',{name:'Закрыть форму'}).click();
    assert.equal(await page.evaluate(()=>window.__navigationSentinel),'same-document');
    assert.equal(await page.locator('#boot-splash').count(),0);
