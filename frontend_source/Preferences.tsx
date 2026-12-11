@@ -12,7 +12,7 @@ export default function Preferences({data,save,busy}:{
  save:(next:Data)=>Promise<boolean>;
  busy:boolean;
 }) {
- const [section,setSection]=useState<'budget'|'appearance'|'data'>('budget');
+ const [section,setSection]=useState<'budget'|'appearance'|'data'>(location.hash==='#settings-budget'?'budget':'appearance');
  useEffect(()=>{
   const openBudget=()=>{if(location.hash==='#settings-budget')setSection('budget')};
   window.addEventListener('hashchange',openBudget);
