@@ -201,7 +201,14 @@ try{
    const endM=(Number(session.start.slice(0,2))*60+Number(session.start.slice(-2))+1)%1440;
    const endTime=String(Math.floor(endM/60)).padStart(2,'0')+':'+String(endM%60).padStart(2,'0');
    await hourDrawer.getByRole('textbox',{name:'Конец работы'}).fill(endTime);
+   const sessionWrite=page.waitForResponse(response=>response.url().includes('/hours.ashx')&&response.request().method()==='POST'&&response.request().postDataJSON().action==='edit');
    await hourDrawer.getByRole('button',{name:'Завершить запись',exact:true}).click();
+   const sessionResponse=await sessionWrite;
+   assert.equal(sessionResponse.status(),200);
+   const sessionPayload=sessionResponse.request().postDataJSON();
+   assert.equal(sessionPayload.requestId,session.requestId,'Session completion must edit the same request ID');
+   assert.equal(sessionPayload.end,endTime,'Session completion must send the chosen end time');
+   assert.equal((await sessionResponse.json()).saved,true);
    await hourDrawer.waitFor({state:'hidden'});
    await visible.getByRole('button',{name:'Начать сессию',exact:true}).waitFor();
    assert.equal(hourRows.filter(row=>row.requestId===session.requestId).length,1);
