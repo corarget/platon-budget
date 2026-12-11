@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import {setPreference} from './domain';
-import {type Appearance,DEFAULT,APPEARANCE_KEY,THEMES,BACKGROUNDS,rgba,luminance,backgroundCss,readAppearance,applyAppearance,markAppearanceEdited,markAppearanceSaved,compactAppearance,postAppearance,syncAppearanceOnStartup} from './appearance-core';
+import {type Appearance,DEFAULT,APPEARANCE_KEY,THEMES,BACKGROUNDS,rgba,luminance,backgroundCss,readAppearance,resolveAppearance,normalizeAppearance,applyAppearance,markAppearanceEdited,markAppearanceSaved,compactAppearance,postAppearance,syncAppearanceOnStartup} from './appearance-core';
 
 function Range({label,value,min=0,max=100,unit='%',onChange}:{label:string,value:number,min?:number,max?:number,unit?:string,onChange:(v:number)=>void}){
  return <label className="appearance-range"><span>{label}<b>{value}{unit}</b></span><input type="range" min={min} max={max} value={value} onChange={e=>onChange(Number(e.target.value))}/></label>
@@ -28,7 +28,7 @@ export default function AppearanceEditor(){
   const newer=incomingRevision>revision.current;
   revision.current=incomingRevision;
   if(result.appearance){
-   const remote={...DEFAULT,...result.appearance};
+   const remote=normalizeAppearance(result.appearance);
    if(pending.current){
     lastSaved.current=JSON.stringify(remote);
     await saveRemote(valueRef.current);
@@ -82,7 +82,7 @@ export default function AppearanceEditor(){
   return()=>window.clearTimeout(timer);
  },[value]);
  const updateValue=(next:Appearance|((current:Appearance)=>Appearance))=>{markAppearanceEdited();pending.current=true;setValue(next)};
- const change=(key:keyof Appearance,next:Appearance[keyof Appearance])=>updateValue(oldValue=>({...oldValue,[key]:next}));
+ const change=(key:keyof Appearance,next:Appearance[keyof Appearance])=>updateValue(oldValue=>({...oldValue,...(['canvasColor','panelColor','surfaceColor','inputColor','borderColor','textColor','mutedColor'].includes(key)?{mode:'custom' as const}:{}),[key]:next}));
  async function upload(file?:File){
   if(!file)return;
   if(!file.type.startsWith('image/'))return;
@@ -110,14 +110,18 @@ export default function AppearanceEditor(){
  }
  const activeTheme=THEMES.find(theme=>Object.entries(theme.value).every(([key,v])=>value[key as keyof Appearance]===v))?.id;
  const activeBackground=BACKGROUNDS.find(background=>value.backgroundImage===background.css)?.id;
- const previewStyle={backgroundColor:value.canvasColor,backgroundImage:backgroundCss(value.backgroundImage),backgroundSize:'cover',color:value.textColor,borderRadius:value.radius} as CSSProperties;
- return <section className="panel appearance-editor">
-  <header className="appearance-heading">
-   <div><h2>Оформление</h2><p className="hint">Изменения применяются сразу и синхронизируются между ПК и телефоном.</p><small className="appearance-sync-status" role="status">{syncStatus}</small></div>
+ const effective=resolveAppearance(value);
+ const previewStyle={backgroundColor:effective.canvasColor,backgroundImage:backgroundCss(value.backgroundImage),backgroundSize:'cover',color:effective.textColor,borderRadius:value.radius} as CSSProperties;
+ return <section className="panel appearance-editor figma-appearance">
+  <header className="appearance-heading"><div><h2>Оформление</h2><small className="appearance-sync-status" role="status">{syncStatus}</small></div></header>
+  <div className="figma-settings-control"><b>Тема</b><div className="figma-pills" role="group" aria-label="Тема">{([['system','Системная'],['light','Светлая'],['dark','Тёмная']] as const).map(([id,label])=><button type="button" className={value.mode===id?'selected':''} aria-pressed={value.mode===id} key={id} onClick={()=>updateValue({...value,mode:id,backgroundImage:''})}>{label}</button>)}</div></div>
+  <div className="figma-settings-control"><b>Акцент</b><div className="figma-swatches" role="group" aria-label="Акцент">{['#dbf675','#719681','#244e3f','#152c25'].map((color,index)=><button type="button" key={color} aria-label={['Лайм','Шалфей','Хвойный','Глубокий зелёный'][index]} aria-pressed={value.accentColor===color} style={{background:color}} onClick={()=>change('accentColor',color)}/>)}</div></div>
+  <Range label="Эффект стекла" value={value.blur} min={0} max={24} unit=" px" onChange={v=>change('blur',v)}/>
+  <div className="figma-appearance-preview" style={previewStyle}><small>Предпросмотр оформления</small><span style={{background:value.accentColor,color:luminance(value.accentColor)>.18?'#152620':'#f8fcef'}}>Сохранить</span></div>
+  <details className="figma-advanced"><summary>Дополнительное оформление</summary>
    <button type="button" className="secondary mini" onClick={()=>updateValue({...DEFAULT})}>Сбросить</button>
-  </header>
   <div className="appearance-section-title"><div><b>Тема</b><span>{THEMES.length} готовых цветовых схем</span></div></div>
-  <div className="appearance-theme-grid">{THEMES.map(theme=><button type="button" key={theme.id} className={activeTheme===theme.id?'appearance-theme selected':'appearance-theme'} style={{'--theme-panel':theme.value.panelColor,'--theme-ink':theme.value.textColor,'--theme-border':theme.value.borderColor,'--theme-muted':theme.value.mutedColor} as CSSProperties} aria-pressed={activeTheme===theme.id} onClick={()=>updateValue({...value,...theme.value})}><span className="appearance-theme-swatches">{[theme.value.canvasColor,theme.value.panelColor,theme.value.accentColor,theme.value.textColor].map((color,i)=><i key={i} style={{background:color}}/>)}</span><b>{theme.name}</b><small>{theme.description}</small></button>)}</div>
+  <div className="appearance-theme-grid">{THEMES.map(theme=><button type="button" key={theme.id} className={activeTheme===theme.id?'appearance-theme selected':'appearance-theme'} style={{'--theme-panel':theme.value.panelColor,'--theme-ink':theme.value.textColor,'--theme-border':theme.value.borderColor,'--theme-muted':theme.value.mutedColor} as CSSProperties} aria-pressed={activeTheme===theme.id} onClick={()=>updateValue({...value,...theme.value,mode:'custom'})}><span className="appearance-theme-swatches">{[theme.value.canvasColor,theme.value.panelColor,theme.value.accentColor,theme.value.textColor].map((color,i)=><i key={i} style={{background:color}}/>)}</span><b>{theme.name}</b><small>{theme.description}</small></button>)}</div>
   <div className="appearance-section-title"><div><b>Фон</b><span>Готовые фоны и своё изображение</span></div></div>
   <div className="appearance-background-grid">{BACKGROUNDS.map(background=><button type="button" key={background.id} className={activeBackground===background.id?'appearance-background selected':'appearance-background'} aria-pressed={activeBackground===background.id} onClick={()=>change('backgroundImage',background.css)}><span style={{background:background.css||value.canvasColor}}/><b>{background.name}</b></button>)}</div>
   <div className="appearance-layout">
@@ -132,7 +136,7 @@ export default function AppearanceEditor(){
     </details>
     <div className="appearance-group"><h3>Свой фон</h3><label className="appearance-text">Ссылка на изображение<input type="url" value={value.backgroundImage.startsWith('data:')||value.backgroundImage.startsWith('linear-gradient')?'':value.backgroundImage} placeholder="https://…" onChange={e=>change('backgroundImage',e.target.value)}/></label><div className="appearance-upload-row"><label className="secondary appearance-upload">Загрузить изображение<input type="file" accept="image/*" onChange={e=>upload(e.target.files?.[0])}/></label><button type="button" className="quiet" onClick={()=>change('backgroundImage','')}>Убрать фон</button></div></div>
    </div>
-   <aside className="appearance-preview-wrap"><div className="appearance-preview-heading"><h3>Предпросмотр</h3><span>Обновляется сразу</span></div><div className="appearance-preview" style={previewStyle}><div className="appearance-preview-nav"><span className="appearance-preview-mark">p<span>.</span></span><b>platon.</b><span>Часы · Деньги · Настройки</span></div><div className="appearance-preview-card" style={{background:rgba(value.panelColor,value.panelOpacity/100),borderColor:rgba(value.borderColor,value.borderOpacity/100),borderRadius:value.radius,color:value.textColor}}><small style={{color:value.mutedColor}}>Сводка</small><strong>Рабочее время</strong><div className="appearance-preview-track"><i style={{background:value.accentColor,width:'68%'}}/></div><span className="appearance-preview-action" style={{background:value.accentColor,color:luminance(value.accentColor)>.18?'#20231f':'#f2f1eb',borderRadius:value.controlRadius}}>Сохранить</span></div><div className="appearance-preview-card secondary-preview" style={{background:rgba(value.surfaceColor,value.surfaceOpacity/100),borderColor:rgba(value.borderColor,value.borderOpacity/100),borderRadius:value.radius,color:value.textColor}}><small style={{color:value.mutedColor}}>Расходы</small><strong>— BYN</strong></div></div><p className="hint">Настройки применяются одинаково к разделам приложения и списку покупок.</p></aside>
+   <aside className="appearance-preview-wrap"><div className="appearance-preview-heading"><h3>Предпросмотр</h3><span>Обновляется сразу</span></div><div className="appearance-preview" style={previewStyle}><div className="appearance-preview-nav"><span className="appearance-preview-mark">p<span>.</span></span><b>platon.</b><span>Часы · Деньги · Настройки</span></div><div className="appearance-preview-card" style={{background:rgba(value.panelColor,value.panelOpacity/100),borderColor:rgba(value.borderColor,value.borderOpacity/100),borderRadius:value.radius,color:value.textColor}}><small style={{color:value.mutedColor}}>Сводка</small><strong>Рабочее время</strong><div className="appearance-preview-track"><i style={{background:value.accentColor,width:'68%'}}/></div><span className="appearance-preview-action" style={{background:value.accentColor,color:luminance(value.accentColor)>.18?'#20231f':'#f2f1eb',borderRadius:value.controlRadius}}>Сохранить</span></div><div className="appearance-preview-card secondary-preview" style={{background:rgba(value.surfaceColor,value.surfaceOpacity/100),borderColor:rgba(value.borderColor,value.borderOpacity/100),borderRadius:value.radius,color:value.textColor}}><small style={{color:value.mutedColor}}>Расходы</small><strong>— BYN</strong></div></div><p className="hint">Настройки применяются ко всем разделам приложения.</p></aside>
   </div>
- </section>;
+ </details></section>;
 }
