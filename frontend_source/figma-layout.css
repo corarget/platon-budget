@@ -1,0 +1,42 @@
+/* Figma page 02 — responsive layout, using existing data components. */
+.fresh-app{--figma-accent:#dbf675;--figma-hero:#244e3f;--figma-hero-end:#152c25;--figma-hero-text:#f8fcef;--figma-soft:#bbd1b6;min-height:100dvh}
+.fresh-app .page-heading{border:0;align-items:center;margin-bottom:16px;padding:0;gap:12px}
+.fresh-app .page-heading h1{font-size:clamp(42px,5.4vw,66px);letter-spacing:-.05em;line-height:1.15}
+.fresh-app .figma-add{background:var(--figma-accent);color:#152620;border:0;border-radius:24px;min-height:44px;padding:0 24px;white-space:nowrap}
+.fresh-app .page-heading .sync-status{font-size:11px;min-width:0}
+.fresh-app .entry-layout{grid-template-areas:"quick quick" "records overview";grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.figma-hero{grid-area:quick;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px;padding:32px;border-radius:28px;background:linear-gradient(122deg,var(--figma-hero),var(--figma-hero-end));color:var(--figma-hero-text);min-height:300px}
+.figma-hero h2{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--figma-soft);margin:0 0 12px}
+.figma-hero strong{display:block;font-size:clamp(36px,5.4vw,76px);letter-spacing:-.055em;line-height:1.05;font-weight:700;overflow-wrap:anywhere}
+.figma-hero strong small{font-size:.4em;letter-spacing:0}
+.figma-hero p{color:var(--figma-soft);font-size:14px;margin:12px 0}
+.figma-session{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #719681;border-radius:24px;background:#244e3f;color:#f8fcef;text-decoration:none}
+.figma-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.figma-bars button{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:transparent;color:var(--figma-soft);padding:0;min-width:0}
+.figma-bar-track{height:128px;width:100%;display:flex;align-items:flex-end}
+.figma-bar-track>span{display:block;width:100%;background:#719681;border-radius:8px 8px 0 0}
+.figma-bars small{font-size:10px}
+.figma-hero .expense-week{background:transparent;border:0;box-shadow:none;padding:0;color:var(--figma-hero-text)}
+.figma-hero .expense-week *{--ink:#f8fcef;--muted:#bbd1b6}
+.fresh-app .figma-entry:not([hidden]){position:fixed;inset:16px 16px 16px auto;width:min(440px,calc(100vw - 32px));z-index:100;overflow:auto;box-shadow:0 0 0 100vmax rgb(0 0 0 / .24),0 16px 56px rgb(0 0 0 / .2);border-radius:24px;padding:24px;overscroll-behavior:contain}
+.fresh-app .figma-entry[hidden]{display:none!important}
+.figma-close{float:right;min-height:44px;min-width:44px;font-size:24px}
+.fresh-app .app-rail nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:901px){
+ .fresh-app .app-rail{position:relative;inset:auto;width:auto;max-width:1240px;height:auto;margin:0 auto;padding:24px 36px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;background:none;border:0;box-shadow:none}
+ .fresh-app .app-rail nav{display:grid;width:auto;gap:4px;padding:4px;border-radius:32px;background:var(--panel);backdrop-filter:blur(16px)}
+ .fresh-app .app-rail nav a{justify-content:center;min-width:104px;border-radius:24px}
+ .fresh-app>main{width:100%;max-width:1240px;margin:0 auto;padding:0 36px 40px}
+}
+@media(max-width:900px){
+ .fresh-app .entry-layout{grid-template-areas:"quick" "records" "overview";grid-template-columns:minmax(0,1fr)}
+ .figma-hero{grid-template-columns:minmax(0,1fr);gap:16px;padding:20px;min-height:0;border-radius:24px}
+ .figma-hero strong{font-size:44px}
+ .figma-bar-track{height:80px}
+}
+@media(max-width:650px){
+ .fresh-app .page-heading{flex-wrap:wrap}
+ .fresh-app .page-heading .sync-status{flex-basis:100%;text-align:left}
+ .fresh-app .figma-entry:not([hidden]){inset:auto 0 0;width:100%;max-height:85dvh;border-radius:24px 24px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.fresh-app *, .fresh-app *::before,.fresh-app *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
