@@ -1,5 +1,5 @@
 export function parseDuration(raw:string):number|null{
- const value=raw.trim(),match=/^(\d{1,2})(?::([0-5]\d))?$/.exec(value);
+ const value=raw.trim(),normalized=/^\d{3,4}$/.test(value)?value.slice(0,-2)+':'+value.slice(-2):value,match=/^(\d{1,2})(?::([0-5]\d))?$/.exec(normalized);
  if(!match)return null;
  const minutes=Number(match[1])*60+Number(match[2]||0);
  return minutes>0&&minutes<1440?minutes:null;
