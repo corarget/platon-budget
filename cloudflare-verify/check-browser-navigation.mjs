@@ -19,7 +19,7 @@ const url='http://127.0.0.1:'+server.address().port;
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk'}).format(new Date()),month=date.slice(0,7);
 let budgetRevision=1,budgetSalary=1000,budgetCash=null,budgetCategories=[{name:'Продукты',limit:200}],periodLimit=null;
 const budgetResponse=()=>({revision:budgetRevision,data:{months:{[month]:{salary:budgetSalary,categories:budgetCategories}},transactions:[],periodLimit,...(budgetCash?{cash:budgetCash}:{})}});
-const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:0,activeDays:0,sessions:0,categories:[],days:[]}],entries:[],taskTypes:[],writeEnabled:true,startEntryEnabled:true},recent:[]};
+const hours={connected:true,data:{schemaVersion:1,months:[{key:month,minutes:60,activeDays:1,sessions:1,categories:[],days:[{day:Number(date.slice(-2)),minutes:60,categories:[]}]}],entries:[],taskTypes:[],writeEnabled:true,startEntryEnabled:true},recent:[]};
 const initialItems=Array.from({length:24},(_,i)=>({id:'test-'+i,name:'Продукт '+i,qty:1000,unit:'pack',checked:false,quote:{source:'manual',basis:'pack',priceCents:100}}));
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 try{
@@ -222,11 +222,15 @@ try{
    await categoryPanel.getByRole('textbox',{name:'Название категории Транспорт'}).waitFor();
 
    assert.equal(await nav.getByRole('link',{name:'Прогресс',exact:true}).count(),0,'Life Reset must not have a navigation item');
-   assert.equal(await nav.locator('a').count(),4,'The mobile and desktop rail should expose four destinations');
+   assert.equal(await nav.locator('a').count(),3,'The classic rail should expose only Time, Money and Settings');
    await nav.getByRole('link',{name:'Время',exact:true}).click();
    assert.equal(await visible.getByRole('button',{name:'Отчёты',exact:true}).count(),0,'Reports must not have a dedicated hours tab');
    await visible.getByRole('button',{name:'Сегодня',exact:true}).click();
    await visible.locator('#hour-form form').waitFor();
+   const forecast=visible.locator('.hours-month-card .hours-forecast');
+   await forecast.getByRole('heading',{name:'Прогноз на конец месяца'}).waitFor();
+   await forecast.getByText(/^≈ /).waitFor();
+   assert.match(await forecast.locator('strong').innerText(),/^≈ .+ · .+€/,'Forecast shows both projected hours and euros');
    const reports=visible.getByRole('complementary',{name:'Сводка времени'}).getByRole('region',{name:'Отчёты Playfood'});
    await reports.waitFor();
    assert.ok(await reports.evaluate(node=>Boolean(document.querySelector('#hour-form').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING)),'Latest reports follow the hour entry');

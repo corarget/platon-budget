@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build && node finalize.mjs",
     "check": "tsc --noEmit",
-    "test": "node tests.mjs && node ui-audit-tests.mjs && node manual-edit-tests.mjs && node open-write-tests.mjs && node background-save-tests.mjs"
+    "test": "node tests.mjs && node ui-audit-tests.mjs && node manual-edit-tests.mjs && node open-write-tests.mjs && node background-save-tests.mjs && node --test hours-forecast.test.mjs"
   },
   "dependencies": {
     "lucide-react": "1.31.0",

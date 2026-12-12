@@ -12,6 +12,8 @@ import {newTransactionId} from './ids';import {normalizeTime} from './time';impo
 import {HourRow as Row,HourJob,restoreJobs,persistJobs,jobPayload,hourJobConfirmed,requestJSON} from './hour-outbox';
 import {sameStart,visibleHourRows} from './hour-records';
 import {notify} from './notifications';
+import {HOURLY_EUR,monthForecast} from './hours-forecast';
+const forecastCurrency = new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
 type Cat={name:string,minutes:number};type HM={key:string,minutes:number,activeDays:number,sessions:number,categories:Cat[],days:HoursDay[]};
 type HourDraft = Row & {endAutofilled?: boolean};
 function initialHourDraft(): HourDraft {
@@ -106,6 +108,8 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
 
  async function createType(){const name=newType.trim();if(!name||typeBusy)return;if(lock.current){setError('Сначала дождись отправки часов, затем добавь тип');return}if(types.some(t=>t.toLowerCase()===name.toLowerCase())){setError('Этот тип задачи уже существует.');return}setTypeBusy(true);setError('');try{const {result:r,response}=await requestJSON('/hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'addType',category:name})},30000);if(!r.saved)throw Error('Добавление типа не подтверждено');adopt(r,response);setNewType('');setAddingType(false);setNote('Тип добавлен в таблицу')}catch(e:any){setError(e.message)}finally{setTypeBusy(false)}}
  const months:HM[]=data?.months||[],current=months.find(m=>m.key===today().slice(0,7)),td=current?.days.find(d=>d.day===+today().slice(-2)),month=months.find(m=>m.key===selected),types=taskTypes(data),sourceRows:Row[]=Array.isArray(data?.entries)?data.entries:recent, all=visibleHourRows(sourceRows),rows=all.filter(r=>r.date.startsWith(selected)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)),category=draft.category;
+ const asOf=today();
+ const forecast=monthForecast(current?.days.reduce((sum,d)=>sum+(d.day<=Number(asOf.slice(-2))?d.minutes:0),0)||0,asOf);
  function change(key:string,value:string) {
   const suggestEnd = key==='start' && !editing;
   const start = suggestEnd && value.trim().length>=3 ? normalizeTime(value) : null;
@@ -230,10 +234,14 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
    <div className="panel-heading"><h2>За месяц</h2><span>{monthLabel(today().slice(0,7))}</span></div>
    <strong className="hours-month-number">{data?dur(current?.minutes||0):'—'}</strong>
    <dl className="hours-overview-totals">
-    <div><dt>Оценка заработка</dt><dd>{data?Math.round((current?.minutes||0)/60)*3+' €':'—'}</dd></div>
+    <div><dt>Оценка заработка</dt><dd>{data?Math.round((current?.minutes||0)/60)*HOURLY_EUR+' €':'—'}</dd></div>
     <div><dt>Рабочих дней</dt><dd>{data?current?.activeDays||0:'—'}</dd></div>
     <div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round((current?.minutes||0)/Math.max(current?.activeDays||0,1))):'—'}</dd></div>
    </dl>
+   <div className="hours-forecast">
+    <div><h3>Прогноз на конец месяца</h3><span>По среднему за календарный день</span></div>
+    <strong>{forecast?'≈ '+dur(forecast.minutes)+' · '+forecastCurrency.format(forecast.eur):'—'}</strong>
+   </div>
    <button type="button" className="stats-link" onClick={()=>{setSelected(today().slice(0,7));changeView('report')}}>Подробная статистика <ArrowUpRight size={18} aria-hidden="true"/></button>
   </section>
   {active&&<WorkReports/>}
@@ -262,7 +270,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
      <div><dt>Всего за месяц</dt><dd>{dur(month.minutes)}</dd></div>
      <div><dt>Рабочих дней</dt><dd>{month.activeDays}</dd></div>
      <div><dt>В среднем за рабочий день</dt><dd>{dur(Math.round(month.minutes/Math.max(1,month.activeDays)))}</dd></div>
-     <div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*3} €</dd></div>
+     <div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*HOURLY_EUR} €</dd></div>
     </dl>
    </section>
    <section className="panel hours-display">

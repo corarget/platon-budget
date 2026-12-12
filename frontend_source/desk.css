@@ -376,6 +376,19 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
+.hours-forecast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.hours-forecast h3 { margin: 0; font-size: 14px; }
+.hours-forecast span { color: var(--muted); font-size: 12px; }
+.hours-forecast strong { font-size: 15px; font-variant-numeric: tabular-nums; }
 .cash-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .cash-facts dd { margin: 0; font-size: 15px; }
 .hours-month-card .stats-link, .cash-period .stats-link {
