@@ -109,7 +109,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
  async function createType(){const name=newType.trim();if(!name||typeBusy)return;if(lock.current){setError('Сначала дождись отправки часов, затем добавь тип');return}if(types.some(t=>t.toLowerCase()===name.toLowerCase())){setError('Этот тип задачи уже существует.');return}setTypeBusy(true);setError('');try{const {result:r,response}=await requestJSON('/hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'addType',category:name})},30000);if(!r.saved)throw Error('Добавление типа не подтверждено');adopt(r,response);setNewType('');setAddingType(false);setNote('Тип добавлен в таблицу')}catch(e:any){setError(e.message)}finally{setTypeBusy(false)}}
  const months:HM[]=data?.months||[],current=months.find(m=>m.key===today().slice(0,7)),td=current?.days.find(d=>d.day===+today().slice(-2)),month=months.find(m=>m.key===selected),types=taskTypes(data),sourceRows:Row[]=Array.isArray(data?.entries)?data.entries:recent, all=visibleHourRows(sourceRows),rows=all.filter(r=>r.date.startsWith(selected)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)),category=draft.category;
  const asOf=today();
- const forecast=monthForecast(current?.days.reduce((sum,d)=>sum+(d.day<=Number(asOf.slice(-2))?d.minutes:0),0)||0,asOf);
+ const forecast=monthForecast(current?.days||[],asOf);
  function change(key:string,value:string) {
   const suggestEnd = key==='start' && !editing;
   const start = suggestEnd && value.trim().length>=3 ? normalizeTime(value) : null;
@@ -238,10 +238,18 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
     <div><dt>Рабочих дней</dt><dd>{data?current?.activeDays||0:'—'}</dd></div>
     <div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round((current?.minutes||0)/Math.max(current?.activeDays||0,1))):'—'}</dd></div>
    </dl>
-   <div className="hours-forecast">
-    <div><h3>Прогноз на конец месяца</h3><span>По среднему за календарный день</span></div>
-    <strong>{forecast?'≈ '+dur(forecast.minutes)+' · '+forecastCurrency.format(forecast.eur):'—'}</strong>
-   </div>
+   <section className="hours-forecast" aria-labelledby="hours-forecast-title">
+    <h3 id="hours-forecast-title">Прогноз на конец месяца</h3>
+    <div className="hours-forecast-values">
+     <div><span>Часы</span><strong>{forecast?'≈ '+dur(forecast.minutes):'—'}</strong></div>
+     <div><span>Заработок</span><strong>{forecast?'≈ '+forecastCurrency.format(forecast.eur):'—'}</strong></div>
+    </div>
+    <p>Будни и выходные считаются отдельно.</p>
+    {forecast&&forecast.categories.some(entry=>entry.name!=='Без типа')&&<details className="hours-forecast-breakdown">
+     <summary>По типам работы</summary>
+     <ul>{forecast.categories.map(entry=><li key={entry.name}><span>{entry.name}</span><b>{dur(entry.minutes)}</b></li>)}</ul>
+    </details>}
+   </section>
    <button type="button" className="stats-link" onClick={()=>{setSelected(today().slice(0,7));changeView('report')}}>Подробная статистика <ArrowUpRight size={18} aria-hidden="true"/></button>
   </section>
   {active&&<WorkReports/>}

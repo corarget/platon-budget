@@ -377,18 +377,21 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
   font-variant-numeric: tabular-nums;
 }
 .hours-forecast {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 12px;
-  margin-top: 12px;
+  margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.hours-forecast h3 { margin: 0; font-size: 14px; }
-.hours-forecast span { color: var(--muted); font-size: 12px; }
-.hours-forecast strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.hours-forecast h3 { margin: 0 0 8px; font-size: 15px; }
+.hours-forecast-values { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.hours-forecast-values > div { min-width: 0; padding: 10px 11px; border-radius: 12px; border: 1px solid var(--line); background: var(--accent-soft); }
+.hours-forecast-values span, .hours-forecast p { display: block; color: var(--muted); font-size: 12px; }
+.hours-forecast-values strong { display: block; margin-top: 3px; font-size: clamp(16px,2vw,22px); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hours-forecast p { margin: 8px 0 0; }
+.hours-forecast-breakdown { margin-top: 8px; font-size: 13px; }
+.hours-forecast-breakdown summary { cursor: pointer; }
+.hours-forecast-breakdown ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.hours-forecast-breakdown li { display: flex; justify-content: space-between; gap: 8px; padding-block: 4px; }
+.hours-forecast-breakdown li b { white-space: nowrap; }
 .cash-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .cash-facts dd { margin: 0; font-size: 15px; }
 .hours-month-card .stats-link, .cash-period .stats-link {

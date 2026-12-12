@@ -229,8 +229,11 @@ try{
    await visible.locator('#hour-form form').waitFor();
    const forecast=visible.locator('.hours-month-card .hours-forecast');
    await forecast.getByRole('heading',{name:'Прогноз на конец месяца'}).waitFor();
-   await forecast.getByText(/^≈ /).waitFor();
-   assert.match(await forecast.locator('strong').innerText(),/^≈ .+ · .+€/,'Forecast shows both projected hours and euros');
+   await forecast.getByText(/^≈ .+€/).waitFor();
+   const values=await forecast.locator('.hours-forecast-values strong').allTextContents();
+   assert.equal(values.length,2,'Forecast has two distinct tiles');
+   assert.match(values[0],/^≈ .+(ч|мин)/);
+   assert.match(values[1],/^≈ .+€/);
    const reports=visible.getByRole('complementary',{name:'Сводка времени'}).getByRole('region',{name:'Отчёты Playfood'});
    await reports.waitFor();
    assert.ok(await reports.evaluate(node=>Boolean(document.querySelector('#hour-form').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING)),'Latest reports follow the hour entry');
