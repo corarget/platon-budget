@@ -12,8 +12,7 @@ import {newTransactionId} from './ids';import {normalizeTime} from './time';impo
 import {HourRow as Row,HourJob,restoreJobs,persistJobs,jobPayload,hourJobConfirmed,requestJSON} from './hour-outbox';
 import {sameStart,visibleHourRows} from './hour-records';
 import {notify} from './notifications';
-import {HOURLY_EUR,monthForecast} from './hours-forecast';
-const earningsForMinutes=(minutes:number)=>Math.round(minutes*HOURLY_EUR/60*100)/100;
+import {earningsForMinutes,monthForecast} from './hours-forecast';
 const forecastCurrency = new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
 type Cat={name:string,minutes:number};type HM={key:string,minutes:number,activeDays:number,sessions:number,categories:Cat[],days:HoursDay[]};
 type HourDraft = Row & {endAutofilled?: boolean};
@@ -233,7 +232,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   <div className="panel quick-metric"><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>
   <div className="panel quick-metric"><h2>За неделю</h2><strong>{data?formatHourClock(minutesThisWeek(months,asOf)):'—'}</strong></div>
   <div className="panel quick-metric"><h2>За месяц</h2><strong>{data?formatHourClock(monthMinutes):'—'}</strong></div>
-  <div className="panel quick-metric"><h2>Заработано за месяц</h2><strong>{data?forecastCurrency.format(earningsForMinutes(monthMinutes)):'—'}</strong></div>
+  <div className="panel quick-metric"><h2>Доход за месяц</h2><strong>{data?forecastCurrency.format(earningsForMinutes(monthMinutes)):'—'}</strong></div>
  </section>
  <section className="hours-month-card">
    <section className="hours-forecast" aria-labelledby="hours-forecast-title">
