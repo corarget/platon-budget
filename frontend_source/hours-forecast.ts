@@ -1,5 +1,7 @@
 export const HOURLY_EUR = 3;
 
+export const earningsForMinutes=(minutes:number)=>Math.round(minutes*HOURLY_EUR/60*100)/100;
+
 type TimeBucket = {name:string; minutes:number};
 type ForecastDay = {day:number; minutes:number; categories?:TimeBucket[]};
 
