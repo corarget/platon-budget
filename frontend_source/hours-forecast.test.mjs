@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {monthForecast, HOURLY_EUR} from './hours-forecast.ts';
+import {monthForecast, HOURLY_EUR, earningsForMinutes} from './hours-forecast.ts';
 const d=(day,minutes,categories=[])=>({day,minutes,categories});
 
 test('counts weekdays and weekends separately, including zero days, and ignores future entries',()=>{
@@ -19,4 +19,10 @@ test('handles a month with no observed weekend yet and never applies another rat
  assert.equal(monthForecast([d(1,120)],'2026-06-01').minutes,3600);
  assert.deepEqual(monthForecast([d(31,91)],'2026-12-31'),{minutes:91,eur:4.55,categories:[{name:'Без типа',minutes:91}]});
  assert.equal(monthForecast([],'2026-12-12'),null);
+});
+
+test('accrued earnings use actual minutes, not rounded whole hours',()=>{
+ assert.equal(earningsForMinutes(91),4.55);
+ assert.equal(earningsForMinutes(30),1.5);
+ assert.equal(earningsForMinutes(0),0);
 });
