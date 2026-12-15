@@ -1,4 +1,14 @@
-import {Data,sum} from './domain';
+import {Data,calendarWeekStart,sum} from './domain';
+
+export function expenseSummary(data:Data,date:string){
+ const start=calendarWeekStart(date),month=date.slice(0,7);
+ const rows=data.transactions.filter(row=>row.date<=date);
+ return {
+  today:sum(rows.filter(row=>row.date===date)),
+  week:sum(rows.filter(row=>row.date>=start)),
+  month:sum(rows.filter(row=>row.date.startsWith(month))),
+ };
+}
 
 export function expenseWindow(data:Data,date:string){
  const shift=(offset:number)=>{
