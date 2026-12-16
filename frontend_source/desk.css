@@ -1306,3 +1306,75 @@ html { scrollbar-gutter: stable; }
  .home-statistics .summary-primary strong { font-size: clamp(26px,8vw,36px); }
  .hours-forecast-values > div:last-child strong { font-size: 25px; }
 }
+
+/* Money: the graph is a trend; balance and the limit are one salary-period story. */
+.finance-cycle { min-width: 0; display: grid; gap: 16px; }
+.finance-cycle-head h2 { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+.finance-cycle > .cash-period { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.finance-cycle .cash-period h2 { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.finance-cycle .cash-period > strong { font-size: 30px; letter-spacing: -.045em; }
+.finance-cycle .cash-period .stats-link { background: transparent; color: var(--ink); border-color: var(--line); }
+.finance-cycle .salary-limit-summary { border-top: 1px solid var(--line); padding-top: 12px; }
+.finance-cycle .salary-limit-summary h2 { font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.finance-cycle .salary-limit-summary .hint { margin-top: 0; }
+/* A phone is a compact entry tool, not a narrow desktop dashboard. */
+@media (max-width: 650px) {
+ .fresh-app > main:has(.entry-layout) { padding-top: 12px; }
+ .route-view:has(.entry-layout) .page-heading { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 0; align-items: baseline; }
+ .route-view:has(.entry-layout) .page-heading h1 { font-size: clamp(24px,6.6vw,29px); }
+ .route-view:has(.entry-layout) .local-nav { margin-bottom: 12px; width: 100%; }
+ .route-view:has(.entry-layout) .local-nav button { flex: 1; min-height: 36px; padding: 6px 4px; white-space: normal; }
+ .entry-layout #hour-form, .entry-layout #expense-form { padding: 16px; }
+ .entry-layout .workspace-form-head h2 { font-size: 18px; }
+ .entry-layout #hour-form .hour-form fieldset, .entry-layout #expense-form form fieldset { gap: 8px; }
+ .entry-layout #hour-form .date-field, .entry-layout #expense-form .date-field { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 12px; }
+ .entry-layout :is(#hour-form,#expense-form) .date-field .field-title { margin: 0; }
+ .entry-layout :is(#hour-form,#expense-form) .date-trigger { min-height: 44px; margin: 0; padding-inline: 8px; }
+ .entry-layout :is(#hour-form,#expense-form) .type-picker { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 8px; }
+ .entry-layout :is(#hour-form,#expense-form) .type-picker > .field-title { margin: 0; }
+ .entry-layout :is(#hour-form,#expense-form) .type-picker > .type-actions { grid-column: 2; grid-row: 1; margin: 0; justify-content: flex-end; }
+ .entry-layout :is(#hour-form,#expense-form) .type-picker > .chips { grid-column: 1/-1; grid-row: 2; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+ .entry-layout :is(#hour-form,#expense-form) .type-picker > .type-creation { grid-column: 1/-1; }
+ .entry-layout :is(#hour-form,#expense-form) .type-toggle { background: transparent; border-color: transparent; padding: 4px 0 4px 8px; min-height: 44px; font-size: 12px; color: var(--muted); }
+ .entry-layout :is(#hour-form,#expense-form) .chips button { font-size: 12px; padding: 6px 8px; min-height: 44px; line-height: 1.25; }
+ .entry-layout :is(#hour-form,#expense-form) .primary.wide { min-height: 44px; margin-top: 0; }
+ .entry-layout #hour-form .entry-preview { font-size: 12px; min-height: 16px; }
+ .entry-layout #hour-form .hint { font-size: 12px; line-height: 1.4; }
+ .entry-layout.time-workspace { grid-template-areas: "form" "insights" "records" "overview"; }
+ .time-workspace > .home-insights {
+  display: grid; grid-area: insights; grid-template-columns: minmax(0,1fr);
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 16px;
+  min-width: 0; gap: 14px;
+ }
+ .time-workspace > .home-insights > :is(.home-statistics,.hours-month-card) { grid-area: auto; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+ .time-workspace .home-statistics { grid-template-columns: minmax(0,1fr) minmax(0,.84fr); gap: 8px 12px; align-items: end; }
+ .time-workspace .home-statistics .home-summary-heading { grid-column: 1/-1; margin-bottom: 4px; }
+ .time-workspace .home-summary-main { grid-column: 1; grid-row: 2; }
+ .time-workspace .home-summary-periods { display: contents; }
+ .time-workspace .home-summary-periods > .quick-metric:last-child { grid-column: 2; grid-row: 2; flex-direction: column; align-items: flex-start; justify-content: end; border: 0; padding: 0; gap: 6px; }
+ .time-workspace .home-summary-periods > .quick-metric:last-child strong { font-size: clamp(16px,5vw,21px); text-align: left; }
+ .time-workspace .home-summary-periods > .quick-metric:not(:last-child) { grid-row: 3; flex-direction: column; align-items: flex-start; border: 0; padding: 8px 0 0; gap: 4px; }
+ .time-workspace .home-summary-periods > .quick-metric:not(:last-child) strong { font-size: 16px; text-align: left; }
+ .time-workspace .home-statistics .summary-primary strong { font-size: clamp(26px,8vw,33px); }
+ .time-workspace .hours-month-card { border-top: 1px solid var(--line) !important; padding-top: 12px !important; }
+ .time-workspace .hours-forecast .panel-heading { margin-bottom: 6px; }
+ .time-workspace .hours-forecast .panel-heading h2 { font-size: 15px; }
+ .time-workspace .hours-forecast-values { grid-template-columns: minmax(0,1fr) minmax(0,.84fr); gap: 12px; }
+ .time-workspace .hours-forecast-values > div { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; border: 0; }
+ .time-workspace .hours-forecast-values > div:first-child { grid-column: 2; grid-row: 1; }
+ .time-workspace .hours-forecast-values > div:last-child { grid-column: 1; grid-row: 1; }
+ .time-workspace .hours-forecast-values strong { text-align: left; font-size: clamp(16px,5vw,21px); }
+ .time-workspace .hours-forecast-values > div:last-child strong { font-size: clamp(23px,7vw,29px); }
+ .time-workspace .hours-forecast p { font-size: 11px; }
+ .time-workspace .hours-overview-totals { grid-template-columns: minmax(0,.65fr) minmax(0,1.35fr); gap: 12px; padding-top: 8px; }
+ .time-workspace .hours-overview-totals > div { flex-direction: column; align-items: flex-start; gap: 4px; }
+ .time-workspace .hours-overview-totals dd { font-size: 14px; text-align: left; }
+ .time-workspace .hours-month-card .stats-link { margin-top: 8px; }
+ .money-workspace .home-statistics { gap: 10px; }
+ .money-workspace .home-summary-periods { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding-top: 8px; }
+ .money-workspace .home-summary-periods .quick-metric { flex-direction: column; align-items: flex-start; justify-content: start; padding: 0; gap: 4px; border: 0; }
+ .money-workspace .home-summary-periods .quick-metric strong { text-align: left; font-size: 18px; }
+ .money-workspace .money-overview { gap: 12px; }
+ .finance-cycle { padding: 16px; }
+ .finance-cycle .cash-period > strong { font-size: 28px; }
+}
