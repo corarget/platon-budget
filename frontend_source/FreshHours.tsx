@@ -232,30 +232,30 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   <header className="home-summary-heading"><h2>Итоги месяца</h2><span>{monthLabel(asOf.slice(0,7))}</span></header>
   <div className="home-summary-main">
    <div className="quick-metric summary-primary"><h2>Доход за месяц</h2><strong>{data?forecastCurrency.format(earningsForMinutes(monthMinutes)):'—'}</strong></div>
+   <div className="quick-metric month-duration"><h2>Часы за месяц</h2><strong>{data?dur(monthMinutes):'—'}</strong></div>
   </div>
   <div className="home-summary-periods">
    <div className="quick-metric"><h2>Сегодня</h2><strong>{data?dur(td?.minutes||0):'—'}</strong></div>
    <div className="quick-metric"><h2>За неделю</h2><strong>{data?dur(minutesThisWeek(months,asOf)):'—'}</strong></div>
-   <div className="quick-metric"><h2>Часы за месяц</h2><strong>{data?dur(monthMinutes):'—'}</strong></div>
   </div>
  </section>
  <section className="hours-month-card">
    <section className="hours-forecast" aria-labelledby="hours-forecast-title">
-    <div className="panel-heading"><h2 id="hours-forecast-title">Прогноз на конец месяца</h2></div>
+    <div className="panel-heading"><h2 id="hours-forecast-title">Прогноз на конец месяца</h2><span className="forecast-estimate-label">Оценка</span></div>
     <div className="hours-forecast-values">
      <div><span>Часы</span><strong>{forecast?'≈ '+dur(forecast.minutes):'—'}</strong></div>
      <div><span>Заработок</span><strong>{forecast?'≈ '+forecastCurrency.format(forecast.eur):'—'}</strong></div>
     </div>
-    <p>Будни и выходные считаются отдельно.</p>
-    {forecast&&forecast.categories.some(entry=>entry.name!=='Без типа')&&<details className="hours-forecast-breakdown">
-     <summary>По типам работы</summary>
-     <ul>{forecast.categories.map(entry=><li key={entry.name}><span>{entry.name}</span><b>{dur(entry.minutes)}</b></li>)}</ul>
-    </details>}
+    <details className="hours-forecast-breakdown">
+     <summary>Как рассчитан прогноз</summary>
+     <p>Будни и выходные считаются отдельно.</p>
+     <dl className="hours-overview-totals">
+      <div><dt>Рабочих дней</dt><dd>{data?workedDays:'—'}</dd></div>
+      <div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round(monthMinutes/Math.max(workedDays,1))):'—'}</dd></div>
+     </dl>
+     {forecast&&forecast.categories.some(entry=>entry.name!=='Без типа')&&<ul aria-label="Прогноз по типам работы">{forecast.categories.map(entry=><li key={entry.name}><span>{entry.name}</span><b>{dur(entry.minutes)}</b></li>)}</ul>}
+    </details>
    </section>
-   <dl className="hours-overview-totals">
-    <div><dt>Рабочих дней</dt><dd>{data?workedDays:'—'}</dd></div>
-    <div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round(monthMinutes/Math.max(workedDays,1))):'—'}</dd></div>
-   </dl>
    <button type="button" className="stats-link" onClick={()=>{setSelected(today().slice(0,7));changeView('report')}}>Подробная статистика <ArrowUpRight size={18} aria-hidden="true"/></button>
   </section></div>
   <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{data?todayRows.length+' записей · '+dur(td?.minutes||0):'—'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section><aside className="time-overview" aria-label="Сводка времени">
