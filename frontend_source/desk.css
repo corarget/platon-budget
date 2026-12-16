@@ -1219,7 +1219,9 @@ html { scrollbar-gutter: stable; }
  align-items: start;
 }
 .entry-layout.money-workspace { grid-template-areas: "form" "quick" "records" "overview"; }
-.home-insights { display: contents; min-width: 0; }
+.home-insights, .home-entry-stack { display: contents; min-width: 0; }
+.home-entry-stack > #expense-form { grid-area: form; margin: 0; }
+.home-entry-stack > .today-records { grid-area: records; margin: 0; }
 .time-workspace .hours-month-card { grid-area: forecast; margin: 0; }
 .time-workspace .hours-month-card .hours-forecast { margin: 0; padding: 0; border-top: 0; }
 .time-workspace .time-overview { grid-template-columns: minmax(0,1fr); }
@@ -1284,7 +1286,9 @@ html { scrollbar-gutter: stable; }
   column-gap: 24px; row-gap: 16px;
  }
  .entry-layout.time-workspace { grid-template-areas: "form insights" "records insights" "overview insights"; grid-template-rows: auto auto 1fr; }
- .entry-layout.money-workspace { grid-template-areas: "form insights" "records insights"; grid-template-rows: auto 1fr; }
+ .entry-layout.money-workspace { grid-template-areas: "entry insights"; }
+ .home-entry-stack { display: grid; grid-area: entry; grid-template-columns: minmax(0,1fr); align-content: start; gap: 16px; }
+ .home-entry-stack > :is(#expense-form,.today-records) { grid-area: auto; }
  .home-insights { display: grid; grid-area: insights; grid-template-columns: minmax(0,1fr); align-content: start; gap: 16px; }
  .home-insights > :is(.quick-metrics,.hours-month-card,.money-overview) { grid-area: auto; min-width: 0; }
  .entry-layout #hour-form .hour-form fieldset, .entry-layout #expense-form form fieldset { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
