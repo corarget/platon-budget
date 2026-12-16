@@ -232,11 +232,11 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   <header className="home-summary-heading"><h2>Итоги месяца</h2><span>{monthLabel(asOf.slice(0,7))}</span></header>
   <div className="home-summary-main">
    <div className="quick-metric summary-primary"><h2>Доход за месяц</h2><strong>{data?forecastCurrency.format(earningsForMinutes(monthMinutes)):'—'}</strong></div>
-   <div className="quick-metric summary-secondary"><h2>За месяц</h2><strong>{data?formatHourClock(monthMinutes):'—'}</strong></div>
+   <div className="quick-metric summary-secondary"><h2>Часы за месяц</h2><strong>{data?dur(monthMinutes):'—'}</strong></div>
   </div>
   <div className="home-summary-periods">
-   <div className="quick-metric"><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>
-   <div className="quick-metric"><h2>За неделю</h2><strong>{data?formatHourClock(minutesThisWeek(months,asOf)):'—'}</strong></div>
+   <div className="quick-metric"><h2>Сегодня</h2><strong>{data?dur(td?.minutes||0):'—'}</strong></div>
+   <div className="quick-metric"><h2>За неделю</h2><strong>{data?dur(minutesThisWeek(months,asOf)):'—'}</strong></div>
   </div>
  </section>
  <section className="hours-month-card">
