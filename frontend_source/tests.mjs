@@ -28,3 +28,20 @@ assert.equal(cycle.guide,null);
 const paid={...updated,cash:{...sample.cash,incomes:[...sample.cash.incomes,{date:'2026-12-17',amount:900}]}};
 assert.equal(salaryPeriodLimit(paid,'2026-12-17').remaining,150);
 assert.equal(calendarSpendingPeriods(paid,'2026-12-17')[0].start,'2026-12-01');
+
+const {expenseSummary}=module('expense-window.ts');
+const spendingSample={months:{},transactions:[
+ {date:'2026-11-29',amount:100},
+ {date:'2026-11-30',amount:12.45},
+ {date:'2026-12-01',amount:2.55},
+ {date:'2026-12-02',amount:4.20},
+ {date:'2026-12-03',amount:999}
+]};
+const spending=expenseSummary(spendingSample,'2026-12-02');
+assert.equal(spending.today,4.20);
+assert.equal(spending.week,19.20);
+assert.equal(spending.month,6.75);
+const emptySpending=expenseSummary({months:{},transactions:[]},'2026-12-02');
+assert.equal(emptySpending.today,0);
+assert.equal(emptySpending.week,0);
+assert.equal(emptySpending.month,0);

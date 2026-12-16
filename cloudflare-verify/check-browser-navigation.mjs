@@ -103,6 +103,8 @@ try{
    const nav=page.locator('.app-rail nav'),visible=page.locator('.route-view:not([hidden])');
    assert.equal(await visible.count(),1);
    await visible.getByRole('link',{name:'Задать общий лимит'}).waitFor();
+   const spendingSummary=visible.getByRole('region',{name:'Сводка расходов'});
+   for(const name of ['Сегодня','За неделю','За месяц'])await spendingSummary.getByRole('heading',{name,exact:true}).waitFor();
    if(mobile){
     const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
     const form=await visible.locator('#expense-form').boundingBox();
@@ -227,6 +229,9 @@ try{
    assert.equal(await visible.getByRole('button',{name:'Отчёты',exact:true}).count(),0,'Reports must not have a dedicated hours tab');
    await visible.getByRole('button',{name:'Сегодня',exact:true}).click();
    await visible.locator('#hour-form form').waitFor();
+   const hourSummary=visible.getByRole('region',{name:'Краткая сводка времени'});
+   for(const name of ['Сегодня','За неделю','За месяц','Доход за месяц'])await hourSummary.getByRole('heading',{name,exact:true}).waitFor();
+   assert.match(await hourSummary.locator('.quick-metric').last().locator('strong').innerText(),/^3\s*€/);
    const forecast=visible.locator('.hours-month-card .hours-forecast');
    await forecast.getByRole('heading',{name:'Прогноз на конец месяца'}).waitFor();
    await forecast.getByText(/^≈ .+€/).waitFor();

@@ -1,6 +1,6 @@
 import MonthSwitcher from './MonthSwitcher';
 import SwipePages from './SwipePages';
-import {ArrowUpRight, CalendarRange, Clock3} from 'lucide-react';
+import {ArrowUpRight, Clock3} from 'lucide-react';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import DayCalendar,{calendarDate,dayLabel} from './DayCalendar';
 import QuickDate from './QuickDate';
@@ -12,7 +12,7 @@ import {newTransactionId} from './ids';import {normalizeTime} from './time';impo
 import {HourRow as Row,HourJob,restoreJobs,persistJobs,jobPayload,hourJobConfirmed,requestJSON} from './hour-outbox';
 import {sameStart,visibleHourRows} from './hour-records';
 import {notify} from './notifications';
-import {HOURLY_EUR,monthForecast} from './hours-forecast';
+import {earningsForMinutes,monthForecast} from './hours-forecast';
 const forecastCurrency = new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
 type Cat={name:string,minutes:number};type HM={key:string,minutes:number,activeDays:number,sessions:number,categories:Cat[],days:HoursDay[]};
 type HourDraft = Row & {endAutofilled?: boolean};
@@ -109,7 +109,10 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
  async function createType(){const name=newType.trim();if(!name||typeBusy)return;if(lock.current){setError('Сначала дождись отправки часов, затем добавь тип');return}if(types.some(t=>t.toLowerCase()===name.toLowerCase())){setError('Этот тип задачи уже существует.');return}setTypeBusy(true);setError('');try{const {result:r,response}=await requestJSON('/hours.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'addType',category:name})},30000);if(!r.saved)throw Error('Добавление типа не подтверждено');adopt(r,response);setNewType('');setAddingType(false);setNote('Тип добавлен в таблицу')}catch(e:any){setError(e.message)}finally{setTypeBusy(false)}}
  const months:HM[]=data?.months||[],current=months.find(m=>m.key===today().slice(0,7)),td=current?.days.find(d=>d.day===+today().slice(-2)),month=months.find(m=>m.key===selected),types=taskTypes(data),sourceRows:Row[]=Array.isArray(data?.entries)?data.entries:recent, all=visibleHourRows(sourceRows),rows=all.filter(r=>r.date.startsWith(selected)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)),category=draft.category;
  const asOf=today();
- const forecast=monthForecast(current?.days||[],asOf);
+ const monthDays=(current?.days||[]).filter(d=>d.day<=Number(asOf.slice(-2)));
+ const monthMinutes=monthDays.reduce((total,d)=>total+d.minutes,0);
+ const workedDays=monthDays.filter(d=>d.minutes>0).length;
+ const forecast=monthForecast(monthDays,asOf);
  function change(key:string,value:string) {
   const suggestEnd = key==='start' && !editing;
   const start = suggestEnd && value.trim().length>=3 ? normalizeTime(value) : null;
@@ -225,21 +228,15 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   if(next&&!editing){changeView(next);window.scrollTo(0,0)}
  }}><div className="page-heading"><h1>Рабочее время</h1><button className="quiet sync-status" onClick={()=>refresh()}>↻ {loading?(stamp?'Данные '+stamp:'Обновляю'):stamp?'Обновлено '+stamp:'Обновить'}</button></div><div className="local-nav">{[['today','Сегодня'],['journal','Все записи'],['report','Статистика']].map(([key,label])=><button className={view===key?'selected':''} aria-pressed={view===key} onClick={()=>changeView(key)} key={key}>{label}</button>)}</div>{offline&&<div className="notice" role="status">Нет связи. Показаны последние доступные данные.</div>}{error&&<div className="notice danger" role="alert">{error}<button type="button" className="quiet" aria-label="Закрыть ошибку" onClick={()=>setError('')}>×</button></div>}{jobs.length>0&&<section className="outbox" aria-label="Отправка записей">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div className="outbox-copy"><b>{job.entry.start}{job.entry.end?'–'+job.entry.end:''} · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется в таблицу':'Ожидает отправки'}</span></div>{job.status==='failed'&&<div className="outbox-actions">{job.conflict?<button type="button" className="secondary mini" onClick={()=>resolveConflict(job.id)}>Загрузить актуальные данные</button>:<button type="button" className="secondary mini" onClick={()=>updateJobs(items=>items.map(j=>j.id===job.id?{...j,status:'queued',error:undefined,verify:true}:j))}>Повторить</button>}<button type="button" className="quiet" onClick={()=>{updateJobs(items=>items.filter(j=>j.id!==job.id));refresh();}}>Снять с отправки</button></div>}</div>)}</section>}
  {view==='today'&&<><div className="entry-layout time-workspace">
- <section className="quick-metrics" aria-label="Краткая сводка времени">
-  <div className="panel quick-metric"><Clock3 size={16} aria-hidden="true"/><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>
-  <div className="panel quick-metric"><CalendarRange size={16} aria-hidden="true"/><h2>За неделю</h2><strong>{data?formatHourClock(minutesThisWeek(months,today())):'—'}</strong></div>
+ <section className="panel" id="hour-form"><header className="workspace-form-head"><h2>{editing?'Изменить запись':'Записать время'}</h2><Clock3 size={22} aria-hidden="true"/></header>{!editing&&unfinishedRow&&<div className="pending-session"><div><b>Не завершено: {unfinishedRow.start}</b><span>{unfinishedRow.date} · {unfinishedRow.category}</span></div><button type="button" className="secondary mini" onClick={e=>{const row=editable(unfinishedRow);if(row)editRow(row,'pending',e.currentTarget)}}>Завершить</button></div>}{editing&&!editing.end&&<div className="pending-session"><div><b>Начало уже в таблице: {editing.start}</b><span>Укажи конец — обновим эту же строку</span></div></div>}{!editing&&pending&&!all.some(row=>sameStart(pending,row))&&<div className="pending-session"><div><b>Начато в {pending.start}</b><span>{pending.date===today()?'Сегодня':new Date(pending.date+'T12:00').toLocaleDateString('ru-RU')} · допиши конец, когда закончишь</span></div><button className="quiet" type="button" onClick={()=>{setPending(null);setPreference('hoursPending',null);setDraft(d=>({...d,start:'',end:'',requestId:undefined,endAutofilled:false}));setNote('Начатая запись отменена')}}>Отменить начало</button></div>}{hourForm}</section><section className="quick-metrics home-statistics" aria-label="Краткая сводка времени">
+  <div className="panel quick-metric"><h2>Сегодня</h2><strong>{data?formatHourClock(td?.minutes||0):'—'}</strong></div>
+  <div className="panel quick-metric"><h2>За неделю</h2><strong>{data?formatHourClock(minutesThisWeek(months,asOf)):'—'}</strong></div>
+  <div className="panel quick-metric"><h2>За месяц</h2><strong>{data?formatHourClock(monthMinutes):'—'}</strong></div>
+  <div className="panel quick-metric"><h2>Доход за месяц</h2><strong>{data?forecastCurrency.format(earningsForMinutes(monthMinutes)):'—'}</strong></div>
  </section>
- <section className="panel" id="hour-form"><header className="workspace-form-head"><h2>{editing?'Изменить запись':'Записать время'}</h2><Clock3 size={22} aria-hidden="true"/></header>{!editing&&unfinishedRow&&<div className="pending-session"><div><b>Не завершено: {unfinishedRow.start}</b><span>{unfinishedRow.date} · {unfinishedRow.category}</span></div><button type="button" className="secondary mini" onClick={e=>{const row=editable(unfinishedRow);if(row)editRow(row,'pending',e.currentTarget)}}>Завершить</button></div>}{editing&&!editing.end&&<div className="pending-session"><div><b>Начало уже в таблице: {editing.start}</b><span>Укажи конец — обновим эту же строку</span></div></div>}{!editing&&pending&&!all.some(row=>sameStart(pending,row))&&<div className="pending-session"><div><b>Начато в {pending.start}</b><span>{pending.date===today()?'Сегодня':new Date(pending.date+'T12:00').toLocaleDateString('ru-RU')} · допиши конец, когда закончишь</span></div><button className="quiet" type="button" onClick={()=>{setPending(null);setPreference('hoursPending',null);setDraft(d=>({...d,start:'',end:'',requestId:undefined,endAutofilled:false}));setNote('Начатая запись отменена')}}>Отменить начало</button></div>}{hourForm}</section><section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{data?todayRows.length+' записей · '+dur(td?.minutes||0):'—'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section><aside className="time-overview" aria-label="Сводка времени">
-  <section className="hours-month-card">
-   <div className="panel-heading"><h2>За месяц</h2><span>{monthLabel(today().slice(0,7))}</span></div>
-   <strong className="hours-month-number">{data?dur(current?.minutes||0):'—'}</strong>
-   <dl className="hours-overview-totals">
-    <div><dt>Оценка заработка</dt><dd>{data?Math.round((current?.minutes||0)/60)*HOURLY_EUR+' €':'—'}</dd></div>
-    <div><dt>Рабочих дней</dt><dd>{data?current?.activeDays||0:'—'}</dd></div>
-    <div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round((current?.minutes||0)/Math.max(current?.activeDays||0,1))):'—'}</dd></div>
-   </dl>
+ <section className="hours-month-card">
    <section className="hours-forecast" aria-labelledby="hours-forecast-title">
-    <h3 id="hours-forecast-title">Прогноз на конец месяца</h3>
+    <div className="panel-heading"><h2 id="hours-forecast-title">Прогноз на конец месяца</h2><span>{monthLabel(asOf.slice(0,7))}</span></div>
     <div className="hours-forecast-values">
      <div><span>Часы</span><strong>{forecast?'≈ '+dur(forecast.minutes):'—'}</strong></div>
      <div><span>Заработок</span><strong>{forecast?'≈ '+forecastCurrency.format(forecast.eur):'—'}</strong></div>
@@ -250,8 +247,13 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
      <ul>{forecast.categories.map(entry=><li key={entry.name}><span>{entry.name}</span><b>{dur(entry.minutes)}</b></li>)}</ul>
     </details>}
    </section>
+   <dl className="hours-overview-totals">
+    <div><dt>Рабочих дней</dt><dd>{data?workedDays:'—'}</dd></div>
+    <div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round(monthMinutes/Math.max(workedDays,1))):'—'}</dd></div>
+   </dl>
    <button type="button" className="stats-link" onClick={()=>{setSelected(today().slice(0,7));changeView('report')}}>Подробная статистика <ArrowUpRight size={18} aria-hidden="true"/></button>
   </section>
+  <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{data?todayRows.length+' записей · '+dur(td?.minutes||0):'—'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section><aside className="time-overview" aria-label="Сводка времени">
   {active&&<WorkReports/>}
  </aside></div></>}
  {view==='journal'&&<section className="panel">
@@ -278,7 +280,7 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
      <div><dt>Всего за месяц</dt><dd>{dur(month.minutes)}</dd></div>
      <div><dt>Рабочих дней</dt><dd>{month.activeDays}</dd></div>
      <div><dt>В среднем за рабочий день</dt><dd>{dur(Math.round(month.minutes/Math.max(1,month.activeDays)))}</dd></div>
-     <div><dt>Оценка заработка</dt><dd>{Math.round(month.minutes/60)*HOURLY_EUR} €</dd></div>
+     <div><dt>Оценка заработка</dt><dd>{forecastCurrency.format(earningsForMinutes(month.minutes))}</dd></div>
     </dl>
    </section>
    <section className="panel hours-display">
