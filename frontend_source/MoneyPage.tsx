@@ -67,7 +67,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
    <div className="quick-metric"><h2>За неделю</h2><strong>{money(spending.week)} <small>BYN</small></strong></div>
   </div>
  </section>
- <aside className="money-overview"><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);setEdit(null);setView('report')}}/><CashPeriodCard data={data} date={asOf}/><section className="panel salary-limit-summary" aria-label="Лимит зарплатного периода">
+ <aside className="money-overview"><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);setEdit(null);setView('report')}}/><section className="panel finance-cycle" aria-label="Зарплатный период"><header className="finance-cycle-head"><h2>Зарплатный период</h2></header><CashPeriodCard data={data} date={asOf}/><section className="salary-limit-summary" aria-label="Лимит зарплатного периода">
   <div className="quick-metric"><h2>Потрачено за период</h2>
    <strong>{money(cycle.spent)} <small>BYN</small></strong>
    <p className="hint">{cycle.lastPayment?'С '+dateLabel(cycle.lastPayment):'До первой записанной выплаты'}</p>
@@ -82,7 +82,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
     <p className="hint">Ориентир появится, когда будет известна будущая дата выплаты.</p>}
    </>}
   </div>
- </section>
+ </section></section>
 
  </aside></div>
 
