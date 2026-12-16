@@ -1419,7 +1419,7 @@ html { scrollbar-gutter: stable; }
 .finance-cycle .salary-limit-summary > .quick-metric { grid-template-columns: minmax(0,1fr); }
 .finance-cycle .salary-limit-summary > .quick-metric:not(.remaining-limit) { gap: 6px; }
 .finance-cycle .salary-limit-summary > .quick-metric:not(.remaining-limit) strong { font-size: 18px; font-weight: 600; }
-.finance-cycle .salary-limit-summary > .remaining-limit { background: var(--surface); padding: 14px; border: 1px solid var(--line); border-radius: 12px; gap: 8px; }
+.finance-cycle .salary-limit-summary > .remaining-limit { background: transparent; padding: 12px 0 0 12px; border: 0; border-top: 1px solid var(--line); border-left: 3px solid var(--accent-strong); border-radius: 0; gap: 8px; }
 .finance-cycle .salary-limit-summary > .remaining-limit strong { font-size: 26px; font-weight: 650; letter-spacing: -.03em; }
 .finance-cycle .salary-limit-summary > .remaining-limit p { font-size: 12px; line-height: 1.5; color: var(--muted); }
 .entry-layout :is(#hour-form,#expense-form) .type-picker .field-title,
@@ -1442,7 +1442,7 @@ html { scrollbar-gutter: stable; }
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
  }
  .time-workspace > .home-insights > .hours-month-card {
-  padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: transparent;
+  padding: 4px 16px 8px; border: 0; border-radius: 0; background: transparent;
  }
  .time-workspace .home-statistics .home-summary-main, .money-workspace .home-statistics .home-summary-main { padding: 4px 0 12px; }
  .home-statistics .home-summary-main .summary-primary strong { font-size: clamp(32px,10vw,40px); }
