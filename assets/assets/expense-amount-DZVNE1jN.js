@@ -1,0 +1,1 @@
+function e(e){let t=e.replace(/\s/g,``);if(/^\d+$/.test(t)){let e=t.replace(/^0+(?=\d)/,``);if(t.length<=2)return(e||`0`)+`,00`;let n=e.padStart(3,`0`);return n.slice(0,-2)+`,`+n.slice(-2)}let n=/^(\d*)[,.](\d{0,2})$/.exec(t);return!n||!n[1]&&!n[2]?e:(n[1]||`0`)+`,`+n[2].padEnd(2,`0`)}export{e as t};
