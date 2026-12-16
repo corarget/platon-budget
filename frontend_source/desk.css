@@ -1351,20 +1351,12 @@ html { scrollbar-gutter: stable; }
  .time-workspace .home-statistics .home-summary-heading { grid-column: 1/-1; margin-bottom: 4px; }
  .time-workspace .home-summary-main { grid-column: 1; grid-row: 2; }
  .time-workspace .home-summary-periods { display: contents; }
- .time-workspace .home-summary-periods > .quick-metric:last-child { grid-column: 2; grid-row: 2; flex-direction: column; align-items: flex-start; justify-content: end; border: 0; padding: 0; gap: 6px; }
- .time-workspace .home-summary-periods > .quick-metric:last-child strong { font-size: clamp(16px,5vw,21px); text-align: left; }
- .time-workspace .home-summary-periods > .quick-metric:not(:last-child) { grid-row: 3; flex-direction: column; align-items: flex-start; border: 0; padding: 8px 0 0; gap: 4px; }
- .time-workspace .home-summary-periods > .quick-metric:not(:last-child) strong { font-size: 16px; text-align: left; }
  .time-workspace .home-statistics .summary-primary strong { font-size: clamp(26px,8vw,33px); }
- .time-workspace .hours-month-card { border-top: 1px solid var(--line) !important; padding-top: 12px !important; }
  .time-workspace .hours-forecast .panel-heading { margin-bottom: 6px; }
  .time-workspace .hours-forecast .panel-heading h2 { font-size: 15px; }
  .time-workspace .hours-forecast-values { grid-template-columns: minmax(0,1fr) minmax(0,.84fr); gap: 12px; }
  .time-workspace .hours-forecast-values > div { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; border: 0; }
- .time-workspace .hours-forecast-values > div:first-child { grid-column: 2; grid-row: 1; }
- .time-workspace .hours-forecast-values > div:last-child { grid-column: 1; grid-row: 1; }
  .time-workspace .hours-forecast-values strong { text-align: left; font-size: clamp(16px,5vw,21px); }
- .time-workspace .hours-forecast-values > div:last-child strong { font-size: clamp(23px,7vw,29px); }
  .time-workspace .hours-forecast p { font-size: 11px; }
  .time-workspace .hours-overview-totals { grid-template-columns: minmax(0,.65fr) minmax(0,1.35fr); gap: 12px; padding-top: 8px; }
  .time-workspace .hours-overview-totals > div { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -1449,7 +1441,7 @@ html { scrollbar-gutter: stable; }
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
  }
  .time-workspace > .home-insights > .hours-month-card {
-  padding: 16px !important; border: 1px solid var(--line) !important; border-radius: var(--radius); background: transparent;
+  padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: transparent;
  }
  .time-workspace .home-statistics .home-summary-main, .money-workspace .home-statistics .home-summary-main { padding: 4px 0 12px; }
  .home-statistics .home-summary-main .summary-primary strong { font-size: clamp(32px,10vw,40px); }
