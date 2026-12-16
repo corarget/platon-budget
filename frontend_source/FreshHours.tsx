@@ -199,14 +199,14 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
  const hourForm=<form ref={editing?editForm:undefined} className="hour-form" aria-label={editing?'Редактирование часов':'Запись часов'} onSubmit={submit} onKeyDown={e=>{if(editing&&e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();cancelEdit();return}if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}>
  <fieldset disabled={typeBusy}>
   <QuickDate date={draft.date} onChange={date=>change('date',date)}/>
-  <div className="form-grid">{(['start','end'] as const).map((key,i)=><label key={key}>{i?'До':'С'}<div className="time-field"><input aria-label={i?'Конец работы':'Начало работы'} autoComplete="off" inputMode="numeric" value={draft[key]} maxLength={5} onClick={()=>{if(key==='end'&&draft.endAutofilled)change('end','')}} onChange={e=>change(key,e.target.value)} onKeyDown={e=>{if(editing&&key==='start'&&e.key==='Tab'&&!e.shiftKey){e.preventDefault();editForm.current?.querySelector<HTMLInputElement>('input[aria-label="Конец работы"]')?.focus()}}} onBlur={()=>{const v=normalizeTime(draft[key]);if(v&&v!==draft[key])change(key,v)}} required={key==='start'}/><button type="button" onClick={()=>change(key,now())}>Сейчас</button></div></label>)}</div><div className="entry-preview"><span>{preview?'Длительность: '+dur(preview):'Укажи начало и конец'}</span>{preview>0&&startValue!==null&&endValue!==null&&endValue<startValue&&<small>Окончание на следующий день</small>}</div><div className="type-picker"><span className="field-title">Тип задачи</span><div className="chips">{visibleTypes.map(c=><button type="button" aria-pressed={category===c} style={{'--task-color':categoryColor(c)} as React.CSSProperties} className={category===c?'selected':''} key={c} onClick={()=>change('category',c)}>{c}</button>)}</div><div className="type-actions"><button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>{
+  <div className="form-grid">{(['start','end'] as const).map((key,i)=><label key={key}>{i?'Конец':'Начало'}<div className="time-field"><input aria-label={i?'Конец работы':'Начало работы'} autoComplete="off" inputMode="numeric" value={draft[key]} maxLength={5} onClick={()=>{if(key==='end'&&draft.endAutofilled)change('end','')}} onChange={e=>change(key,e.target.value)} onKeyDown={e=>{if(editing&&key==='start'&&e.key==='Tab'&&!e.shiftKey){e.preventDefault();editForm.current?.querySelector<HTMLInputElement>('input[aria-label="Конец работы"]')?.focus()}}} onBlur={()=>{const v=normalizeTime(draft[key]);if(v&&v!==draft[key])change(key,v)}} required={key==='start'}/><button type="button" onClick={()=>change(key,now())}>Сейчас</button></div></label>)}</div><div className="entry-preview" hidden={!preview}><span>{preview?'Длительность: '+dur(preview):''}</span>{preview>0&&startValue!==null&&endValue!==null&&endValue<startValue&&<small>Окончание на следующий день</small>}</div><div className="type-picker"><span className="field-title">Тип задачи</span><div className="chips">{visibleTypes.map(c=><button type="button" aria-pressed={category===c} style={{'--task-color':categoryColor(c)} as React.CSSProperties} className={category===c?'selected':''} key={c} onClick={()=>change('category',c)}>{c}</button>)}</div><div className="type-actions"><button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>{
   setExpandedTypes(!expandedTypes);
   if(expandedTypes)setAddingType(false);
  }}><span>{expandedTypes?'Свернуть':'Все типы ('+types.length+')'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button></div>
  {expandedTypes&&<div className="type-creation">
   <button type="button" className="type-add" aria-expanded={addingType} onClick={()=>setAddingType(v=>!v)}>＋ Новый тип</button>
   {addingType&&<div className="new-type"><input aria-label="Название нового типа" placeholder="Название типа" maxLength={80} value={newType} onChange={e=>setNewType(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();createType()}}}/><button type="button" className="secondary" disabled={!newType.trim()||typeBusy||!data?.typeCreationEnabled} onClick={createType}>{typeBusy?'Добавляю…':'Добавить'}</button>{!data?.typeCreationEnabled&&<small>Для добавления типов обнови отдельный Code.gs до v9.</small>}</div>}
- </div>}</div><button className="primary wide" disabled={!connected||offline||!data?.writeEnabled}>{editing?(editing.end?'Сохранить изменения':draft.end.trim()?'Завершить запись':'Сохранить начало'):!draft.end.trim()?'Записать начало':'＋ Записать часы'}</button>{editing?<button type="button" className="quiet" onClick={cancelEdit}>Отменить</button>:<p className="hint" role="status" aria-live="polite">{note||(!connected?(loading?'Подключаюсь к таблице…':'Нет соединения с таблицей. Нажми «Обновить», чтобы повторить.'):offline?'Нет сети. Восстанови соединение и нажми «Обновить».':!data?.writeEnabled?'Запись пока недоступна. Проверь подключение таблицы в настройках.':'Без конца — запишем дату, начало и тип в таблицу. Завершить можно позже.')}</p>}</fieldset></form>;
+ </div>}</div><button className="primary wide" disabled={!connected||offline||!data?.writeEnabled}>{editing?(editing.end?'Сохранить изменения':draft.end.trim()?'Завершить запись':'Сохранить начало'):!draft.end.trim()?'Записать начало':'＋ Записать часы'}</button>{editing?<button type="button" className="quiet" onClick={cancelEdit}>Отменить</button>:<p className="hint" role="status" aria-live="polite">{note||(!connected?(loading?'Подключаюсь к таблице…':'Нет соединения с таблицей. Нажми «Обновить», чтобы повторить.'):offline?'Нет сети. Восстанови соединение и нажми «Обновить».':!data?.writeEnabled?'Запись пока недоступна. Проверь подключение таблицы в настройках.':'Начало можно записать без окончания.')}</p>}</fieldset></form>;
  const renderRow=(r:Row,i:number,journal=false)=>{
   const key=r.requestId||(r.sourceRow?'sheet-'+r.sourceRow:r.date+r.start+i);
   const original=editable(r), a=clockMinutes(r.start), b=clockMinutes(r.end);
@@ -232,30 +232,30 @@ export default function FreshHours({budget,active,reopen}:{budget:Data|null,acti
   <header className="home-summary-heading"><h2>Итоги месяца</h2><span>{monthLabel(asOf.slice(0,7))}</span></header>
   <div className="home-summary-main">
    <div className="quick-metric summary-primary"><h2>Доход за месяц</h2><strong>{data?forecastCurrency.format(earningsForMinutes(monthMinutes)):'—'}</strong></div>
+   <div className="quick-metric month-duration"><h2>Часы за месяц</h2><strong>{data?dur(monthMinutes):'—'}</strong></div>
   </div>
   <div className="home-summary-periods">
    <div className="quick-metric"><h2>Сегодня</h2><strong>{data?dur(td?.minutes||0):'—'}</strong></div>
    <div className="quick-metric"><h2>За неделю</h2><strong>{data?dur(minutesThisWeek(months,asOf)):'—'}</strong></div>
-   <div className="quick-metric"><h2>Часы за месяц</h2><strong>{data?dur(monthMinutes):'—'}</strong></div>
   </div>
  </section>
  <section className="hours-month-card">
    <section className="hours-forecast" aria-labelledby="hours-forecast-title">
     <div className="panel-heading"><h2 id="hours-forecast-title">Прогноз на конец месяца</h2></div>
     <div className="hours-forecast-values">
-     <div><span>Часы</span><strong>{forecast?'≈ '+dur(forecast.minutes):'—'}</strong></div>
-     <div><span>Заработок</span><strong>{forecast?'≈ '+forecastCurrency.format(forecast.eur):'—'}</strong></div>
+     <div className="forecast-earnings"><span>Заработок</span><strong>{forecast?'≈ '+forecastCurrency.format(forecast.eur):'—'}</strong></div>
+     <div className="forecast-hours"><span>Часы</span><strong>{forecast?'≈ '+dur(forecast.minutes):'—'}</strong></div>
     </div>
-    <p>Будни и выходные считаются отдельно.</p>
-    {forecast&&forecast.categories.some(entry=>entry.name!=='Без типа')&&<details className="hours-forecast-breakdown">
-     <summary>По типам работы</summary>
-     <ul>{forecast.categories.map(entry=><li key={entry.name}><span>{entry.name}</span><b>{dur(entry.minutes)}</b></li>)}</ul>
-    </details>}
+    <details className="hours-forecast-breakdown">
+     <summary>Как рассчитан прогноз</summary>
+     <p>Будни и выходные считаются отдельно.</p>
+     <dl className="hours-overview-totals">
+      <div><dt>Рабочих дней</dt><dd>{data?workedDays:'—'}</dd></div>
+      <div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round(monthMinutes/Math.max(workedDays,1))):'—'}</dd></div>
+     </dl>
+     {forecast&&forecast.categories.some(entry=>entry.name!=='Без типа')&&<ul aria-label="Прогноз по типам работы">{forecast.categories.map(entry=><li key={entry.name}><span>{entry.name}</span><b>{dur(entry.minutes)}</b></li>)}</ul>}
+    </details>
    </section>
-   <dl className="hours-overview-totals">
-    <div><dt>Рабочих дней</dt><dd>{data?workedDays:'—'}</dd></div>
-    <div><dt>Среднее за рабочий день</dt><dd>{data?dur(Math.round(monthMinutes/Math.max(workedDays,1))):'—'}</dd></div>
-   </dl>
    <button type="button" className="stats-link" onClick={()=>{setSelected(today().slice(0,7));changeView('report')}}>Подробная статистика <ArrowUpRight size={18} aria-hidden="true"/></button>
   </section></div>
   <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние записи</h2><p className="hint">{data?todayRows.length+' записей · '+dur(td?.minutes||0):'—'}</p></div><button className="quiet" onClick={()=>{setSelected(today().slice(0,7));changeView('journal')}}>Весь журнал →</button></div>{!data?<p className="empty">Загрузка записей…</p>:!todayRows.length?<p className="empty">Пока пусто. Сохранённая запись появится здесь.</p>:<div className="record-list">{displayToday.map((r,i)=>renderRow(r,i))}</div>}{!data?.entries&&data&&<p className="hint">Источник пока передаёт только журнал сайта. Полный список доступен с Code.gs v8.</p>}</section><aside className="time-overview" aria-label="Сводка времени">
