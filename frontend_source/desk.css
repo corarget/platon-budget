@@ -1384,8 +1384,7 @@ html { scrollbar-gutter: stable; }
 .time-workspace .home-statistics .home-summary-main,
 .money-workspace .home-statistics .home-summary-main {
  display: grid; grid-template-columns: minmax(0,1fr); grid-column: 1/-1; grid-row: auto;
- gap: 8px; padding: 18px 20px; border-radius: 12px; background: var(--surface);
- border: 1px solid var(--line); align-items: start;
+ gap: 10px; padding: 6px 0 16px; border-bottom: 1px solid var(--line); align-items: start;
 }
 .home-statistics .home-summary-main .summary-primary strong { font-size: clamp(32px,3vw,44px); font-weight: 720; line-height: 1.05; letter-spacing: -.05em; }
 .home-statistics .home-summary-main .summary-primary h2 { font-size: 13px; }
@@ -1410,15 +1409,14 @@ html { scrollbar-gutter: stable; }
 .home-insights .hours-month-card { background: transparent; border: 1px solid var(--line); }
 .time-workspace .hours-forecast .panel-heading { align-items: baseline; gap: 8px; }
 .time-workspace .hours-forecast .panel-heading h2 { font-size: 16px; line-height: 1.35; }
-.hours-forecast .forecast-estimate-label { color: var(--muted); font-size: 11px; font-weight: 500; text-transform: none; flex: none; }
-.time-workspace .hours-forecast-values { display: flex; flex-direction: column-reverse; gap: 6px; align-items: flex-start; border-left: 3px solid var(--accent-strong); padding-left: 14px; }
+.time-workspace .hours-forecast-values { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; border-left: 3px solid var(--accent-strong); padding-left: 14px; }
 .time-workspace .hours-forecast-values > div:nth-child(n) {
  display: flex; flex-direction: row; align-items: baseline; justify-content: flex-start;
  gap: 8px; padding: 0; border: 0; flex-wrap: wrap; width: 100%;
 }
-.time-workspace .hours-forecast-values > div:last-child { flex-direction: column; align-items: flex-start; gap: 4px; }
-.time-workspace .hours-forecast-values > div:last-child strong { font-size: clamp(26px,2.7vw,34px); font-weight: 650; color: var(--accent-strong); letter-spacing: -.04em; }
-.time-workspace .hours-forecast-values > div:first-child strong { font-size: 15px; font-weight: 600; color: var(--ink); }
+.time-workspace .hours-forecast-values > .forecast-earnings { flex-direction: column; align-items: flex-start; gap: 4px; }
+.time-workspace .hours-forecast-values > .forecast-earnings strong { font-size: clamp(26px,2.7vw,34px); font-weight: 650; color: var(--accent-strong); letter-spacing: -.04em; }
+.time-workspace .hours-forecast-values > .forecast-hours strong { font-size: 15px; font-weight: 600; color: var(--ink); }
 .time-workspace .hours-forecast-values > div span { font-size: 12px; }
 .time-workspace .hours-forecast-values > div strong { text-align: left; }
 .time-workspace .hours-forecast-breakdown { margin-top: 12px; }
@@ -1453,9 +1451,9 @@ html { scrollbar-gutter: stable; }
  .time-workspace > .home-insights > .hours-month-card {
   padding: 16px !important; border: 1px solid var(--line) !important; border-radius: var(--radius); background: transparent;
  }
- .time-workspace .home-statistics .home-summary-main, .money-workspace .home-statistics .home-summary-main { padding: 14px 16px; }
+ .time-workspace .home-statistics .home-summary-main, .money-workspace .home-statistics .home-summary-main { padding: 4px 0 12px; }
  .home-statistics .home-summary-main .summary-primary strong { font-size: clamp(32px,10vw,40px); }
- .time-workspace .hours-forecast-values > div:last-child strong { font-size: 28px; }
+ .time-workspace .hours-forecast-values > .forecast-earnings strong { font-size: 28px; }
  .entry-layout :is(#hour-form,#expense-form) .type-picker { padding-top: 12px; margin-top: 4px; }
  .entry-layout :is(#hour-form,#expense-form) .chips button { font-size: 12px; min-height: 44px; }
  .entry-layout #hour-form .time-field input { font-size: 20px; }
