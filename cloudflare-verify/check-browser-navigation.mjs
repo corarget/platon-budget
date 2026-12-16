@@ -235,7 +235,7 @@ try{
    await visible.getByRole('button',{name:'Сегодня',exact:true}).click();
    await visible.locator('#hour-form form').waitFor();
    const hourSummary=visible.getByRole('region',{name:'Краткая сводка времени'});
-   for(const name of ['Сегодня','За неделю','За месяц','Доход за месяц'])await hourSummary.getByRole('heading',{name,exact:true}).waitFor();
+   for(const name of ['Сегодня','За неделю','Часы за месяц','Доход за месяц'])await hourSummary.getByRole('heading',{name,exact:true}).waitFor();
    assert.match(await hourSummary.locator('.summary-primary strong').innerText(),/^3\s*€/);
    assert.equal(await hourSummary.locator('.panel.quick-metric').count(),0,'Actual totals must be grouped, not independent tiles');
    const entryBox=await visible.locator('#hour-form').boundingBox(), summaryBox=await hourSummary.boundingBox();
