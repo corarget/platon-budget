@@ -58,7 +58,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>{setMonth(today().slice(0,7));setEdit(null);setView('history')}}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>
  </div>
  <div className="home-insights"><section className="panel quick-metrics home-statistics" aria-label="Сводка расходов">
-  <header className="home-summary-heading"><h2>Расходы</h2><span>{new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(asOf))}</span></header>
+  <header className="home-summary-heading"><h2>Сводка расходов</h2><span>{new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(asOf))}</span></header>
   <div className="home-summary-main">
    <div className="quick-metric summary-primary"><h2>За месяц</h2><strong>{money(spending.month)} <small>BYN</small></strong></div>
   </div>
