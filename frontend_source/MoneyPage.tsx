@@ -53,14 +53,21 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  {jobs.length>0&&<section className="outbox" aria-label="Отправка бюджета">{jobs.map(job=><div key={job.id} className={job.status==='failed'?'outbox-row failed':'outbox-row'}><div><b>{money(job.entry.amount)} BYN · {job.entry.category}</b><span>{job.status==='failed'?job.error:job.status==='sending'?'Отправляется':'Ожидает отправки'}</span></div>{job.status==='failed'&&<button type="button" className="secondary mini" onClick={()=>retry(job.id)}>Повторить</button>}</div>)}</section>}
 
  {week&&<div className="entry-layout money-workspace">
+ <div className="home-entry-stack">
  <section className="panel" id="expense-form"><header className="workspace-form-head"><h2>Записать расход</h2><Wallet size={21} aria-hidden="true"/></header><form onSubmit={submit} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.requestSubmit()}}}><fieldset><label>Сумма, BYN<input ref={amountInput} autoComplete="off" className="amount-field" inputMode="numeric" placeholder="0,00" value={amount} onChange={e=>setAmount(e.target.value)} onBlur={e=>setAmount(normalizeExpenseAmount(e.currentTarget.value))} required/></label><div className="type-picker"><span className="field-title">Категория</span><div className="chips">{!visible.length&&<p className="hint">На эту дату нет категорий.</p>}{visible.map(name=><button type="button" key={name} aria-pressed={selected===name} style={{'--task-color':categoryColor(name)} as React.CSSProperties} className={selected===name?'selected':''} onClick={()=>{setCategory(name);setMessage('')}}>{name}</button>)}</div><div className="type-actions">{ranked.length>4&&<button type="button" className="type-toggle" aria-expanded={expandedTypes} onClick={()=>setExpandedTypes(v=>!v)}><span>{expandedTypes?'Свернуть':'Все категории'}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:expandedTypes?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}{!visible.length&&<a href="#settings" className="type-add">Настроить категории →</a>}</div></div><QuickDate date={date} onChange={value=>{setDate(value);setMessage('')}}/><details><summary>Добавить примечание</summary><label>Примечание<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label></details><button className="primary wide">Добавить расход</button><p className="hint" role="status" hidden={!message}>{message}</p></fieldset></form></section>
- <section className="quick-metrics home-statistics" aria-label="Сводка расходов">
-  <div className="panel quick-metric"><h2>Сегодня</h2><strong>{money(spending.today)} <small>BYN</small></strong></div>
-  <div className="panel quick-metric"><h2>За неделю</h2><strong>{money(spending.week)} <small>BYN</small></strong></div>
-  <div className="panel quick-metric"><h2>За месяц</h2><strong>{money(spending.month)} <small>BYN</small></strong></div>
- </section>
  <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>{setMonth(today().slice(0,7));setEdit(null);setView('history')}}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>
- <aside className="money-overview"><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);setEdit(null);setView('report')}}/><CashPeriodCard data={data} date={asOf}/><section className="panel salary-limit-summary" aria-label="Лимит зарплатного периода">
+ </div>
+ <div className="home-insights"><section className="panel quick-metrics home-statistics" aria-label="Сводка расходов">
+  <header className="home-summary-heading"><h2>Расходы по периодам</h2><span>{new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(asOf))}</span></header>
+  <div className="home-summary-main">
+   <div className="quick-metric summary-primary"><h2>За месяц</h2><strong>{money(spending.month)} <small>BYN</small></strong></div>
+  </div>
+  <div className="home-summary-periods">
+   <div className="quick-metric"><h2>Сегодня</h2><strong>{money(spending.today)} <small>BYN</small></strong></div>
+   <div className="quick-metric"><h2>За неделю</h2><strong>{money(spending.week)} <small>BYN</small></strong></div>
+  </div>
+ </section>
+ <aside className="money-overview"><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);setEdit(null);setView('report')}}/><section className="panel finance-cycle" aria-label="Зарплатный период"><header className="finance-cycle-head"><h2>Зарплатный период</h2></header><CashPeriodCard data={data} date={asOf}/><section className="salary-limit-summary" aria-label="Лимит зарплатного периода">
   <div className="quick-metric"><h2>Потрачено за период</h2>
    <strong>{money(cycle.spent)} <small>BYN</small></strong>
    <p className="hint">{cycle.lastPayment?'С '+dateLabel(cycle.lastPayment):'До первой записанной выплаты'}</p>
@@ -75,9 +82,11 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
     <p className="hint">Ориентир появится, когда будет известна будущая дата выплаты.</p>}
    </>}
   </div>
- </section>
+ </section></section>
 
- </aside></div>}
+ </aside></div>
+
+</div>}
  {view==='history'&&<>
   <div className="toolbar expense-history-toolbar">
    <MonthSwitcher value={key||''} months={Object.keys(data.months)} label="Месяц расходов" onChange={value=>{setMonth(value);setEdit(null)}}/>
