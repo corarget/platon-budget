@@ -106,6 +106,8 @@ try{
    const spendingSummary=visible.getByRole('region',{name:'Сводка расходов'});
    for(const name of ['Сегодня','За неделю','За месяц'])await spendingSummary.getByRole('heading',{name,exact:true}).waitFor();
    assert.equal(await spendingSummary.locator('.panel.quick-metric').count(),0,'Expenses must use one grouped summary');
+   assert.ok(await spendingSummary.evaluate(node=>parseFloat(getComputedStyle(node.querySelector('.summary-primary strong')).fontSize)>=1.6*parseFloat(getComputedStyle(node.querySelector('.home-summary-periods strong')).fontSize)),'Monthly spending must be visually dominant');
+   await visible.getByRole('region',{name:'Зарплатный период',exact:true}).waitFor();
    if(await page.evaluate(()=>innerWidth>=1200)){
     const entry=await visible.locator('#expense-form').boundingBox(), summary=await spendingSummary.boundingBox();
     assert.ok(entry.x+entry.width<=summary.x+1 && Math.abs(entry.y-summary.y)<=2,'Desktop expense entry and summary are side by side');
@@ -250,9 +252,24 @@ try{
    await forecast.getByRole('heading',{name:'Прогноз на конец месяца'}).waitFor();
    await forecast.getByText(/^≈ .+€/).waitFor();
    const values=await forecast.locator('.hours-forecast-values strong').allTextContents();
-   assert.equal(values.length,2,'Forecast has two distinct tiles');
-   assert.match(values[0],/^≈ .+(ч|мин)/);
-   assert.match(values[1],/^≈ .+€/);
+   assert.equal(values.length,2,'Forecast preserves earnings and duration');
+   assert.match(values[0],/^≈ .+€/);
+   assert.match(values[1],/^≈ .+(ч|мин)/);
+   const comparison=await hourSummary.evaluate(node=>{
+    const size=selector=>parseFloat(getComputedStyle(node.querySelector(selector)).fontSize);
+    return {primary:size('.summary-primary strong'),period:size('.home-summary-periods strong'),monthHours:size('.month-duration strong')};
+   });
+   assert.ok(comparison.primary>=comparison.period*1.6 && comparison.primary>=comparison.monthHours*1.6,'Accrued earnings must be visibly more prominent than secondary duration values');
+   const methodology=forecast.locator('details.hours-forecast-breakdown');
+   assert.equal(await methodology.evaluate(node=>node.open),false,'Secondary forecast calculations are collapsed initially');
+   await methodology.locator('summary').click();
+   await methodology.getByText('Рабочих дней',{exact:true}).waitFor();
+   await methodology.locator('summary').click();
+   if(mobile){
+    const forecastBox=await forecast.boundingBox();
+    assert.ok(forecastBox.y>=summaryBox.y+summaryBox.height+12,'Mobile actuals and forecast must have visible separation');
+   }
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Both overview sections must fit the viewport');
    const reports=visible.getByRole('complementary',{name:'Сводка времени'}).getByRole('region',{name:'Отчёты Playfood'});
    await reports.waitFor();
    assert.ok(await reports.evaluate(node=>Boolean(document.querySelector('#hour-form').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING)),'Latest reports follow the hour entry');
