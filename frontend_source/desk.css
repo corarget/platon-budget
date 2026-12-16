@@ -1296,6 +1296,11 @@ html { scrollbar-gutter: stable; }
 }
 @media (max-width: 650px) {
  .entry-layout.time-workspace, .entry-layout.money-workspace { gap: 12px; }
+ .entry-layout #hour-form form, .entry-layout #expense-form form { margin-top: 12px; }
+ .entry-layout #hour-form .hour-form fieldset, .entry-layout #expense-form form fieldset { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+ .entry-layout #hour-form .hour-form fieldset > *, .entry-layout #expense-form form fieldset > * { min-width: 0; margin-block: 0; }
+ .entry-layout #hour-form .form-grid label { margin-bottom: 0; }
+ .entry-layout #hour-form .primary.wide, .entry-layout #expense-form .primary.wide { margin-top: 2px; }
  .time-workspace .home-statistics, .money-workspace .home-statistics, .hours-month-card { padding: 16px; }
  .home-summary-main { gap: 12px; }
  .home-statistics .summary-primary strong { font-size: clamp(26px,8vw,36px); }
