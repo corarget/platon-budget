@@ -1406,9 +1406,9 @@ html { scrollbar-gutter: stable; }
  display: flex; flex-direction: row; align-items: baseline; justify-content: flex-start;
  gap: 8px; padding: 0; border: 0; flex-wrap: wrap; width: 100%;
 }
-.time-workspace .hours-forecast-values > .forecast-earnings { flex-direction: column; align-items: flex-start; gap: 4px; }
-.time-workspace .hours-forecast-values > .forecast-earnings strong { font-size: clamp(26px,2.7vw,34px); font-weight: 650; color: var(--accent-strong); letter-spacing: -.04em; }
-.time-workspace .hours-forecast-values > .forecast-hours strong { font-size: 15px; font-weight: 600; color: var(--ink); }
+.time-workspace .hours-forecast-values > div.forecast-earnings { flex-direction: column; align-items: flex-start; gap: 4px; }
+.time-workspace .hours-forecast-values > div.forecast-earnings strong { font-size: clamp(26px,2.7vw,34px); font-weight: 650; color: var(--accent-strong); letter-spacing: -.04em; }
+.time-workspace .hours-forecast-values > div.forecast-hours strong { font-size: 15px; font-weight: 600; color: var(--ink); }
 .time-workspace .hours-forecast-values > div span { font-size: 12px; }
 .time-workspace .hours-forecast-values > div strong { text-align: left; }
 .time-workspace .hours-forecast-breakdown { margin-top: 12px; }
@@ -1416,6 +1416,7 @@ html { scrollbar-gutter: stable; }
 .time-workspace .hours-forecast-breakdown .hours-overview-totals { margin-top: 12px; }
 .time-workspace .hours-month-card .stats-link { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; padding-inline: 0; color: var(--muted); background: transparent; }
 .finance-cycle .cash-period .stats-link { border: 0; background: transparent; color: var(--muted); padding-inline: 0; }
+.finance-cycle .salary-limit-summary > .quick-metric { grid-template-columns: minmax(0,1fr); }
 .finance-cycle .salary-limit-summary > .quick-metric:not(.remaining-limit) { gap: 6px; }
 .finance-cycle .salary-limit-summary > .quick-metric:not(.remaining-limit) strong { font-size: 18px; font-weight: 600; }
 .finance-cycle .salary-limit-summary > .remaining-limit { background: var(--surface); padding: 14px; border: 1px solid var(--line); border-radius: 12px; gap: 8px; }
@@ -1445,7 +1446,7 @@ html { scrollbar-gutter: stable; }
  }
  .time-workspace .home-statistics .home-summary-main, .money-workspace .home-statistics .home-summary-main { padding: 4px 0 12px; }
  .home-statistics .home-summary-main .summary-primary strong { font-size: clamp(32px,10vw,40px); }
- .time-workspace .hours-forecast-values > .forecast-earnings strong { font-size: 28px; }
+ .time-workspace .hours-forecast-values > div.forecast-earnings strong { font-size: 28px; }
  .entry-layout :is(#hour-form,#expense-form) .type-picker { padding-top: 12px; margin-top: 4px; }
  .entry-layout :is(#hour-form,#expense-form) .chips button { font-size: 12px; min-height: 44px; }
  .entry-layout #hour-form .time-field input { font-size: 20px; }
