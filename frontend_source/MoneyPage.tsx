@@ -58,7 +58,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
  <section className="panel today-records"><div className="panel-heading"><div><h2>Сегодняшние расходы</h2><p className="hint">{todayExpenses.length} записей · {money(todaySpent)} BYN</p></div><button className="quiet" onClick={()=>{setMonth(today().slice(0,7));setEdit(null);setView('history')}}>Вся история →</button></div><div className="record-list">{todayExpenses.slice(0,3).map(t=>renderExpense(t))}</div>{!todayExpenses.length&&<p className="empty">Сегодня расходов пока нет.</p>}</section>
  </div>
  <div className="home-insights"><section className="panel quick-metrics home-statistics" aria-label="Сводка расходов">
-  <header className="home-summary-heading"><h2>Расходы по периодам</h2><span>{new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(asOf))}</span></header>
+  <header className="home-summary-heading"><h2>Расходы</h2><span>{new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(asOf))}</span></header>
   <div className="home-summary-main">
    <div className="quick-metric summary-primary"><h2>За месяц</h2><strong>{money(spending.month)} <small>BYN</small></strong></div>
   </div>
@@ -67,7 +67,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
    <div className="quick-metric"><h2>За неделю</h2><strong>{money(spending.week)} <small>BYN</small></strong></div>
   </div>
  </section>
- <aside className="money-overview"><ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);setEdit(null);setView('report')}}/><section className="panel finance-cycle" aria-label="Зарплатный период"><header className="finance-cycle-head"><h2>Зарплатный период</h2></header><CashPeriodCard data={data} date={asOf}/><section className="salary-limit-summary" aria-label="Лимит зарплатного периода">
+ <aside className="money-overview"><section className="panel finance-cycle" aria-label="Зарплатный период"><header className="finance-cycle-head"><h2>Зарплатный период</h2></header><CashPeriodCard data={data} date={asOf}/><section className="salary-limit-summary" aria-label="Лимит зарплатного периода">
   <div className="quick-metric"><h2>Потрачено за период</h2>
    <strong>{money(cycle.spent)} <small>BYN</small></strong>
    <p className="hint">{cycle.lastPayment?'С '+dateLabel(cycle.lastPayment):'До первой записанной выплаты'}</p>
@@ -75,7 +75,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
     {cycleCategories.map(({name,amount})=><div className="fact" key={name}><span>{name}</span><b>{money(amount)} BYN</b></div>)}
    </details>}
   </div>
-  <div className="quick-metric"><h2>{cycle.remaining!==null&&cycle.remaining<0?'Перерасход по лимиту':'Остаток по лимиту'}</h2>
+  <div className="quick-metric remaining-limit"><h2>{cycle.remaining!==null&&cycle.remaining<0?'Перерасход по лимиту':'Остаток по лимиту'}</h2>
    {cycle.remaining===null?<a className="secondary" href="#settings-budget">Задать общий лимит</a>:<>
     <strong>{money(Math.abs(cycle.remaining))} <small>BYN</small></strong>
     {cycle.guide!==null&&cycle.expected&&cycle.guideUntil?<p>Ориентир на ближайшие 7 дней: <b>{money(cycle.guide)} BYN</b><br/><small>Ориентир до {dateLabel(cycle.guideUntil)} · выплата ожидается до {dateLabel(cycle.expected)}</small></p>:
@@ -83,7 +83,7 @@ function Money({data,active,reopen,save,busy,addExpense,jobs,retry,stamp,loading
    </>}
   </div>
  </section></section>
-
+ <ExpenseWeek week={week} onReport={()=>{setPeriodStart(null);setEdit(null);setView('report')}}/>
  </aside></div>
 
 </div>}
