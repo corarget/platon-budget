@@ -105,6 +105,11 @@ try{
    await visible.getByRole('link',{name:'Задать общий лимит'}).waitFor();
    const spendingSummary=visible.getByRole('region',{name:'Сводка расходов'});
    for(const name of ['Сегодня','За неделю','За месяц'])await spendingSummary.getByRole('heading',{name,exact:true}).waitFor();
+   assert.equal(await spendingSummary.locator('.panel.quick-metric').count(),0,'Expenses must use one grouped summary');
+   if(await page.evaluate(()=>innerWidth>=1200)){
+    const entry=await visible.locator('#expense-form').boundingBox(), summary=await spendingSummary.boundingBox();
+    assert.ok(entry.x+entry.width<=summary.x+1 && Math.abs(entry.y-summary.y)<=2,'Desktop expense entry and summary are side by side');
+   }
    if(mobile){
     const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
     const form=await visible.locator('#expense-form').boundingBox();
@@ -231,7 +236,16 @@ try{
    await visible.locator('#hour-form form').waitFor();
    const hourSummary=visible.getByRole('region',{name:'Краткая сводка времени'});
    for(const name of ['Сегодня','За неделю','За месяц','Доход за месяц'])await hourSummary.getByRole('heading',{name,exact:true}).waitFor();
-   assert.match(await hourSummary.locator('.quick-metric').last().locator('strong').innerText(),/^3\s*€/);
+   assert.match(await hourSummary.locator('.summary-primary strong').innerText(),/^3\s*€/);
+   assert.equal(await hourSummary.locator('.panel.quick-metric').count(),0,'Actual totals must be grouped, not independent tiles');
+   const entryBox=await visible.locator('#hour-form').boundingBox(), summaryBox=await hourSummary.boundingBox();
+   if(await page.evaluate(()=>innerWidth>=1200)){
+    assert.ok(entryBox.x+entryBox.width<=summaryBox.x+1,'Desktop must place summary beside entry');
+    assert.ok(Math.abs(entryBox.y-summaryBox.y)<=2,'Desktop summary begins at entry height');
+   }else{
+    assert.ok(entryBox.y+entryBox.height<=summaryBox.y+1,'Narrow layout keeps entry first');
+   }
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Hours dashboard fits viewport');
    const forecast=visible.locator('.hours-month-card .hours-forecast');
    await forecast.getByRole('heading',{name:'Прогноз на конец месяца'}).waitFor();
    await forecast.getByText(/^≈ .+€/).waitFor();
