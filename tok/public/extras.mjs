@@ -2,7 +2,7 @@ import {extraChoice,extraTemporal,bindExtraControls,updateExtraChoice,validateEx
 import{esc as e,today,dateText,money,cents,dayOK}from'./model.mjs';
 import{palette,applyTheme,colorNames,numDetails}from'./theme.mjs';
 import{demoTools}from'./extras-demo.mjs';
-const tools=[['budget','Бюджет и лимиты'],['rates','Ставка и типы работы'],['shop','Список покупок'],['reports','Рабочие отчёты'],['life','Личный прогресс'],['records','Управление записями'],['sync','Источники и очередь'],['apple','Импорт Apple Pay'],['device','Подключить устройство'],['theme','Оформление']];
+const tools=[['budget','Бюджет'],['categories','Категории'],['rates','Рабочие часы'],['data','Данные'],['shop','Список покупок'],['reports','Рабочие отчёты'],['life','Личный прогресс'],['records','Управление записями'],['sync','Источники и очередь'],['apple','Импорт Apple Pay'],['device','Подключить устройство'],['theme','Оформление']];
 const titles=Object.fromEntries(tools),kinds={expense:'Расход',income:'Выплата',work:'Часы'},units={pack:'шт.',kg:'кг',l:'л'},months=()=>today().slice(0,7);
 const ctl=(label,name,val='',type='text',attrs='')=>{
  const required=/\brequired\b/.test(attrs),min=attrs.match(/\bmin="([^"]+)"/)?.[1],max=attrs.match(/\bmax="([^"]+)"/)?.[1];
@@ -21,16 +21,63 @@ const detail=(name,body)=>`<details><summary>${e(name)}</summary>${body}</detail
 const minput=(label,name,v='',required=true)=>ctl(label,name,v,'text',`inputmode="decimal" maxlength="13" ${required?'required':''}`);
 const monetary=(v,allowZero=false)=>{if(allowZero&&/^0(?:[.,]0{1,2})?$/.test(String(v).trim()))return 0;let n=cents(v);if(n===null||n>1e11)throw Error('Проверьте сумму: не более двух знаков после запятой.');return n};
 const asY=v=>String(v??0).replace('.',',');
-const menu=(key)=>tools.map(([id,t])=>`<button type="button" data-xtool="${id}" ${key===id?'aria-current="true"':''}>${t}<span aria-hidden="true">›</span></button>`).join('');
-let selected=null,selectedMode=null,curMonth=months();
-export function renderExtras(s){if(s.mode!==selectedMode){selected=null;selectedMode=s.mode}return `<div class="xtools" data-open="${selected?'yes':'no'}"><div class="mast xmast"><div><h1>Настройки</h1></div></div><div class="xlayout"><nav class="xmenu" aria-label="Разделы настроек">${menu(selected||'budget')}</nav><section class="xpanel" aria-label="Выбранный раздел">${b('‹ Все настройки','back','','class="xback"')}<h2 tabindex="-1"></h2><div class="xerr" role="alert" hidden></div><div class="xbody"></div></section></div>${s.mode==='demo'?'<button type="button" class="xexit" data-act="demo-exit">Выйти из демо</button>':''}</div>`}
+const mainSections=[['budget','Бюджет','#settings-budget'],['categories','Категории','#settings-categories'],['rates','Часы','#settings-hours'],['data','Данные','#settings-data']];
+const groupName=k=>['sync','device','records','apple','theme'].includes(k)?'data':k;
+const hashSections={settings:'budget',tools:'budget','settings-budget':'budget','settings-categories':'categories','settings-hours':'rates','settings-data':'data','hours-source':'data','settings-sync':'sync','settings-device':'device','settings-records':'records','settings-apple':'apple','settings-appearance':'theme',shopping:'shop',reports:'reports',progress:'life',life:'life'};
+const selectedHash=()=>{const key=location.hash.slice(1).toLowerCase();return Object.hasOwn(hashSections,key)?hashSections[key]:'budget'};
+const useLink=(label,url,id='')=>`<a class="tx-settings-link" href="${url}" ${id?`data-xtool="${id}"`:''}><span>${label}</span><b aria-hidden="true">↗</b></a>`;
+const menu=key=>mainSections.map(([id,text,url])=>`<a href="${url}" data-xtool="${id}" ${groupName(key)===id?'aria-current="page"':''}>${text}</a>`).join('');
+const shortcuts=[['Список покупок','#shopping','shop'],['Рабочие отчёты','#reports','reports'],['Личный прогресс','#progress','life']];
+const administrator=[['Источники и очередь','#settings-sync','sync'],['Подключить устройство','#settings-device','device'],['Управление записями','#settings-records','records'],['Apple Pay','#settings-apple','apple'],['Оформление','#settings-appearance','theme']];
+let curMonth=months(),lastMode=null;
+export function setExtrasSection(section){return Object.hasOwn(titles,section);}
+export function renderExtras(s){
+ if(lastMode!==s.mode){lastMode=s.mode;curMonth=months()}
+ const area=selectedHash(),feature=shortcuts.some(x=>x[2]===area);
+ return `<div class="xtools tx-settings" data-area="${area}" data-open="yes"><div class="tok-chapter"><h1>${feature?titles[area]:'Настройки'}</h1></div>${feature?'':`<nav class="tx-settings-nav" aria-label="Разделы настроек">${menu(area)}</nav>`}
+ <section class="xpanel tx-settings-panel" aria-label="${feature?'Инструмент':'Выбранный раздел'}">${!mainSections.some(x=>x[0]===area)?`<a class="tx-settings-back" href="#settings-data">‹ ${feature?'Инструменты':'Данные'}</a>`:''}<h2 tabindex="-1" ${feature||mainSections.some(x=>x[0]===area)?'class="sr"':''}></h2><div class="xerr" role="alert" hidden></div><div class="xbody"></div></section>${s.mode==='demo'?'<button type="button" class="xexit" data-act="demo-exit">Выйти из демо</button>':''}</div>`;
+}
+const card=(title,body,opt='')=>`<section class="tx-settings-card ${opt}"><h3>${title}</h3>${body}</section>`;
 const monthFor=(s,m)=>s.months?.[m]||{...((s.months||{})[Object.keys(s.months||{}).filter(k=>k<m).sort().at(-1)]||{salary:0,payStart:5,payEnd:15}),categories:((s.months||{})[Object.keys(s.months||{}).filter(k=>k<m).sort().at(-1)]?.categories||[]).filter(c=>!c.archived).map(c=>({...c}))};
-function budget(s,m){if(!s.apiCaps?.budget)return '<p>Бюджет недоступен. Обновите источники перед изменением.</p>';const cfg=monthFor(s,m),cash=s.cash;return ctl('Месяц настроек','xmonth',m,'month','required')+form('month',minput('Плановая зарплата, BYN','salary',asY(cfg.salary))+'<div class="xrow">'+ctl('Окно выплаты: с','start',cfg.payStart??5,'number','required min="1" max="28"')+ctl('по число','end',cfg.payEnd??15,'number','required min="1" max="28"')+'</div>','Сохранить месяц')+
-form('limit',minput('Общий лимит зарплатного периода, BYN','limit',s.periodLimit==null?'':asY(s.periodLimit),false)+'<small>Пустое поле снимает общий лимит; расходы сохранятся.</small>','Сохранить лимит')+
-'<h3>Категории месяца</h3>'+ul(cfg.categories.map((c,i)=>detail(c.name+(c.archived?' · в архиве':''),form('category',minput('Лимит категории, BYN','limit',asY(c.limit))+pick('Доступность','archive',[['no','Активна'],['yes','В архиве']],c.archived?'yes':'no')+'<small>Архив не меняет старые расходы.</small>','Сохранить категорию',c.name))))+
-form('new-category',ctl('Новая категория','category','','text','required maxlength="50"')+minput('Лимит, BYN','limit','0'),'Добавить категорию')+
-detail('Начальный остаток',form('opening',ctl('Дата начала учёта','date',cash?.openingDate||[today(),...s.records.filter(r=>['expense','income'].includes(r.kind)).map(r=>r.day)].sort()[0],'date',`required max="${today()}"`)+minput('Остаток на начало дня, BYN','amount',asY(cash?.openingBalance)),'Сохранить остаток'))}
-function rates(s){const future=new Date(today().slice(0,7)+'-01T12:00Z');future.setUTCMonth(future.getUTCMonth()+1);const next=future.toISOString().slice(0,7),rs=s.hourlyRates||[];return `<p>Ставка сейчас: ${s.rateCents==null?'неизвестна':e(money(s.rateCents))+' EUR/ч'}. Изменения действуют только с будущего месяца.</p>`+ul(rs.map(r=>`<strong>${e(r.from)} · ${e(money(r.cents))} EUR/ч</strong>${r.from.slice(0,7)>=next?b('Отменить изменение','cancel-rate',r.from):''}`))+(s.apiCaps?.budget?form('rate',ctl('Действует с месяца','from',next,'month',`required min="${next}"`)+minput('Новая ставка, EUR/ч','rate'),'Сохранить ставку'):'')+'<h3>Типы работы</h3><p>'+e(s.hourTypes?.join(' · ')||'Нет доступных типов')+'</p>'+(s.apiCaps?.typeCreationEnabled?form('type',ctl('Новый тип','type','','text','required maxlength="80"'),'Добавить тип'):'')}
+const categoriesKey=name=>String(name||'').trim().normalize('NFC').toLocaleLowerCase('ru-RU');
+const noBudget='<p class="xnote">Бюджет недоступен. <button type="button" data-x="reload">Обновить</button></p>';
+function payments(s){
+ const rs=s.records.filter(x=>x.kind==='income'&&!x.pending&&(x.category==='Зарплата'||x.payMonth)).sort((a,b)=>b.day.localeCompare(a.day)),last=rs[0];
+ return card('Выплата', (last?`<div class="tx-pay-summary"><span>Последняя · ${e(dateText(last.day))}</span><strong>${money(last.cents)} BYN</strong></div>`:'')+
+ detail('Записать выплату',form('salary-receipt',ctl('Дата поступления','date',today(),'date',`required max="${today()}"`)+minput('Получено, BYN','amount'),'Сохранить выплату'))+
+ (last?detail('История выплат · '+rs.length,ul(rs.map(x=>detail(dateText(x.day)+' '+x.day.slice(0,4)+' · '+money(x.cents)+' BYN',form('salary-receipt',ctl('Дата поступления','date',x.day,'date',`required max="${today()}"`)+minput('Сумма, BYN','amount',asY(x.cents/100)),'Сохранить изменение',x.id)+b('Удалить выплату','drop-record',x.id))))):''));
+}
+function budget(s,m){
+ if(!s.apiCaps?.budget)return noBudget;
+ const cfg=monthFor(s,m);
+ return `<div class="tx-settings-grid">${card('Общий лимит',form('limit',minput('От зарплаты до зарплаты, BYN','limit',s.periodLimit==null?'':asY(s.periodLimit),false)+'<small>Пустое поле снимает лимит.</small>','Сохранить лимит'))}
+ ${card('План зарплаты',ctl('Месяц работы','xmonth',m,'month','required')+form('month',minput('Плановая сумма, BYN','salary',asY(cfg.salary))+'<span class="tx-setting-label">Ожидаемая выплата в следующем месяце</span><div class="xrow tx-two">'+ctl('С числа','start',cfg.payStart??5,'number','required min="1" max="28"')+ctl('По число','end',cfg.payEnd??15,'number','required min="1" max="28"')+'</div>','Сохранить план'))}${payments(s)}</div>`;
+}
+function categories(s,m){
+ if(!s.apiCaps?.budget)return noBudget;
+ const cfg=monthFor(s,m),active=cfg.categories.filter(c=>!c.archived),archive=cfg.categories.filter(c=>c.archived);
+ const row=c=>`<details class="tx-cat-row"><summary><span>${e(c.name)}</span><span class="tx-cat-limit">${c.limit>0?e(money(Math.round(c.limit*100)))+' BYN':'Без лимита'}</span></summary>${form('category',ctl('Название','category',c.name,'text','required maxlength="50"')+minput('Лимит, BYN','limit',asY(c.limit))+pick('В списке расходов','archive',[['no','Показывать'],['yes','Скрыть']],c.archived?'yes':'no'),'Сохранить',c.name)}${c.archived?'':b('Удалить категорию','category-remove',c.name)}</details>`;
+ return card('Категории расходов',ctl('Месяц','xmonth',m,'month','required')+(active.length?active.map(row).join(''):'<p class="xnote">Нет активных категорий.</p>')+
+ `<details class="tx-add-category"><summary>＋ Добавить категорию</summary>${form('new-category',ctl('Название','category','','text','required maxlength="50"')+minput('Лимит, BYN','limit','0'),'Добавить')}</details>`+
+ (archive.length?detail('Архив · '+archive.length,archive.map(row).join('')):''));
+}
+function rates(s){
+ const future=new Date(today().slice(0,7)+'-01T12:00Z');future.setUTCMonth(future.getUTCMonth()+1);const next=future.toISOString().slice(0,7),rs=s.hourlyRates||[];
+ const amount=s.rateCents==null?'—':e(money(s.rateCents))+' EUR/ч';
+ const change=s.apiCaps?.budget?detail('Изменить ставку',form('rate',ctl('С какого месяца','from',next,'month',`required min="${next}"`)+minput('Ставка, EUR/ч','rate'),'Сохранить ставку')):'';
+ const history=rs.length?detail('История ставок',ul(rs.map(r=>`<strong>${e(r.from)} · ${e(money(r.cents))} EUR/ч</strong>${r.from.slice(0,7)>=next?b('Отменить','cancel-rate',r.from):''}`))):'';
+ const kinds=s.hourTypes?.length?`<ul class="tx-type-list">${s.hourTypes.map(t=>'<li>'+e(t)+'</li>').join('')}</ul>`:'<p>Нет доступных видов.</p>';
+ const add=s.apiCaps?.typeCreationEnabled?detail('＋ Добавить вид работы',form('type',ctl('Название','type','','text','required maxlength="80"'),'Добавить')):'';
+ return '<div class="tx-settings-grid">'+card('Почасовая ставка','<div class="tx-pay-summary"><span>Сейчас</span><strong>'+amount+'</strong></div>'+change+history)+card('Виды работы',kinds+add)+'</div>';
+}
+function dataSettings(s){
+ const cash=s.cash,earliest=[today(),...s.records.filter(r=>['expense','income'].includes(r.kind)).map(r=>r.day)].sort()[0];
+ const opening=s.apiCaps?.budget?detail('Начальный остаток',form('opening',ctl('Дата начала учёта','date',cash?.openingDate||earliest,'date',`required max="${earliest}"`)+minput('Остаток на начало дня, BYN','amount',asY(cash?.openingBalance)),'Сохранить остаток')):'';
+ const connection=s.mode==='private'?`<details ${location.hash==='#hours-source'?'open':''}><summary>Подключение Google-таблицы</summary>${form('hours-source',ctl('URL развёртывания Apps Script','url','','url','required maxlength="400" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"'),'Проверить и подключить')}</details>`:'';
+ return `<div class="tx-settings-grid">${card('Бюджет и таблица',opening+connection+`<div class="tx-settings-actions">${b('Скачать бюджет · JSON','json-export')}${b('Скачать журнал · CSV','csv')}</div>`)}
+ ${card('Управление',`<div class="tx-settings-links">${administrator.map(x=>useLink(...x)).join('')}</div>`)}
+ ${card('Отдельные инструменты',`<div class="tx-settings-links">${shortcuts.map(x=>useLink(...x)).join('')}</div>`)}</div>`;
+}
 const csvCell=v=>{let t=String(v??'');if(/^[\s]*[=+@\-]/.test(t))t="'"+t;return '"'+t.replaceAll('"','""')+'"'};
 function csv(s){const body=[['Дата','Вид записи','Категория','Сумма, BYN','Начало','Конец','Заметка'],...s.records.map(r=>[r.day,kinds[r.kind],r.category,r.cents==null?'':(r.cents/100).toFixed(2).replace('.',','),r.start,r.end,r.note])].map(row=>row.map(csvCell).join(';')).join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff',body],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='budget-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function recs(s,term='',limit=25){const rows=s.records.filter(r=>r.kind!=='work'&&[r.day,r.note,r.category].join(' ').toLowerCase().includes(term.toLowerCase())).sort((a,b)=>b.day.localeCompare(a.day));return ul(rows.slice(0,limit).map(r=>`<strong>${e(r.category)} · ${e(money(r.cents))} BYN</strong><small>${e(r.day)} · ${e(kinds[r.kind])}${r.note?' · '+e(r.note):''}</small>${b('Удалить запись','drop-record',r.id)}`))+(rows.length>limit?b('Показать ещё','more-records'):'')+(!rows.length?'<p>Подходящих записей нет.</p>':'')}
@@ -43,15 +90,35 @@ function apple(d){return `<p>Импорт покупок через команд
 const appearanceDetails=v=>{let c={...palette('paper'),...v};return detail('Своя палитра и параметры',form('custom-theme','<fieldset><legend>Цвета</legend>'+Object.entries(colorNames).map(([k,label])=>ctl(label,k,c[k],'color')).join('')+'</fieldset><fieldset><legend>Поверхности и поля</legend>'+Object.entries(numDetails).map(([k,[label,min,max]])=>ctl(label,k,c[k],'number',`min="${min}" max="${max}" required`)).join('')+'</fieldset>'+ctl('Свой фон · WebP до 72 КБ','backgroundFile','','file','accept="image/webp"')+pick('Текущий фон','bgMode',[['keep','Сохранить'],['remove','Снять фон']],'keep')+'<small>Файл синхронизируется только после сохранения. Внешние ссылки на фон не загружаются.</small>','Сохранить оформление'))};
 function life(l,date){const d=l.data,c=d.campaign,dd=d.daily[date]||{quests:[],checkins:{},review:''};return detail('Цель и направление',form('life-direction',txt('К чему стремлюсь','vision',d.direction.vision)+txt('Чего избегаю','antiVision',d.direction.antiVision)+txt('Кем хочу быть','identity',d.direction.identity,800)+txt('Цель на год','yearGoal',d.direction.yearGoal,1200)+txt('Ограничения (по одному в строке)','constraints',d.direction.constraints.join('\n')),'Сохранить направление'))+detail(c.title||'Текущий проект',form('life-campaign',ctl('Проект','title',c.title,'text','required maxlength="120"')+txt('Результат','outcome',c.outcome,1200)+ctl('Начало','startDate',c.startDate,'date','required')+ctl('Завершение','endDate',c.endDate,'date','required')+ctl('Следующий шаг','nextStep',c.nextStep,'text','maxlength="300"')+ctl('Готовность, %','progress',c.progress,'number','required min="0" max="100"'),'Сохранить проект'))+detail('Оценка сфер',ul(d.areas.map(a=>form('life-area',ctl(e(a.name)+' · оценка от 0 до 10','score',a.score??'','number','min="0" max="10"')+txt('Заметка','note',a.note,500),'Обновить оценку',a.id))))+'<h3>Запись дня</h3>'+ctl('День дневника','lifeday',date,'date','required')+form('life-day',txt('Что откладывал','avoidance',dd.checkins.avoidance)+txt('Что получилось','result',dd.checkins.result)+txt('На что ушло время','waste',dd.checkins.waste)+txt('Итог дня','review',dd.review),'Сохранить запись')+ul(dd.quests.map(q=>e(q.title)+' · '+(q.done?'выполнено':'в плане')+' '+b(q.done?'Вернуть':'Выполнить','life-toggle',q.id)))+(dd.quests.length<5?form('life-quest',ctl('Новая задача дня','title','','text','required maxlength="180"'),'Добавить задачу'):'')}
 const noDemo='<p>В демо нет подключения к этому источнику. Личные данные не загружаются.</p>';
+const validScriptUrl=value=>typeof value==='string'&&value.length<=400&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(value);
+async function settingsRequest(path,body){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),body?31000:15000);
+ try{
+  const res=await fetch(path,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:ctrl.signal,...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{method:'GET'})});
+  const err=(message)=>Object.assign(new Error(message),{status:res.status});
+  if(res.status===401||res.status===403)throw err('Личная сессия истекла. Подключите устройство.');
+  if(!res.ok||res.headers.get('X-Platon-Offline'))throw err(body?'Источник не подтверждён. Обновите часы перед повтором.':'Свежую копию получить не удалось.');
+  const raw=await res.json().catch(()=>null);
+  if(!raw||typeof raw!=='object'||raw.error)throw err(body?'Подключение не подтверждено.':'Сервер не подтвердил копию.');
+  return raw;
+ }finally{clearTimeout(timer)}
+}
+function saveJSON(data){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');
+ a.href=url;a.download='platon-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function demoCopy(s){
+ return {months:s.months||{},transactions:s.records.filter(x=>x.kind==='expense'&&!x.pending).map(x=>({id:x.id,date:x.day,amount:x.cents/100,category:x.category,note:x.note||''})),cash:s.cash||null,periodLimit:s.periodLimit??null,hourlyRates:s.hourlyRates||[]};
+}
 const checkedAck=(r)=>{if(r?.saved!==true)throw Error('Подтверждение не получено. Проверьте состояние перед повтором.')};
-export function bindExtras(shell,{state,adapter,refresh,notify}){let s=state,a=adapter;const root=shell.querySelector('.xtools');if(!root)return;bindExtraControls(root);if(s.mode==='demo'){try{({s,a}=demoTools(s,adapter))}catch{root.innerHTML='<h1>Настройки</h1><p role="alert">Не удалось прочитать демонстрационные настройки на этом устройстве. Личные данные не изменены.</p><button class="xexit" data-act="demo-exit">Выйти из демо</button>';return}}const $=q=>root.querySelector(q),body=$('.xbody'),heading=$('.xpanel h2'),err=$('.xerr');let area=selected||'budget',stamp=0,busy=false,items=[],offers=new Map(),appleData,lifeData,lifeDate=today(),reportDate='',currentAppearance,term='',limit=25,confirmFn=null,confirmInvoker=null,secretTimer,destructSecret=()=>{};
+export function bindExtras(shell,{state,adapter,refresh,notify}){let s=state,a=adapter;const root=shell.querySelector('.xtools');if(!root)return;bindExtraControls(root);if(s.mode==='demo'){try{({s,a}=demoTools(s,adapter))}catch{root.innerHTML='<h1>Настройки</h1><p role="alert">Не удалось прочитать демонстрационные настройки на этом устройстве. Личные данные не изменены.</p><button class="xexit" data-act="demo-exit">Выйти из демо</button>';return}}const $=q=>root.querySelector(q),body=$('.xbody'),heading=$('.xpanel h2'),err=$('.xerr');let area=root.dataset.area||'budget',stamp=0,busy=false,items=[],offers=new Map(),appleData,lifeData,lifeDate=today(),reportDate='',currentAppearance,term='',limit=25,confirmFn=null,confirmInvoker=null,secretTimer,destructSecret=()=>{};
 const displayError=ex=>{if(!root.isConnected)return;err.hidden=false;err.textContent=ex?.message||'Не удалось выполнить действие. Проверьте соединение.'};
 const timely=(tag)=>tag===stamp&&root.isConnected;
 function validated(d,field){if(!Array.isArray(d?.[field]))throw Error('Источник вернул неполный ответ.');return d[field]}
-function ask(question,go){confirmInvoker=document.activeElement;confirmFn=go;root.querySelector('.xconfirm')?.remove();let node=document.createElement('div');node.className='xconfirm';node.innerHTML=`<p>${e(question)}</p><div class="xrow">${b('Подтвердить','yes')}${b('Отмена','no')}</div>`;body.prepend(node);node.querySelector('[data-x=no]').focus()}
+function ask(question,go){confirmInvoker=document.activeElement?.matches?.('button,input,summary')?document.activeElement:confirmInvoker;confirmFn=go;root.querySelector('.xconfirm')?.remove();let node=document.createElement('div');node.className='xconfirm';node.innerHTML=`<p>${e(question)}</p><div class="xrow">${b('Подтвердить','yes')}${b('Отмена','no')}</div>`;body.prepend(node);node.scrollIntoView({block:'nearest'});node.querySelector('[data-x=no]').focus()}
 function secret(value,label){destructSecret();let node=document.createElement('div');node.className='xbox xsecret';node.innerHTML=`<p>${e(label)}</p>${ctl('Одноразовое отображение','onetime','','text','readonly autocomplete="off" spellcheck="false" autocapitalize="off"')}${b('Скрыть','hide-secret')}`;body.prepend(node);const el=node.querySelector('input');el.value=value;el.focus();el.select();clearTimeout(secretTimer);const hide=()=>{el.value='';node.remove();clearTimeout(secretTimer);document.removeEventListener('visibilitychange',onHide);window.removeEventListener('pagehide',hide);window.removeEventListener('hashchange',hide);destructSecret=()=>{}};destructSecret=hide;window.addEventListener('hashchange',hide,{once:true});const onHide=()=>{if(document.hidden)hide()};document.addEventListener('visibilitychange',onHide);window.addEventListener('pagehide',hide,{once:true});secretTimer=setTimeout(hide,60000)}
-async function paint(focus=false){destructSecret();const tag=++stamp;let r=area;confirmFn=null;offers.clear();err.hidden=true;heading.textContent=titles[r];$('.xmenu').innerHTML=menu(r);body.innerHTML='<p role="status">Загрузка…</p>';try{let html;
-if(r==='budget')html=budget(s,curMonth)+(s.mode==='private'&&s.apiCaps?.budget?'<div data-period-detail></div>':'');else if(r==='rates')html=rates(s);
+async function paint(focus=false){destructSecret();const tag=++stamp;let r=area;confirmFn=null;offers.clear();err.hidden=true;heading.textContent=titles[r];body.innerHTML='<p role="status">Загрузка…</p>';try{let html;
+if(r==='budget')html=budget(s,curMonth)+(s.mode==='private'&&s.apiCaps?.budget?'<div data-period-detail></div>':'');else if(r==='categories')html=categories(s,curMonth);else if(r==='rates')html=rates(s);else if(r==='data')html=dataSettings(s);
 else if(r==='shop'){const rows=validated(await a.shopping(),'items');if(!timely(tag))return;items=rows;html=shop(s,items)}
 else if(r==='records')html='<p>Исправляйте записи в <a href="#archive">Архиве</a>. Удалять здесь можно только расходы и выплаты.</p>'+b('Скачать журнал CSV','csv')+ctl('Найти по дате, категории или заметке','xsearch',term,'search')+'<div class="xrecords">'+recs(s,term,limit)+'</div>';
 else if(r==='sync')html=sync(s);
@@ -67,7 +134,22 @@ async function lifeWrite(fn){const d=structuredClone(lifeData.data);fn(d);const 
 const dayEntry=d=>(d.daily[lifeDate]??={quests:[],checkins:{avoidance:'',result:'',waste:''},review:''});
 const editMonth=(fn)=>a.editBudget(d=>{const m=d.months[curMonth]??=structuredClone(monthFor(d,curMonth));fn(m,d)},s.budgetRevision);
 function removePrompt(action,id){if(action==='drop-record'){const r=s.records.find(x=>x.id===id);if(!r||r.kind==='work')return;ask('Удалить '+(kinds[r.kind]||'запись').toLowerCase()+' «'+r.category+'» за '+r.day+' на '+money(r.cents)+' BYN? Отменить это нельзя.',async()=>{await a.dropRecord(id);await reload('Запись удалена')})}else if(action==='shop-delete'){const row=items.find(x=>x.id===id);if(row)ask('Удалить «'+row.name+'» из списка?',()=>shopWrite('delete',{id}))}else if(action==='shop-clear'){const ids=items.filter(x=>x.checked).map(x=>x.id);if(ids.length)ask('Удалить отмеченные позиции ('+ids.length+')?',()=>shopWrite('clear',{ids}))}}
-async function use(action,id){if(action==='yes'){const fn=confirmFn;confirmFn=null;root.querySelector('.xconfirm')?.remove();if(fn)await fn();return}if(action==='no'){confirmFn=null;root.querySelector('.xconfirm')?.remove();if(confirmInvoker?.isConnected){confirmInvoker.focus()}else heading.focus();return}if(action==='back'){selected=null;root.dataset.open='no';destructSecret();$('.xmenu [aria-current]')?.focus();return}if(action==='hide-secret'){destructSecret();heading.focus();return}if(action==='retry-read')return paint();if(action==='reload')return reload('Источники обновлены');if(action==='csv'){csv(s);return}if(action==='more-records'){limit+=25;$('.xrecords').innerHTML=recs(s,term,limit);return}
+async function use(action,id){if(action==='yes'){const fn=confirmFn;confirmFn=null;root.querySelector('.xconfirm')?.remove();if(fn)await fn();return}if(action==='no'){confirmFn=null;root.querySelector('.xconfirm')?.remove();if(confirmInvoker?.isConnected){confirmInvoker.focus()}else heading.focus();return}if(action==='hide-secret'){destructSecret();heading.focus();return}if(action==='retry-read')return paint();if(action==='reload')return reload('Источники обновлены');if(action==='csv'){csv(s);return}
+if(action==='json-export'){
+ if(s.mode==='demo'){saveJSON(demoCopy(s));return}
+ let got;try{got=await settingsRequest('/budget.ashx')}catch(ex){if(ex.status===401||ex.status===403)await refresh();throw ex}
+ if(!Number.isSafeInteger(got.revision)||!got.data?.months||typeof got.data.months!=='object'||Array.isArray(got.data.months)||!Array.isArray(got.data.transactions))throw Error('Копия бюджета неполная.');
+ if(root.isConnected){saveJSON(got.data);notify('Копия бюджета скачивается')}return;
+}
+if(action==='category-remove'){
+ const row=monthFor(s,curMonth).categories.find(c=>c.name===id);if(!row)return;
+ const used=s.records.some(x=>x.kind==='expense'&&x.day.startsWith(curMonth)&&categoriesKey(x.category)===categoriesKey(id));
+ return ask(used?'Скрыть категорию «'+id+'»? Расходы останутся в истории.':'Удалить категорию «'+id+'»?',async()=>{
+  await editMonth((m,d)=>{const index=m.categories.findIndex(c=>c.name===id);if(index<0)throw Error('Категория изменилась.');
+   if(d.transactions.some(x=>x.date.startsWith(curMonth)&&categoriesKey(x.category)===categoriesKey(id)))m.categories[index].archived=true;else m.categories.splice(index,1);
+  });return reload(used?'Категория скрыта':'Категория удалена');
+ });
+}if(action==='more-records'){limit+=25;$('.xrecords').innerHTML=recs(s,term,limit);return}
 if(['drop-record','shop-delete','shop-clear'].includes(action))return removePrompt(action,id);
 if(action==='cancel-rate')return ask('Отменить запланированную ставку с '+id+'?',async()=>{await a.setRate({from:id,cancel:true});await reload('Изменение ставки отменено')});
 if(action==='theme'){if(!['paper','night'].includes(id))return;let v=palette(id,currentAppearance);checkedAck(await a.setAppearance(v));applyTheme(v);currentAppearance=v;await paint();notify('Палитра сохранена');return}
@@ -85,7 +167,40 @@ if(action==='apple-discard')return ask('Отклонить операцию бе
 if(action==='life-toggle')return lifeWrite(d=>{const q=dayEntry(d).quests.find(q=>q.id===id);if(!q)throw Error('Задача изменилась.');q.done=!q.done})}
 async function submit(action,f,id){validateExtraForm(f);const val=Object.fromEntries(new FormData(f));if(action==='month'){const salary=monetary(val.salary,true)/100,start=Number(val.start),end=Number(val.end);if(!(start>=1&&end<=28&&start<=end))throw Error('Окно выплаты: с 1-го по 28-е, начало не позже окончания.');await editMonth(m=>Object.assign(m,{salary,payStart:start,payEnd:end}));await reload('Настройки месяца сохранены');return}
 if(action==='limit'){const n=val.limit.trim()===''?null:monetary(val.limit)/100;await a.editBudget(d=>{d.periodLimit=n},s.budgetRevision);return reload('Лимит сохранён')}
-if(action==='category'||action==='new-category'){let n=monetary(val.limit,true)/100;await editMonth(m=>{if(action==='category'){let c=m.categories.find(c=>c.name===id);if(!c)throw Error('Категория изменилась.');c.limit=n;c.archived=val.archive==='yes'}else{let nm=val.category.trim();if(!nm||m.categories.some(c=>c.name.toLowerCase()===nm.toLowerCase()))throw Error('Нужно уникальное название категории.');m.categories.push({name:nm,limit:n})}});return reload('Категории сохранены')}
+if(action==='category'||action==='new-category'){
+ const n=monetary(val.limit,true)/100,nm=val.category.trim(),key=categoriesKey(nm);
+ if(!key||nm.length>50)throw Error('Укажите название категории.');
+ await editMonth((m,d)=>{
+  if(m.categories.some(c=>(action!=='category'||c.name!==id)&&categoriesKey(c.name)===key))throw Error('Такая категория уже есть.');
+  if(action==='new-category'){if(m.categories.length>=100)throw Error('Не более 100 категорий в месяце.');m.categories.push({name:nm,limit:n});return}
+  const c=m.categories.find(c=>c.name===id);if(!c)throw Error('Категория изменилась.');
+  if(c.name!==nm)for(const tx of d.transactions){if(tx.date.startsWith(curMonth)&&categoriesKey(tx.category)===categoriesKey(id))tx.category=nm}
+  c.name=nm;c.limit=n;c.archived=val.archive==='yes';
+ });
+ return reload('Категории сохранены');
+}
+if(action==='salary-receipt'){
+ const amount=monetary(val.amount);
+ if(!dayOK(val.date)||val.date>today())throw Error('Укажите дату полученной выплаты.');
+ const existing=id&&s.records.find(x=>x.kind==='income'&&x.id===id);
+ if(id&&!existing)throw Error('Выплата изменилась. Обновите бюджет.');
+ if(s.records.some(x=>x.kind==='income'&&(x.category==='Зарплата'||x.payMonth)&&x.id!==id&&x.day.slice(0,7)===val.date.slice(0,7)))throw Error('За этот месяц выплата уже есть. Откройте её для правки.');
+ await a.put({kind:'income',day:val.date,cents:amount,category:'Зарплата',note:''},existing?.id);
+ return reload('Выплата сохранена');
+}
+if(action==='hours-source'){
+ if(s.mode!=='private')return;
+ if(s.unavailable?.includes('queue')||s.queue?.some(x=>x.kind==='work'&&x.phase!=='archived'))throw Error('Перед заменой источника сверьте записи часов в очереди.');
+ const url=val.url.trim();
+ if(!validScriptUrl(url))throw Error('Укажите ссылку Apps Script вида https://script.google.com/macros/s/…/exec.');
+ return ask('Подключить эту Google-таблицу вместо текущей?',async()=>{
+  let found;try{found=await settingsRequest('/hours.ashx',{url})}
+  catch(ex){if(ex.status===401||ex.status===403){await refresh();throw ex}throw Error('Источник не подтверждён. Обновите часы перед повтором.')}
+  if(found.connected!==true||found.data?.schemaVersion!==1||!Array.isArray(found.data.entries)||!Array.isArray(found.data.months))throw Error('Таблица не подтвердила подключение. Обновите часы перед повтором.');
+  const field=f.elements.url;if(field)field.value='';
+  return reload('Таблица часов подключена');
+ });
+}
 if(action==='opening'){const date=val.date,n=monetary(val.amount,true)/100;if(!dayOK(date)||date>today()||s.records.some(r=>['expense','income'].includes(r.kind)&&r.day<date))throw Error('Дата не может быть в будущем или позже первой операции.');await a.editBudget(d=>{d.cash={...d.cash,openingDate:date,openingBalance:n,incomes:d.cash?.incomes||[]}},s.budgetRevision);return reload('Начальный остаток сохранён')}
 if(action==='rate'){if(!dayOK(val.from+'-01')||val.from<=months())throw Error('Выберите будущий месяц.');const n=monetary(val.rate,true);if(n>1000000)throw Error('Ставка не может превышать 10 000 EUR/ч.');await a.setRate({from:val.from+'-01',cents:n});return reload('Будущая ставка сохранена')}
 if(action==='type'){if(!val.type.trim())throw Error('Укажите название.');await a.addType(val.type.trim());return reload('Тип работы добавлен')}
@@ -102,8 +217,8 @@ if(action==='life-area')return lifeWrite(d=>{const ar=d.areas.find(x=>x.id===id)
 if(action==='life-day')return lifeWrite(d=>Object.assign(dayEntry(d),{review:val.review,checkins:{avoidance:val.avoidance,result:val.result,waste:val.waste}}));
 if(action==='life-quest')return lifeWrite(d=>{let day=dayEntry(d);if(day.quests.length>=5||!val.title.trim())throw Error('До пяти задач в день; название не должно быть пустым.');day.quests.push({id:crypto.randomUUID(),kind:'extra',title:val.title.trim(),done:false})})}
 async function run(fn,node){if(busy)return;busy=true;err.hidden=true;if(node)node.disabled=true;try{await fn()}catch(ex){displayError(ex)}finally{busy=false;if(node)node.disabled=false}}
-root.addEventListener('click',ev=>{const btn=ev.target.closest('button');if(!btn)return;if(btn.dataset.xtool){if(busy)return;selected=area=btn.dataset.xtool;root.dataset.open='yes';paint(true);return}if(btn.dataset.x)run(()=>use(btn.dataset.x,btn.dataset.id),btn)});
-root.addEventListener('submit',ev=>{if(!ev.target.dataset.xform)return;ev.preventDefault();const f=ev.target;run(()=>submit(f.dataset.xform,f,f.dataset.id),f.querySelector('[type=submit]'))});
+root.addEventListener('click',ev=>{const btn=ev.target.closest('button');if(!btn)return;if(btn.dataset.x)run(()=>use(btn.dataset.x,btn.dataset.id),btn)});
+root.addEventListener('submit',ev=>{if(!ev.target.dataset.xform)return;ev.preventDefault();const f=ev.target;confirmInvoker=f.querySelector('[type=submit]');run(()=>submit(f.dataset.xform,f,f.dataset.id),f.querySelector('[type=submit]'))});
 root.addEventListener('input',ev=>{if(ev.target.name==='xsearch'){term=ev.target.value;limit=25;$('.xrecords').innerHTML=recs(s,term,limit)}});
 root.addEventListener('change',ev=>{if(ev.target.name==='xmonth'&&dayOK(ev.target.value+'-01')){curMonth=ev.target.value;paint().then(()=>root.querySelector('[data-tx-calendar=month] summary')?.focus({preventScroll:true}))}if(ev.target.name==='lifeday'&&dayOK(ev.target.value)){lifeDate=ev.target.value;paint().then(()=>root.querySelector('input[name=lifeday]')?.closest('details')?.querySelector('summary')?.focus({preventScroll:true}))}});
-root.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(root.querySelector('.xconfirm')){use('no');return}if(root.querySelector('.xsecret')){use('hide-secret');heading.focus();return}if(window.matchMedia('(max-width:680px)').matches&&selected)use('back')});paint()}
+root.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(root.querySelector('.xconfirm')){use('no');return}if(root.querySelector('.xsecret')){use('hide-secret');heading.focus();return}});paint()}

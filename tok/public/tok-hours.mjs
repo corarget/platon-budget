@@ -1,3 +1,4 @@
+import {clock,today} from './model.mjs';
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const digits=/^([0-9]{1,2})([0-9]{2})$/;
 const separated=/^([0-9]{1,2}):([0-9]{2})$/;
@@ -26,8 +27,8 @@ function intervalText(record) {
 export function workFields(f={}) {
   const info=inspectWorkClocks(f);
   return `<div class="tok-work-fields" data-tok-work><div class="times tok-work-times">
-<label for="start">С<input required id="start" type="text" name="start" inputmode="numeric" enterkeyhint="next" autocomplete="off" spellcheck="false" maxlength="5" placeholder="09:00" value="${e(f.start)}"></label>
-<label for="end">До<input required id="end" type="text" name="end" inputmode="numeric" enterkeyhint="done" autocomplete="off" spellcheck="false" maxlength="5" placeholder="18:00" value="${e(f.end)}"></label></div>
+<label for="start">С<input required id="start" type="text" name="start" inputmode="numeric" enterkeyhint="next" autocomplete="off" spellcheck="false" maxlength="5" aria-label="С: начало работы" value="${e(f.start)}"></label>
+<label for="end">До<input required id="end" type="text" name="end" inputmode="numeric" enterkeyhint="done" autocomplete="off" spellcheck="false" maxlength="5" aria-label="До: конец работы" value="${e(f.end)}"></label></div>
 <output class="tok-work-duration" data-tok-duration for="start end" aria-live="polite">${intervalText(info)}</output></div>`;
 }
 export function normalizeWorkInput(input) {
@@ -45,4 +46,20 @@ export function syncWorkFields(form) {
   const text=intervalText(info);
   if(output.textContent!==text)output.textContent=text;
   return info;
+}
+
+export function initialWorkDraft(base={}, {record=null,resuming=false,now=new Date()}={}) {
+  if(record||base.id!=null)return {...base};
+  if(resuming&&(base.endAutofilled===false||(base.endAutofilled==null&&Object.hasOwn(base,'end'))))return {...base};
+  return {...base,end:clock(now),endAutofilled:true};
+}
+// Confirmed use frequency, not hours or estimated earnings. Preserve source order on ties.
+export function rankWorkTypes(types=[],records=[],asOf=today()) {
+  const clean=x=>String(x??'').trim().normalize('NFC').toLocaleLowerCase('ru');
+  const counts=new Map();
+  for(const row of records){
+    if(row?.kind!=='work'||row.pending||typeof row.day!=='string'||row.day>asOf)continue;
+    const k=clean(row.category);if(k)counts.set(k,(counts.get(k)||0)+1);
+  }
+  return [...new Set(types)].map((name,index)=>({name,index,count:counts.get(clean(name))||0})).sort((a,b)=>b.count-a.count||a.index-b.index).map(x=>x.name);
 }

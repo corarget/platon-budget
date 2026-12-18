@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {today,totals,validate,offset} from '../public/model.mjs';
 import {normalize} from '../public/private.mjs';
 import {formView,diary,archive,results} from '../public/views.mjs';
+import {hours} from '../public/platon-hours.mjs';
 import {seed} from '../public/demo.mjs';
 import {inspectWorkClocks} from '../public/tok-hours.mjs';
 import {parseDate,shiftMonth,calendar} from '../public/tok-core.mjs';
@@ -12,7 +13,7 @@ test('real normalizer retains validated duration-only history without inventing 
  const state=normalize({b:{revision:1,data:{months:{},transactions:[]}},h:{connected:true,data:{schemaVersion:1,entries:[old,work,open],months:[{key:date.slice(0,7),minutes:157}],allowedTypes:['Поддержка'],writeEnabled:true,editAllEnabled:true,editReceiptsEnabled:true}},f:null,m:{marks:[]}});
  assert.equal(state.records.length,3);assert.equal(totals(state.records,date,date).mins,157);
  const historical=state.records.find(r=>r.id.startsWith('legacy-work:'));assert.equal(historical.canEdit,false);assert.equal(historical.open,false);assert.equal(historical.start,'');
- const markup=archive(state,ui);assert.match(markup,/0:37/);assert.doesNotMatch(markup,/data-edit="legacy-work/);assert.doesNotThrow(()=>validate({kind:'work',day:date,start:'11:00',end:'12:00',category:'Поддержка'},state.records));assert.equal((diary(state,ui).match(/data-close-work/g)||[]).length,1)
+ const markup=archive(state,ui);assert.match(markup,/0:37/);assert.doesNotMatch(markup,/data-edit="legacy-work/);assert.doesNotThrow(()=>validate({kind:'work',day:date,start:'11:00',end:'12:00',category:'Поддержка'},state.records));assert.equal((hours(state,{...ui,hoursView:'journal'},{formView}).match(/data-close-work/g)||[]).length,1)
 });
 test('all primary controls inline: no timer, browser date input, system list or dialog',()=>{
  const work={kind:'work',day:date,start:'22:00',end:'01:30',category:'Работа'},markup=formView(clean,{...ui,form:work,tokFormDate:true})+diary(clean,ui)+archive(clean,ui)+results(clean,ui);

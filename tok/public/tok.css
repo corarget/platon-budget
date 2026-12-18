@@ -16,3 +16,46 @@ html,body{background:var(--paper);color:var(--ink)}#shell{box-sizing:border-box;
  #entry-form .primary,#entry-form .tok-delete{scroll-margin-bottom:85px}
  .tok-mobile-form .entry-form{padding-bottom:18px}
 }
+/* Same palette and shape, with the original daily, weekly and monthly budget views. */
+.tok-nav a:last-child{padding:0 16px}
+.platon-more{position:relative;min-width:0}
+.platon-more summary{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;color:var(--ink);border:1px solid var(--tok-border);border-radius:8px;list-style:none;cursor:pointer;font-size:.88rem;font-weight:700}
+.platon-more summary::-webkit-details-marker{display:none}
+.platon-more summary::before{content:none!important}
+.platon-menu{position:absolute;z-index:25;right:0;top:calc(100% + 5px);min-width:185px;padding:5px;border:1px solid var(--tok-border);border-radius:9px;background:var(--bg);box-shadow:0 10px 24px #0005}
+.platon-menu a{min-height:44px;display:flex;align-items:center;padding:0 12px;white-space:nowrap;font-size:.94rem;border-radius:4px}
+.platon-menu a[aria-current=page]{background:var(--selected)}
+@media(hover:hover){.platon-menu a:hover,.platon-more summary:hover{background:var(--selected)}}
+.platon-today-expenses .platon-summaries{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:stretch;gap:12px}
+.platon-today-expenses .tok-amount{margin-top:7px;font-size:clamp(28px,3.8vw,64px)}
+.platon-today-expenses .platon-summaries>div+div{padding-left:12px;border-left:1px solid #a55131}
+.platon-today-expenses .tok-work-actions{margin-top:22px;margin-bottom:0}
+.tok-stations .tok-coil{width:49%;right:-6%;opacity:.76;animation-name:coil-soft}
+.tok-stations .flipped .tok-coil{animation-name:coil-flip}
+.platon-home-recent{display:block;max-width:820px;margin-top:24px}
+.platon-expense-actions{display:flex;gap:8px;align-items:center;margin:10px 0 12px}
+.platon-expense-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}
+.platon-expense-controls .tok-month-field{margin:0}
+.platon-expense-journal{margin:22px 0 12px}
+.tok-secondary-btn{background:var(--bg);border:1px solid var(--tok-border);color:var(--ink)}
+.platon-expense-form:not(:empty){margin-bottom:14px}
+.platon-subnav{margin:0 0 10px}
+@keyframes coil-soft{from{opacity:0;transform:translateX(7%)}to{opacity:.76;transform:none}}
+@media(max-width:850px){.tok-nav a:last-child{padding:0 10px}.platon-today-expenses .tok-amount{font-size:clamp(27px,4.7vw,42px)}}
+@media(max-width:620px){
+ .tok-nav a:last-child{flex:auto;width:auto;padding:0 7px}
+ .tok-stations .tok-coil{width:53%;right:-4%}
+ .tok-money{min-height:173px}
+ .platon-today-expenses{grid-template-columns:1fr;gap:0;display:block;padding-bottom:14px}
+ .platon-today-expenses .tok-work-actions{margin-top:10px}
+ .platon-today-expenses .tok-work-actions a{width:100%;min-height:42px}
+ .platon-today-expenses .tok-amount{font-size:clamp(25px,7vw,37px)}
+ .platon-home-recent{margin-top:17px}
+}
+@media(prefers-reduced-motion:reduce){.tok-stations .tok-coil,.tok-stations .flipped .tok-coil{animation:none!important}}
+
+.tok-stations .tok-coil{--coil-strength:.57;width:43%;opacity:var(--coil-strength)}
+.platon-more summary{text-decoration:none}
+@media(max-width:620px){.tok-stations .tok-coil{--coil-strength:.38;width:43%;right:-5%}}
+@media(max-width:350px){.tok-stations .tok-coil{--coil-strength:.31}}
+@keyframes coil-soft{from{opacity:0;transform:translateX(7%)}to{opacity:var(--coil-strength);transform:none}}
