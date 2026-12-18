@@ -1,0 +1,4 @@
+Register Sans (Regular, Bold) is a renamed Latin/Cyrillic subset of IBM Plex Sans by IBM.
+Register Serif (Bold) is a renamed Latin/Cyrillic subset of Lora by the Lora Project Authors.
+Both are distributed under the SIL Open Font License 1.1. Full licenses and copyright statements: Plex-OFL.txt and Lora-OFL.txt.
+The modified fonts retain upstream copyright and license metadata and use new font and PostScript names. Served locally; no external fonts, images, analytics, or styles are requested by the identity package.

@@ -1,0 +1,1 @@
+.tok-work-fields{display:grid;min-inline-size:0;gap:8px}.tok-work-times{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tok-work-times>label{min-inline-size:0}.tok-work-times input{font-variant-numeric:tabular-nums;letter-spacing:.015em}.tok-work-duration:empty{display:none}.tok-work-duration:not(:empty){font-size:.875rem;line-height:1.35;font-weight:600;display:block}

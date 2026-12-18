@@ -1,0 +1,1 @@
+{"name":"platon-budget-2-web","private":true,"type":"module","scripts":{"test":"node --test test/*.test.mjs","start":"node dev.mjs"}}
