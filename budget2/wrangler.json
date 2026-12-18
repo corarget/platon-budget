@@ -1,0 +1,22 @@
+{
+  "name": "platon-budget-v2",
+  "main": "gateway.mjs",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "services": [
+    {
+      "binding": "BUDGET_ENGINE",
+      "service": "platon-budget-live"
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "404-page"
+  }
+}

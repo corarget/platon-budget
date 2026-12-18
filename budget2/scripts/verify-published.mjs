@@ -1,0 +1,5 @@
+// GET only. No env, cookies, tokens, private body reads, or host overrides.
+import assert from 'node:assert/strict';
+const origin='https://platon-budget-v2.platondran.workers.dev';const health=await fetch(origin+'/healthz',{redirect:'manual'});assert.ok(health.ok);const j=await health.json();assert.equal(j.version,'2.0');assert.equal(j.backendConfigured,true);
+for(const p of ['/','/?demo=1','/connect','/app.mjs','/manifest.webmanifest','/icon-192.png','/icon-512.png','/apple-touch-icon.png']){const r=await fetch(origin+p,{redirect:'manual'});assert.equal(r.status,200,p);assert.match(r.headers.get('Content-Security-Policy'),/script-src 'self'/);await r.body?.cancel();console.log('200 static',p);}
+for(const p of ['/budget.ashx','/hours.ashx','/life.ashx','/today-feed.ashx','/today-marks.ashx','/api/shopping','/api/appearance','/api/apple-pay/settings','/api/work-reports']){const r=await fetch(origin+p,{redirect:'manual'});assert.equal(r.status,401,p);assert.match(r.headers.get('Cache-Control'),/no-store/);await r.body?.cancel();console.log('401 private',p);}
