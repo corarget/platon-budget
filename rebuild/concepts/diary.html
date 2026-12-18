@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'">
+<title>Дневник · Platon Budget</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f8f6ed;--ink:#303d2b;--green:#394932;--rust:#ad4425;--line:#d6d7c8;--dim:#68705e;--serif:Georgia,'Times New Roman',serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;min-width:0}button{background:none;border:0;cursor:pointer;padding:0;transition:background .16s,color .16s}button:hover{color:var(--rust)}
+:focus-visible{outline:3px solid #e48c60;outline-offset:3px}input,select{padding:10px 12px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fffcf4;color:var(--ink)}
+h1,h2,h3,p{margin:0}h1,h2,h3{font:normal 32px/1.12 var(--serif);letter-spacing:-.03em}h3{font-size:23px}
+svg{display:block;width:21px;height:21px;flex-shrink:0}
+header,.flex,nav,.line,.tools,.date,.tabs,.action,.brand,.tick,.value,.navbtn{display:flex;align-items:center;gap:12px}
+header,.line{justify-content:space-between}
+.wrap{width:min(1140px,91vw);margin:auto}
+header{height:81px;border-bottom:1px solid #b9bfad}
+.brand{font:bold 23px var(--serif);letter-spacing:-.9px;gap:9px}
+.brand svg{height:36px;width:35px;color:var(--rust)}
+nav{gap:34px;height:100%}.navbtn{height:100%;gap:8px;position:relative;font-size:15px;font-weight:600;color:var(--dim)}
+.navbtn.active{color:var(--rust)}.navbtn.active:after{content:'';position:absolute;inset:auto 0 -1px;height:3px;background:var(--rust)}
+.tools{gap:23px}.demo{font-size:12px;border:1px solid #c9cbbb;padding:3px 11px;border-radius:20px;color:var(--dim)}
+#more{gap:8px;font-size:15px;font-weight:600;min-height:44px}
+.hero{display:flex;align-items:center;justify-content:space-between;padding:27px 0 24px;position:relative}
+.overline{font-size:12px;line-height:1.5;text-transform:uppercase;letter-spacing:1.9px;color:var(--rust);font-weight:700}
+h1{font-size:clamp(46px,5vw,69px);letter-spacing:-.047em}
+.date{gap:16px}.date button,.round{width:37px;height:37px;border:1px solid #c6cbb9;display:grid;place-items:center;border-radius:50%}
+.date .flex{gap:6px}.date button:hover,.round:hover{background:#e8e8da}
+.picker{position:relative;cursor:pointer}.picker input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.picker:focus-within{outline:2px solid #dc7749}
+.picker input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.land{width:39%;height:auto;color:#536047}
+#today{color:var(--rust);font-size:14px;font-weight:600}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:0 6%;align-items:start;padding-bottom:72px}
+.summary{grid-area:1/1;display:grid;grid-template-columns:1fr 1fr;border-block:1px solid #aeb69f;padding:20px 0 22px}
+.metric{padding-left:6px;min-width:0;text-align:left}.metric+.metric{padding-left:12%;border-left:1px solid #cdd1bd}
+.metric span{font-weight:500;display:flex;align-items:center;gap:8px;color:var(--dim);font-size:15px}
+.metric strong{display:block;font:normal clamp(30px,3vw,44px)/1.15 var(--serif);letter-spacing:-.04em;margin-top:8px;overflow-wrap:anywhere}
+.metric em{font-size:.6em;letter-spacing:0;font-style:normal}
+#journal{grid-area:2/1;min-width:0;padding-top:30px}
+#compose{grid-area:1/2/3/3;position:sticky;top:20px;align-self:start;border-radius:16px;background:var(--green);color:var(--paper);padding:26px 28px 29px;min-width:0}
+.tabs{gap:24px;border-bottom:1px solid #ffffff3d;margin-bottom:22px}
+.tabs button{padding:0 0 15px;color:#c2cab9;border-bottom:2px solid transparent;gap:8px;font-weight:500}
+.tabs .active{border-color:#f8ab7f;color:#fff}.tabs button:hover,form button:hover{color:white}
+#compose label,.caption{font-size:14px;color:#e3e5d6;display:block}
+#compose input,#compose select{margin-top:5px;border:0;font-size:17px}
+#compose .time{font-size:23px;padding:8px 12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fields>*{min-width:0}
+form>*+*{margin-top:15px}
+#compose input::placeholder{color:#777e6d}
+.inline{display:flex;gap:8px;align-items:center}
+.now,.subtle{font-size:14px;text-decoration:underline;text-underline-offset:3px;color:#ffd2af}
+#preview{font-size:14px;color:#fce1c4;min-height:19px;margin-top:9px}
+.action{justify-content:center;min-height:48px;width:100%;background:#bd4a29;border-radius:8px;color:white;font-weight:600}
+.action:hover{background:#a83d21;color:white}
+#compose .action{background:#f7b28d;color:#3b2013}#compose .action:hover{background:#ffc9a9;color:#28180e}
+#compose .action svg{height:19px}
+#compose .subtle{min-height:34px}
+.danger{color:#ffc8ae;text-decoration:underline}
+.muted,small{font-size:14px;color:var(--dim)}
+.text{color:var(--rust);font-weight:600;font-size:14px;padding:8px 0}
+#rows{margin:14px 0 24px}
+.row{width:100%;display:flex;gap:16px;align-items:center;padding:15px 3px;text-align:left;position:relative}
+.row+.row:before{content:'';position:absolute;left:58px;right:0;top:0;border-top:1px solid var(--line)}
+.row:after{content:'';width:1px;left:23px;position:absolute;height:100%;background:#c2c8b3;z-index:-1}
+.row:first-child:after{top:50%;height:50%}.row:last-child:after{bottom:50%;height:50%}.row:only-child:after{display:none}
+.symbol{width:41px;height:41px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:#e4e9d8;color:#475f3c}
+.exp .symbol{background:#f4e3d6;color:var(--rust)}.exp .value{color:var(--rust)}
+.row .content{flex:1;overflow-wrap:anywhere}.row strong{font-weight:600;display:block}.row small{display:block;margin-top:2px}
+.value{font-size:16px;font-weight:600;gap:10px}.value svg{width:17px;color:#7a806d}
+.tick{padding:11px 0}.tick input{width:19px;height:19px;accent-color:var(--green);margin:0;flex-shrink:0}.tick:has(:checked) span{text-decoration:line-through;color:var(--dim)}
+.tick small{margin-left:auto}
+dialog{background:var(--paper);color:var(--ink);width:min(490px,94vw);padding:24px;border:none;border-radius:18px;max-height:86dvh}
+dialog::backdrop{background:#18211666;backdrop-filter:blur(4px)}
+#panel{margin-top:21px}#panel .line{padding:10px 0;border-bottom:1px solid var(--line);text-align:left;width:100%;min-height:46px}
+#panel .muted{margin:14px 0}#panel h3{margin:18px 0 6px}
+.bar{height:7px;border-radius:4px;background:#dfe3d2;overflow:hidden;margin:5px 0 15px}.bar i{display:block;height:100%;background:var(--rust)}
+#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;width:max-content;max-width:90vw;pointer-events:none;z-index:5;box-shadow:0 3px 20px #0001}
+#toast:empty,[hidden]{display:none!important}
+#err{color:#ffe0cc}#err:empty{display:none}
+@media(min-width:861px){main{grid-template-rows:auto 1fr}}
+@media(max-width:980px){#compose{padding:22px}main{gap:0 4%;grid-template-columns:1.3fr 1fr}}
+@media(max-width:860px){
+.wrap{width:min(92vw,640px)}header{height:61px}.brand{font-size:21px}.brand svg{width:29px;height:29px}.tools{gap:12px}.demo{font-size:11px;padding:2px 8px}
+nav{position:fixed;inset:auto 0 0;height:auto;padding-bottom:env(safe-area-inset-bottom);background:var(--paper);border-top:1px solid var(--line);z-index:4;justify-content:space-around;gap:0}
+.navbtn{height:63px;font-size:13px;flex:1;flex-direction:column;justify-content:center;gap:4px}.navbtn.active:after{inset:-1px 26% auto}
+main{display:flex;flex-direction:column;gap:18px;padding-bottom:100px}main>*{width:100%}#compose{position:static;padding:18px;border-radius:13px}#journal{padding-top:2px}
+.hero{padding:18px 0}.land{position:absolute;right:0;width:35%;bottom:18px;z-index:-1}.date{gap:9px}.overline{font-size:10px}.date button{width:32px;height:32px}.date .flex{gap:4px}
+.summary{padding:13px 0}.metric+.metric{padding-left:9%}.metric span{font-size:13px}.metric svg{width:17px;height:17px}.metric strong{margin-top:4px;font-size:30px}
+.tabs{margin-bottom:13px}.tabs button{padding-bottom:10px;font-size:15px}.tabs svg{width:18px}
+form>*+*{margin-top:11px}#compose input,#compose select{font-size:16px;padding:9px 10px}#compose .time{font-size:20px}#preview{font-size:13px}
+h1{font-size:36px}h2{font-size:28px}#toast{bottom:87px}
+.row{gap:10px;font-size:15px}.row .value{gap:3px;font-size:14px}.row small,.tick small{font-size:13px}
+#more{font-size:0;gap:0;width:30px;justify-content:center}#more svg{width:25px}
+}
+@media(max-width:520px){.land{width:30%;bottom:50%;transform:translateY(50%)}.hero:has(#today:not([hidden])) .land{display:none}h1{font-size:clamp(30px,8.35vw,37px)}}
+@media(max-width:375px){.land{width:27%}.date{gap:6px}#compose{padding:15px}.metric strong{font-size:27px}.tick{font-size:14px}.date button{width:30px;height:30px}}
+</style></head>
+<body><div class="wrap">
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M1 5Q11 3 17 10V33Q10 27 1 28ZM35 5Q25 3 19 10V33Q26 27 35 28Z"/><path stroke="var(--paper)" stroke-width="1.5" fill="none" d="M4 10Q10 9 14 13M4 15Q10 14 14 18M4 20Q10 19 14 23M32 10Q26 9 22 13M32 15Q26 14 22 18M32 20Q26 19 22 23"/></svg>Platon Budget</div>
+<nav id="nav"></nav><div class="tools"><span class="demo">Демо</span><button class="flex" id="more" aria-label="Ещё">Ещё <i data-icon="more"></i></button></div>
+</header>
+<section class="hero"><div><div class="line"><div id="week" class="overline"></div><button hidden id="today">Сегодня</button></div>
+<div class="date"><h1 class="picker"><span id="title"></span><input aria-label="Выбрать дату" id="day" type="date"></h1><div class="flex"><button id="prev" aria-label="Предыдущий день"><i data-icon="left"></i></button><button id="next" aria-label="Следующий день"><i data-icon="right"></i></button></div></div></div>
+<svg viewBox="0 0 442 122" class="land" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><defs><pattern id="engrave" patternUnits="userSpaceOnUse" width="3" height="4" patternTransform="rotate(32)"><path d="M1 0v4" stroke-width=".8"/></pattern><g id="tree"><path d="M1 0Q-1-18 1-30M0-12l-3-7M1-19l2-7"/><path d="M-1-7C-10-12-5-30 0-48Q2-46 5-27C8-11 5-8-1-7" fill="url(#engrave)" stroke-width="1.3"/></g></defs>
+<circle cx="266" cy="50" r="32" fill="#cb5936" stroke="none"/>
+<g fill="var(--paper)"><path d="M2 91Q78 69 135 80T282 68Q379 48 441 69V112H2" stroke="none"/><path d="M2 91Q78 69 135 80T282 68Q379 48 441 69"/><path d="M92 97Q177 90 221 76T312 66Q394 72 434 86"/></g>
+<path d="M214 78Q241 54 316 66L367 76Q284 62 214 78ZM66 81Q144 71 185 84L151 87Q126 77 66 81" fill="url(#engrave)" />
+<path d="M21 98C129 83 145 100 219 80Q309 60 418 97M54 102Q132 88 209 101T374 101M140 112Q223 95 270 91T396 95M263 112Q303 100 345 102M196 116Q253 99 300 99" />
+<path d="M215 81Q161 99 86 91Q157 102 232 81M269 77Q225 95 181 94Q212 95 289 75M277 89Q304 78 318 78Q328 79 340 83L294 88M244 112Q295 96 365 98Q334 92 305 96L251 107" fill="url(#engrave)" stroke-width=".5"/>
+<use href="#tree" transform="translate(149 87) scale(.91)"/><use href="#tree" transform="translate(160 87) scale(.68)"/><use href="#tree" transform="translate(214 79) scale(.54)"/><use href="#tree" transform="translate(334 75) scale(.44)"/><use href="#tree" transform="translate(340 76) scale(.6)"/>
+<path d="M170 85V69l9-10 10 10v14zm19-16h21v10l-21 4" fill="var(--paper)" stroke-width="1.4"/><path d="M179 59h20l12 10h-22zM195 62v-7h4v8M177 83v-8h4v8M195 77v-4h3v4M203 77v-4h3v4" fill="currentColor"/><path d="M169 70l10-12 11 12M101 42q6 0 9 5 1-4 9-6M119 32q5 1 7 4 2-4 8-5M305 29q4-1 6 2 2-4 7-5" stroke-width="1.4"/><path d="M61 59h45M85 56h45M321 43h71M337 39h28M207 52h53M229 49h17" opacity=".54"/></svg></section>
+<main><div class="summary"><button class="metric" id="hoursTotal"><span><i data-icon="time"></i>Отработано</span><strong id="hh"></strong></button><button class="metric" id="moneyTotal"><span><i data-icon="wallet"></i>Потрачено</span><strong id="mm"></strong></button></div>
+<section id="compose">
+<div class="tabs"><button class="flex" id="toHours"><i data-icon="time"></i>Часы</button><button class="flex" id="toMoney"><i data-icon="wallet"></i>Расход</button></div>
+<form id="entry" autocomplete="off">
+<div class="line"><label for="date">Дата записи</label><input id="date" type="date" style="width:166px;margin:0" required></div>
+<div id="work"><div class="fields">
+<label>Начало<input type="text" inputmode="numeric" id="start" class="time" placeholder="00:00"></label>
+<div><div class="line"><label for="end">Конец</label><button class="now" type="button" id="now">Сейчас</button></div><input type="text" inputmode="numeric" class="time" id="end" placeholder="—"></div></div>
+<div id="preview"></div></div>
+<div id="spend" hidden><label>Сумма, BYN<input type="text" id="amount" inputmode="decimal" placeholder="0,00" class="time"></label><p class="caption" id="moneyPreview" aria-live="polite"></p></div>
+<div><div class="line"><label id="categoryLabel" for="category"></label><button type="button" id="create" class="subtle">+ Добавить</button></div><select id="category"></select></div>
+<label id="memo">Примечание<input type="text" id="note" maxlength="200" placeholder="Необязательно"></label>
+<p id="err" role="alert"></p>
+<button id="save" class="action"></button>
+<div class="line" id="editing"><button type="button" class="subtle" id="cancel">Отменить правку</button><button type="button" class="danger" id="del">Удалить расход</button></div>
+</form></section>
+<section id="journal"><div class="line"><h2 id="heading">Ход дня</h2><button id="stats" class="text">Статистика ↗</button></div><div id="rows"></div><div id="plan"></div></section></main>
+</div>
+<dialog id="modal"><div class="line"><h2 id="caption"></h2><button id="close" class="round" aria-label="Закрыть"><i data-icon="close"></i></button></div><div id="panel"></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const $=s=>document.getElementById(s);
+const paths={time:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',wallet:'M21 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h16V7M21 12h-6v4h6',home:'M3 10l9-8 9 8v11h-7v-7h-4v7H3z',more:'M4 5h16M4 12h16M4 19h16',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',close:'M5 5l14 14M19 5L5 19',plus:'M4 12h16M12 4v16',bag:'M4 7h16l1 14H3zM8 10V6a4 4 0 0 1 8 0v4',case:'M2 7h20v14H2zM8 7V3h8v4M2 12q10 4 20 0M12 12v4',coffee:'M3 7h14v6a7 6 0 0 1-14 0zM17 8h2a3 3 0 0 1 0 6h-2M3 22h15M7 2v2M12 2v2'};
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(x=>x.outerHTML=icon(x.dataset.icon));
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const local=()=>new Date(Date.now()+10800000).toISOString(),now=()=>local().slice(11,16),today=()=>local().slice(0,10),shift=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10),ru=(d,opt)=>new Date(d).toLocaleDateString('ru-RU',{...opt,timeZone:'UTC'}),dayText=d=>ru(d,{day:'numeric',month:'long'}),pad=n=>String(n).padStart(2,'0');
+const money=n=>(n/100).toFixed(2).replace('.',','),duration=n=>n<60?n+' мин':Math.floor(n/60)+' ч'+(n%60?' '+n%60+' мин':''),sum=a=>a.reduce((s,r)=>s+r.n,0);
+function parse(s){let m=s.trim().match(/^(\d{1,2})(?:[:.\s]?(\d{2}))?$/);return m&&+m[1]<24&&+(m[2]||0)<60?+m[1]*60+ +(m[2]||0):null}
+const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),len=(s,e)=>(e-s+1440)%1440;
+let day=today(),page=0,mode=1,seq=0,selected=false,lastDay=day;
+const cats=[[],['Звонки','Поддержка','Биллинг','Разработка','Обучение','Другое'],['Транспорт','Продукты','Кафе','Дом','Здоровье','Одежда','Досуг','Другое']];
+let rows=[];
+function seed(offset,s,e,c,n,memo=''){rows.push({id:++seq,d:shift(day,offset),k:s?1:2,s,e,c,n,memo})}
+seed(0,'09:00','10:40','Поддержка',100);seed(0,'11:00','11:55','Биллинг',55);seed(0,'','','Кафе',650,'Капучино');seed(0,'','','Продукты',1800,'К ужину');
+for(let i=1;i<=12;i++){seed(-i,'09:00','11:30',i%3?'Поддержка':'Звонки',150);seed(-i,'12:00','13:00',i%2?'Биллинг':'Поддержка',60);seed(-i,'','',i%3?'Продукты':'Кафе',390+i*90)}
+const sorted=k=>{let count=c=>rows.filter(r=>r.k===k&&r.c===c&&r.d<=today()).length;return [...cats[k]].sort((a,b)=>count(b)-count(a))};
+const fresh=k=>({k,d:day,s:'',e:now(),auto:true,c:sorted(k)[0],amount:'',memo:'',id:0});
+let drafts=[null,fresh(1),fresh(2)],edits=[],draft=()=>edits[mode]||drafts[mode];
+const tasks=[{d:day,t:'Рабочий звонок',source:'15:00 · Календарь'},{d:day,t:'Забрать заказ',source:'Todoist'}],shopping=[{t:'Молоко'},{t:'Хлеб'}];
+let timer;function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',2500)}
+function dialog(title,html){$('caption').textContent=title;$('panel').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
+$('close').onclick=()=>$('modal').close();
+const names=['Главная','Часы','Деньги'];
+function go(p){page=p;mode=p||1;render();window.scrollTo(0,0)}
+function changeDate(d,manual=true){if(!d)return;day=d;selected=manual;drafts.slice(1).forEach(b=>{if(!b.s&&!b.amount&&!b.memo&&!b.fixed)b.d=d});render()}
+$('day').onchange=e=>changeDate(e.target.value);$('prev').onclick=()=>changeDate(shift(day,-1));$('next').onclick=()=>changeDate(shift(day,1));$('today').onclick=()=>changeDate(today(),false);
+$('hoursTotal').onclick=()=>go(1);$('moneyTotal').onclick=()=>go(2);
+$('toHours').onclick=()=>{mode=1;form();$('start').focus()};$('toMoney').onclick=()=>{mode=2;form();$('amount').focus()};
+function form(){
+ let b=draft(),h=mode===1;
+ $('toHours').classList.toggle('active',h);$('toMoney').classList.toggle('active',!h);
+ $('work').hidden=!h;$('memo').hidden=$('spend').hidden=h;
+ $('date').value=b.d;$('start').value=b.s;$('end').value=b.auto?b.e=now():b.e;$('amount').value=b.amount;$('note').value=b.memo;
+ $('categoryLabel').textContent=h?'Тип работы':'Категория';
+ $('category').replaceChildren(...sorted(mode).map(c=>new Option(c,c,false,c===b.c)));
+ $('editing').hidden=!b.id;$('del').hidden=h;$('err').textContent='';preview()
+}
+function preview(){
+ let b=draft(),s=parse(b.s),e=parse(b.e);
+ $('moneyPreview').textContent=b.amount?(cents(b.amount)?'Будет записано '+money(cents(b.amount))+' BYN':'Введите сумму больше нуля'):'Пример: 150 → 1,50 BYN';
+ $('preview').textContent=!b.e?'Без окончания · в итог не войдёт':!b.s?'Окончание по Минску':s===null||e===null?'Например, 09:30':s===e?'Начало совпадает с концом':duration(len(s,e))+(e<s?' · до следующего дня':'');
+ $('save').innerHTML=b.id?'Сохранить изменения':icon('plus')+(mode===2?'Записать расход':b.e?'Записать часы':'Сохранить начало')
+}
+for(let [id,key] of Object.entries({start:'s',end:'e',date:'d',category:'c',amount:'amount',note:'memo'})){
+ $(id).oninput=()=>{let b=draft();b[key]=$(id).value;if(id==='end')b.auto=false;if(id==='date')b.fixed=true;$('err').textContent='';preview()}
+}
+for(let id of ['start','end'])$(id).onblur=()=>{let n=parse($(id).value);if(n!==null)draft()[id==='start'?'s':'e']=$(id).value=clock(n)}
+$('now').onclick=()=>{let b=draft();b.auto=!b.id;$('end').value=b.e=now();preview()};
+setInterval(()=>{if(lastDay!==today()){lastDay=today();if(!selected)changeDate(lastDay,false);else render()}if(mode===1&&draft().auto&&document.activeElement!==$('end')&&draft().e!==now())$('now').click()},5000);
+
+function cents(v){let raw=v.trim().replace(',','.');if(!/^\d+(?:\.\d{1,2})?$/.test(raw))return 0;let [a,b]=raw.split('.');let n=b===undefined&&a.length>=3?+a:+a*100+ +(b||'').padEnd(2,'0');return n<=100000000000?n:0}
+function fail(msg){$('err').textContent=msg}
+const instant=(d,s)=>Date.parse(d)/60000+parse(s);
+$('entry').onsubmit=event=>{
+ event.preventDefault();let b=draft(),r={...b},orig=rows.find(x=>x.id===r.id);
+ if(!r.d||!r.c)return fail('Выберите дату и категорию.');
+ if(mode===1){
+  let s=parse(r.s),e=parse(r.e);
+  if(s===null||r.e&&e===null||s===e)return fail('Проверьте начало и конец. Используйте разное время от 00:00 до 23:59.');
+  if(orig&&r.d.slice(0,7)!==orig.d.slice(0,7))return fail('Можно изменить дату только в том же месяце.');
+  r.s=clock(s);r.e=e===null?'':clock(e);r.n=r.e?len(s,e):0;
+  let a=instant(r.d,r.s);
+  if(b.auto&&r.e&&(r.d!==today()||s>e)&&a+r.n!==instant(today(),now()))return fail('Для этого интервала укажите окончание вручную.');
+  let clash=rows.find(x=>{if(x.k!==1||x.id===r.id)return false;let t=instant(x.d,x.s);return t<a+Math.max(1,r.n)&&a<t+Math.max(1,x.n)});
+  if(clash)return fail('Пересечение с записью «'+clash.c+'» в '+clash.s+'. Измените время или откройте эту запись.');
+ }else{
+  r.n=cents(b.amount);if(!r.n)return fail('Укажите положительную сумму. После запятой допустимы две цифры.');
+  r.amount=money(r.n)
+ }
+ if(orig){Object.assign(orig,r);edits[mode]=null}else{r.id=++seq;rows.push(r);drafts[mode]=fresh(mode)}
+ page=page&&page!==mode?mode:page;changeDate(r.d,r.d!==today());toast((orig?'Изменено · ':'Записано · ')+(mode===1?r.n?duration(r.n):'начало в '+r.s:money(r.n)+' BYN'));window.scrollTo(0,0)
+};
+function edit(id){
+ let r=rows.find(x=>x.id===id);if(!r)return;
+ $('modal').close();mode=r.k;edits[mode]={...r,amount:money(r.n),auto:false};form();$('compose').scrollIntoView({block:'nearest'});$(mode===1?'start':'amount').focus({preventScroll:true})
+}
+$('cancel').onclick=()=>{edits[mode]=null;form()};
+$('del').onclick=()=>{
+ let id=draft().id,r=rows.find(x=>x.id===id);
+ dialog('Удалить расход?','<p class="muted">'+esc(r.c)+' · '+money(r.n)+' BYN</p><button class="action" id="confirm">Удалить</button><button class="text" id="back">Отмена</button>');
+ $('back').onclick=()=>$('modal').close();$('confirm').onclick=()=>{rows=rows.filter(x=>x.id!==id);edits[2]=null;$('modal').close();render();toast('Расход удалён')}
+};
+$('create').onclick=()=>{
+ dialog(mode===1?'Новый тип работы':'Новая категория','<form id="newCat"><input id="catName" placeholder="Название" aria-label="Название" required maxlength="'+(mode===1?80:50)+'"><p id="issue"></p><button class="action">Добавить</button></form>');
+ $('newCat').onsubmit=e=>{e.preventDefault();let c=$('catName').value.trim().normalize('NFC');if(!c||/^[=+@-]/.test(c)||cats[mode].some(x=>x.toLowerCase()===c.toLowerCase()))return $('issue').textContent='Укажите уникальное название без знака формулы в начале.';cats[mode].push(c);draft().c=c;$('modal').close();form()}
+};
+function row(r,full=false){
+ let h=r.k===1,sub=h?r.s+' — '+(r.e||'не завершено')+(r.e&&r.e<r.s?' (+1 день)':''):r.memo||'Расход';
+ return '<button class="row '+(h?'hour':'exp')+'" onclick="edit('+r.id+')"><span class="symbol">'+icon(h?'case':r.c==='Кафе'?'coffee':'bag')+'</span><span class="content"><strong>'+esc(r.c)+'</strong><small>'+(full?dayText(r.d)+' · ':'')+esc(sub)+'</small></span><span class="value">'+(h?r.n?duration(r.n):'Завершить':money(r.n)+' BYN')+icon('right')+'</span></button>'
+}
+function log(d,kind=0,period=false){return rows.filter(r=>(period?r.d.startsWith(d):r.d===d)&&(!kind||kind===r.k)).sort((a,b)=>b.d.localeCompare(a.d)||b.s.localeCompare(a.s)||b.id-a.id)}
+function ticks(a){return a.map((v,i)=>!v.d||v.d===day?'<label class="tick"><input type="checkbox" '+(v.done?'checked':'')+' onchange="toggle('+(a===tasks?1:0)+','+i+',this.checked)"><span>'+esc(v.t)+'</span><small>'+esc(v.source||'')+'</small></label>':'').join('')}
+function toggle(k,i,v){(k?tasks:shopping)[i].done=v;if(k)plan()}
+function plan(){$('plan').innerHTML=page?'':'<div class="line"><h3>План дня</h3><button class="text" onclick="list(1)">+ Дело</button></div>'+(ticks(tasks)||'<p class="muted">На этот день дел нет</p>')}
+function render(){
+ $('nav').innerHTML=names.map((n,i)=>'<button class="navbtn '+(i===page?'active':'')+'" onclick="go('+i+')" '+(page===i?'aria-current="page"':'')+'>'+icon(['home','time','wallet'][i])+n+'</button>').join('');
+ $('day').value=day;$('title').textContent=dayText(day);
+ $('week').textContent=(day===today()?'Сегодня · ':'')+ru(day,{weekday:'long'})+(day.slice(0,4)!==today().slice(0,4)?' · '+day.slice(0,4):'');
+ $('today').hidden=day===today();
+ $('hh').innerHTML=duration(sum(log(day,1))).replace('ч','<em>ч</em>').replace('мин','<em>мин</em>');
+ $('mm').innerHTML=money(sum(log(day,2)))+' <em>BYN</em>';
+ $('heading').textContent=['Ход дня','Рабочее время','Расходы'][page];
+ let current=log(day,page),open=rows.filter(r=>r.k===1&&!r.n&&r.d!==day);
+ $('rows').innerHTML=(day!==today()?'<p class="muted">Сегодня · '+duration(sum(log(today(),1)))+' работы</p>':'')+(page===2?'':open.map(r=>row(r,true)).join(''))+(current.map(r=>row(r)).join('')||'<p class="muted">За этот день записей нет.</p>')+(page?'<button class="text" onclick="journal()">Журнал за месяц →</button>':'');
+ form();plan()
+}
+const pair=(k,v)=>'<div class="line"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>';
+function stats(k=page||1){
+ let t=today(),mon=shift(t,-((new Date(t).getUTCDay()+6)%7)),month=day.slice(0,7),m=log(month,k,true),n=sum(m),days=new Set(m.filter(r=>r.n).map(r=>r.d)).size;
+ let fmt=v=>k===1?duration(v):money(v)+' BYN',html='<div class="flex"><button class="text" onclick="stats(1)">Часы</button><button class="text" onclick="stats(2)">Деньги</button></div><h3>'+(k===1?'Работа':'Расходы')+'</h3>';
+ html+=pair('Сегодня',fmt(sum(log(t,k))))+pair('С понедельника',fmt(sum(rows.filter(r=>r.d>=mon&&r.d<=t&&r.k===k))))+pair(ru(day,{month:'long',year:'numeric'}),fmt(n));
+ if(k===1)html+=pair('Рабочих дней',days)+pair('Завершено сессий',m.filter(r=>r.n).length)+pair('Среднее за рабочий день',days?duration(Math.round(n/days)):'—')+pair('Оценка заработка',Math.round(n/60)*3+' EUR')+'<p class="muted">Ставка 3 EUR в час · выплата 5–15 '+dayText(shift(month+'-28',5)).split(' ')[1]+'</p>';
+ else html+=pair('За 7 дней',fmt(sum(rows.filter(r=>r.k===2&&r.d<=t&&r.d>=shift(t,-6)))))+'<button class="text" onclick="budget()">Остаток и лимит →</button>';
+ html+='<h3>По категориям за месяц</h3>';
+ for(let c of cats[k]){let v=sum(m.filter(r=>r.c===c));if(!v)continue;let percent=Math.round(v*100/n);html+=pair(c,fmt(v)+' · '+percent+'%')+'<div class="bar"><i style="width:'+percent+'%"></i></div>'}
+ dialog('Статистика',html+(n?'':'<p class="muted">Нет записей за месяц.</p>')+'<button class="text" onclick="journal('+k+')">Открыть журнал →</button>')
+}
+$('stats').onclick=()=>stats();
+function journal(k=page){
+ dialog('Журнал','<div class="fields"><input aria-label="Месяц" id="month" type="month" value="'+day.slice(0,7)+'"><select id="kind" aria-label="Тип записи"><option>Все</option><option>Часы</option><option>Расходы</option></select></div><br><input type="search" id="search" placeholder="Дата, категория, примечание" aria-label="Поиск"><div id="results"></div>');
+ $('kind').selectedIndex=k;
+ function results(){let q=$('search').value.toLowerCase();$('results').innerHTML=log($('month').value,$('kind').selectedIndex,true).filter(r=>[r.c,r.d,r.memo,dayText(r.d)].join(' ').toLowerCase().includes(q)).map(r=>row(r,true)).join('')||'<p class="muted">Ничего не найдено</p>'}
+ $('kind').onchange=$('month').oninput=$('search').oninput=results;results()
+}
+function list(k){
+ let a=k?tasks:shopping;
+ dialog(k?'План дня':'Покупки','<p class="muted">'+(k?dayText(day)+' · Отметки видны только здесь.':'Купленные позиции не меняют расходы.')+'</p>'+ticks(a)+'<form id="newItem"><input id="itemName" required maxlength="100" placeholder="'+(k?'Новое дело':'Название товара')+'"><button class="action">Добавить</button></form>');
+ $('newItem').onsubmit=e=>{e.preventDefault();let t=$('itemName').value.trim();if(t){a.push({t,d:k?day:null});list(k);plan()}}
+}
+let limit=60000;
+function budget(){
+ let spent=sum(rows.filter(r=>r.k===2&&r.d<=today()));
+ dialog('Бюджет',pair('Начальная сумма','850,00 BYN')+pair('Все расходы',money(spent)+' BYN')+pair('Остаток',money(85000-spent)+' BYN')+(limit?pair(limit>=spent?'Остаток лимита':'Сверх лимита',money(Math.abs(limit-spent))+' BYN'):'')+'<form id="limitForm"><p class="muted">Лимит расходов, BYN. Оставьте поле пустым, чтобы снять ограничение.</p><input id="limit" type="number" step=".01" min=".01" value="'+(limit?limit/100:'')+'"><button class="action">Применить</button></form>');
+ $('limitForm').onsubmit=e=>{e.preventDefault();limit=Math.round(100*Number($('limit').value));budget()}
+}
+const reviews={};
+function review(){
+ dialog('Итог дня','<p class="muted">'+dayText(day)+'</p><form id="reflection"><input id="reviewText" maxlength="2000" placeholder="Что получилось сегодня?"><button class="action">Сохранить</button></form>');
+ $('reviewText').value=reviews[day]||'';$('reflection').onsubmit=e=>{e.preventDefault();reviews[day]=$('reviewText').value;$('modal').close();toast('Итог дня сохранён в демо')}
+}
+$('more').onclick=()=>{dialog('Ещё',['Журнал','План дня','Бюджет','Покупки','Личный прогресс','Оформление'].map((x,i)=>'<button class="line" id="extra'+i+'">'+x+icon('right')+'</button>').join('')+'<p class="muted">Демо · вымышленные данные. При перезагрузке правки сбросятся. Внешние источники, отчёты и Apple Pay не подключены.</p>');
+ [()=>journal(0),()=>list(1),budget,()=>list(0),review,appearance].forEach((fn,i)=>$('extra'+i).onclick=fn)
+};
+function appearance(){
+ dialog('Оформление','<p class="muted">Цвет обложки дневника</p><div class="flex" id="swatches"></div>');
+ for(let [name,color] of [['Олива','#394932'],['Глина','#6d392a'],['Графит','#313a41']]){let b=document.createElement('button');b.textContent=name;b.className='action';b.style.background=color;b.onclick=()=>document.documentElement.style.setProperty('--green',color);$('swatches').append(b)}
+}
+render();
+</script></body></html>
