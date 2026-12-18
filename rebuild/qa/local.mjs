@@ -34,7 +34,7 @@ const live={async fetch(req,{DB}){
 const env={DB,ACCESS_KEY:'B'.repeat(43),INVITE:'A'.repeat(43)}
 function load(){
  const src=read('stage.mjs').replace('export default','return ')
- return Function('HTML','EXTRAS','STATS','live',src)(read('app/index.html'),read('app/extras.js'),read('app/stats.js'),live)
+ return Function('HTML','EXTRAS','STATS','live',src)(process.env.PULT_HTML?readFileSync(process.env.PULT_HTML,'utf8'):read('app/index.html'),read('app/extras.js'),read('app/stats.js'),live)
 }
 export {load,env}
 if(import.meta.main) http.createServer(async(req,res)=>{

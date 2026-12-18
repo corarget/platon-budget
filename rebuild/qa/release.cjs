@@ -23,6 +23,8 @@ async function check(browser, width) {
       headers.origin = url.origin;
       headers['content-length'] = String(body?.length || 0);
     }
+    if (process.env.PULT_HTML && req.url().endsWith('/today-feed.ashx')) return route.fulfill({json:{sources:[],items:[]}});
+    if (process.env.PULT_HTML && req.url().endsWith('/today-marks.ashx')) return route.fulfill({json:{marks:[]}});
     const out = await harness.load().fetch(new Request(req.url(), {method:req.method(), headers, body}),
       harness.env, {waitUntil:p=>p.catch(e=>errors.push(e.message))});
     await route.fulfill({status:out.status,headers:Object.fromEntries(out.headers),body:Buffer.from(await out.arrayBuffer())});
